@@ -1,11 +1,11 @@
-# ClaraTributo
+# Conferai
 
 SaaS que ajuda escritórios contábeis a lidar com tributos (em especial a Reforma Tributária), a partir das soluções públicas da Receita Federal.
 
 ## Contas e acesso
 
 **Conta**:
-Um login único (Google ou Apple) ao qual o Plano e todos os dados ficam vinculados. Por ora, uma Conta equivale a uma pessoa.
+Um login único (e-mail e senha, Google ou, a partir da onda 4, Apple) ao qual o Plano e todos os dados ficam vinculados. Por ora, uma Conta equivale a uma pessoa.
 _Avoid_: Usuário, Escritório, cliente, tenant
 
 **Plano**:

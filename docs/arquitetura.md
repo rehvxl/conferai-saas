@@ -1,6 +1,6 @@
 # Arquitetura
 
-Visão geral do ClaraTributo. Regras de código em `CODING_STANDARDS.md`; porquês em `docs/adr/`; termos em `GLOSSARY.md`; escopo do produto na spec (issue #1).
+Visão geral do Conferai. Regras de código em `CODING_STANDARDS.md`; porquês em `docs/adr/`; termos em `GLOSSARY.md`; escopo do produto na spec (issue #1).
 
 ## Peças
 

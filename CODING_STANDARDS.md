@@ -1,6 +1,6 @@
 # Padrões de desenvolvimento
 
-Regras que valem para todo código do ClaraTributo. Decisões de arquitetura e seus porquês ficam em `docs/adr/`; vocabulário do domínio em `GLOSSARY.md`; visão geral em `docs/arquitetura.md`. Quando uma regra daqui conflitar com um ADR, o ADR mais recente vence e esta página é corrigida no mesmo PR.
+Regras que valem para todo código do Conferai. Decisões de arquitetura e seus porquês ficam em `docs/adr/`; vocabulário do domínio em `GLOSSARY.md`; visão geral em `docs/arquitetura.md`. Quando uma regra daqui conflitar com um ADR, o ADR mais recente vence e esta página é corrigida no mesmo PR.
 
 ## Idioma
 
@@ -32,6 +32,15 @@ Regras que valem para todo código do ClaraTributo. Decisões de arquitetura e s
 - `web` e `app` consomem a API por um cliente tipado gerado desses contratos.
 - Toda resposta de Classificação, Simulação e Auditoria inclui o identificador da Versão das tabelas.
 - Mudança incompatível num contrato público (onda 4) exige nova versão do endpoint.
+
+## Frontend
+
+- Web: Tailwind v4 + shadcn/ui (Radix). App: NativeWind + react-native-reusables. Ver ADR 0006.
+- **Nenhum valor visual solto**: cor, fonte, espaçamento, raio, sombra e duração vêm do pacote `ui-tokens`. Tema claro e escuro sempre.
+- Componente novo nasce no Ladle, com seus estados (vazio, carregando, erro, desabilitado), antes de ser usado numa tela.
+- Toda tela segue o `DESIGN.md` e um protótipo aprovado. Mudança visual relevante passa pela revisão cruzada (Impeccable ↔ Hallmark) e pela aprovação do Douglas.
+- Acessibilidade WCAG 2.2 AA: contraste, foco visível, navegação por teclado, `prefers-reduced-motion`, rótulos em todo campo.
+- Números, valores e códigos fiscais em fonte com algarismos tabulares e alinhados à direita em tabelas.
 
 ## Erros
 

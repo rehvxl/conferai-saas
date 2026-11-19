@@ -48,4 +48,4 @@ Cada onda é fatiada em tickets verticais (da API à tela) que terminam testáve
 ## Riscos de deixar a infraestrutura para o fim
 
 - Nenhum contador real usa o produto antes de todas as ondas ficarem prontas; o feedback chega tarde. Se isso pesar, a infraestrutura pode ser antecipada para logo depois da onda 1 sem mudar o resto da ordem.
-- Registrar o domínio `claratributo.com.br` não depende da infraestrutura e deve ser feito logo, para não perdê-lo.
+- Registrar o domínio `conferai.com.br` não depende da infraestrutura e deve ser feito logo, para não perdê-lo.
