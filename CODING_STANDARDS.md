@@ -1,0 +1,101 @@
+# Padrões de desenvolvimento
+
+Regras que valem para todo código do ClaraTributo. Decisões de arquitetura e seus porquês ficam em `docs/adr/`; vocabulário do domínio em `GLOSSARY.md`; visão geral em `docs/arquitetura.md`. Quando uma regra daqui conflitar com um ADR, o ADR mais recente vence e esta página é corrigida no mesmo PR.
+
+## Idioma
+
+- Termos do domínio em **português sem acento**, exatamente como no `GLOSSARY.md`: `conta`, `plano`, `assinatura`, `empresaAtendida`, `item`, `classificacao`, `simulacao`, `auditoria`, `versaoTabelas`.
+- Termos técnicos em **inglês**: `repository`, `handler`, `createdAt`, `findById`, `schema`.
+- Misturar é esperado: `classificacaoRepository`, `confirmarClassificacao`, `simulacao.createdAt`.
+- Não traduzir termos do glossário (nada de `classification`, `account`) nem usar os sinônimos listados em `_Avoid_`.
+- Mensagens ao usuário, commits, PRs, issues e documentação em português do Brasil, com acentuação correta.
+
+## Monorepo
+
+- pnpm + Turborepo. Aplicações: `web` (Next.js), `api` (Hono sobre Node), `app` (Expo, onda 4). Pacotes: `contratos`, `motor`, e os que surgirem com dono claro.
+- Um pacote só importa outro pela sua entrada pública (`exports` do `package.json`), nunca por caminho interno.
+- O pacote `motor` é TypeScript puro: sem rede, banco, sistema de arquivos ou dependência de Node. Tabelas entram como parâmetro. Ver ADR 0001.
+- TypeScript em `strict`. `any` só com comentário justificando; prefira `unknown` e validação.
+
+## Organização da API
+
+- Um **módulo por área do domínio**: `contas`, `planos`, `empresasAtendidas`, `catalogo`, `tabelas`, `classificacao`, `simulacao`, `auditoria` (e os das ondas seguintes).
+- Cada módulo expõe uma **interface pública pequena** (seus casos de uso) e esconde rotas, consultas ao banco e regras.
+- Um módulo **não lê nem escreve tabelas de outro**: chama a interface pública dele.
+- Interfaces separadas (portas) **só para serviços externos**: IA (Anthropic), Stripe, fonte de CNPJ, endpoints da Receita, e-mail. O resto é código direto, sem camadas de cerimônia.
+- Rotas são finas: validam entrada, chamam o caso de uso, devolvem a resposta.
+
+## Contratos
+
+- Entrada e saída de toda rota são esquemas **Zod** no pacote `contratos`, a fonte única da verdade.
+- Rotas declaradas com `@hono/zod-openapi`; o OpenAPI é gerado, nunca escrito à mão.
+- `web` e `app` consomem a API por um cliente tipado gerado desses contratos.
+- Toda resposta de Classificação, Simulação e Auditoria inclui o identificador da Versão das tabelas.
+- Mudança incompatível num contrato público (onda 4) exige nova versão do endpoint.
+
+## Erros
+
+- Erros esperados são **exceções de domínio tipadas** (ex.: `LimiteDoPlanoAtingido`, `EmpresaAtendidaNaoEncontrada`), cada uma com código estável.
+- Um único ponto na API converte exceções em respostas **RFC 9457** (`application/problem+json`) com `type`, `title` em português, `status` e o código estável.
+- Erro inesperado vira 500 genérico para o cliente e registro completo no log e no GlitchTip.
+- Nunca engolir erro em silêncio. `catch` só onde há algo útil a fazer.
+
+## Isolamento entre Contas
+
+- Toda tabela com dado de usuário tem `contaId`. Toda consulta a ela **recebe `contaId` obrigatório**; não existe função de acesso que dispense.
+- O `contaId` vem sempre da sessão ou da chave de API, nunca do corpo ou da URL.
+- **Todo endpoint tem um teste que tenta acessar recurso de outra Conta** e espera 404.
+- Row-Level Security no Postgres fica para a onda 4 (API pública), com ADR próprio.
+
+## Dinheiro e cálculo
+
+- Valores e alíquotas com `decimal.js`, 8 casas, arredondamento HALF_EVEN, igual ao motor da Receita. Nunca `number` para dinheiro.
+- No banco, valores em `numeric`; nunca `float`.
+- Datas de vigência são datas civis (sem hora); instantes são UTC.
+
+## Banco
+
+- Postgres com Drizzle. Migrations geradas e versionadas; **migration aplicada nunca é editada**, só corrigida por outra.
+- Versões das tabelas oficiais são imutáveis: nova versão é nova linha, nada é sobrescrito.
+- Histórico de Classificação é só acréscimo: confirmar, corrigir e reabrir geram registros novos.
+
+## Configuração e segredos
+
+- Variáveis de ambiente validadas com Zod na subida da aplicação; a aplicação não sobe com configuração inválida.
+- Segredos só em variáveis de ambiente (Coolify em produção, `.env` local fora do git). Nunca em código, log ou issue.
+
+## Observabilidade
+
+- Logs JSON estruturados com **pino**, com id de requisição propagado.
+- **Proibido logar dado pessoal ou fiscal**: CNPJ, nome, e-mail, descrição de Item, XML, valores de operação. Logue ids.
+- Erros vão para o **GlitchTip** hospedado no próprio VPS (compatível com o SDK do Sentry), com remoção de dados pessoais ligada. Nada é enviado a serviços de terceiros para observabilidade.
+
+## Testes
+
+- Ferramentas: **Vitest**, **Testcontainers** (Postgres real), **Playwright** (ponta a ponta).
+- Teste verifica **comportamento observável**: resposta HTTP, estado persistido, e-mails e eventos emitidos. Nunca detalhes internos (repositórios, funções privadas, componentes isolados). Refatorar por dentro não deve quebrar teste.
+- **Ponto principal: a API HTTP**, com Postgres real. Fakes só para os serviços externos (IA, Stripe, CNPJ, Receita, e-mail), controlados pelo teste.
+- **Motor**: testes diferenciais contra o JAR oficial no CI (ADR 0001). Divergência falha o build.
+- **Web**: um fluxo ponta a ponta mínimo (cadastro → Empresa atendida → Item → Classificação → Simulação). App (onda 4): login e consulta.
+- Bug corrigido vem com o teste que o reproduz.
+- Avaliação da IA de Classificação roda sob demanda, fora do CI comum.
+
+## Qualidade
+
+- **Biome** para lint e formatação; o CI falha com qualquer aviso.
+- Sem dependência nova para o que cabe em poucas linhas ou já existe no projeto.
+- Comentário explica o porquê que o código não mostra; não narra o que o código faz.
+
+## Git, PR e CI
+
+- **Uma branch e um PR por ticket**, merge com squash na `main`. `main` protegida: só via PR com CI verde.
+- Commits e títulos de PR em **Conventional Commits** em português: `feat(classificacao): confirma Classificação sugerida`.
+- O PR referencia a issue (`Closes #N`) e é revisado com `/code-review` antes do merge.
+- **GitHub Actions**: tipos, Biome, testes da API, testes diferenciais do motor e ponta a ponta.
+- Merge na `main` publica automaticamente pelo Coolify.
+
+## Documentação
+
+- O PR que muda um comportamento **atualiza a documentação afetada** no mesmo PR: `README.md`, `docs/arquitetura.md`, este arquivo, `GLOSSARY.md`, roteiros em `docs/operacao/`.
+- Decisão difícil de reverter, surpreendente e com alternativas reais vira ADR em `docs/adr/`.
+- Termo novo do domínio entra no `GLOSSARY.md` antes de virar nome no código.

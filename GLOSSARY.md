@@ -1,0 +1,49 @@
+# ClaraTributo
+
+SaaS que ajuda escritórios contábeis a lidar com tributos (em especial a Reforma Tributária), a partir das soluções públicas da Receita Federal.
+
+## Contas e acesso
+
+**Conta**:
+Um login único (Google ou Apple) ao qual o Plano e todos os dados ficam vinculados. Por ora, uma Conta equivale a uma pessoa.
+_Avoid_: Usuário, Escritório, cliente, tenant
+
+**Plano**:
+O nível de acesso de uma Conta (ex.: Gratuito, Pro), que define quais funcionalidades e limites ela tem.
+_Avoid_: Licença, pacote, tier
+
+**Assinatura**:
+O vínculo recorrente e pago entre uma Conta e um Plano.
+_Avoid_: Licença, contrato, mensalidade
+
+**Conta de teste**:
+Uma Conta cujo Plano foi concedido manualmente, sem Assinatura paga.
+_Avoid_: Conta demo, cortesia
+
+## Clientes do contador
+
+**Empresa atendida**:
+Um CNPJ que a Conta atende e ao qual suas consultas e resultados ficam associados.
+_Avoid_: Cliente, empresa, contribuinte
+
+**Item**:
+Um produto ou serviço do catálogo de uma Empresa atendida, que recebe uma Classificação.
+_Avoid_: Produto, mercadoria, SKU
+
+## Tributação
+
+**Classificação**:
+O enquadramento tributário de um Item: o NCM ou NBS e o CST/cClassTrib correspondentes, com a base legal que o sustenta. Está **sugerida** (proposta por IA ou regra) ou **confirmada** (aceita por uma Conta, que fica registrada com data).
+_Avoid_: Enquadramento, código fiscal, tributação do item
+
+**Versão das tabelas**:
+Um retrato datado das tabelas tributárias oficiais da Receita Federal; todo resultado registra a versão que o gerou.
+_Avoid_: Base, release, versão do banco
+
+**Simulação**:
+O cálculo de CBS, IBS e Imposto Seletivo para uma operação, com memória de cálculo, incluindo os anos de transição até 2033.
+_Avoid_: Cálculo, estimativa, projeção
+
+**Auditoria**:
+A conferência de documentos fiscais eletrônicos (NF-e, NFS-e) contra a Classificação e a Simulação esperadas, apontando divergências.
+_Avoid_: Validação, conferência, FiscalCheck

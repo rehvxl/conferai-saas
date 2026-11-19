@@ -1,3 +1,7 @@
+# ClaraTributo
+
+Antes de codar, leia `CODING_STANDARDS.md`, `docs/arquitetura.md`, os ADRs em `docs/adr/` que tocam a área e o `GLOSSARY.md`. Use os termos do glossário no código, na interface e nas issues. O PR que muda comportamento atualiza a documentação afetada.
+
 ## Agent skills
 
 ### Issue tracker
