@@ -68,8 +68,15 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1795191718328,
-      "tag": "0009_importacao",
+      "when": 1795191987552,
+      "tag": "0009_sugestao_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795193348882,
+      "tag": "0010_importacao",
       "breakpoints": true
     }
   ]
