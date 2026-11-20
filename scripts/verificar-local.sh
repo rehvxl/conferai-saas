@@ -35,6 +35,7 @@ done
 RESUMO_LOG=$(mktemp)
 FALHOU=0
 SUBIU_COMPOSE=0
+PIDS_ETAPA=()
 COMPOSE_PROJECT_NAME="conferai-verificar-$$"
 DOCKER_CONFIG_ANTIGO="${DOCKER_CONFIG:-}"
 DOCKER_CONFIG_TMP=""
@@ -42,9 +43,75 @@ DOCKER_CONFIG_TMP=""
 registrar() {
   local etapa=$1 estado=$2 detalhe=${3:-—}
   printf '%s\t%s\t%s\n' "$etapa" "$estado" "$detalhe" >>"$RESUMO_LOG"
-  if [ "$estado" = falhou ]; then
+  if [ "$estado" = falhou ] || [ "$estado" = tempo-esgotado ]; then
     FALHOU=1
   fi
+}
+
+limite_segundos() {
+  local etapa=$1
+  local var="VERIFICAR_LIMITE_$(echo "$etapa" | tr 'a-z-' 'A-Z_')"
+  eval "local custom=\${$var:-}"
+  if [ -n "$custom" ]; then
+    echo "$custom"
+    return
+  fi
+  case "$etapa" in
+    install) echo 600 ;;
+    tipos | lint) echo 300 ;;
+    hooks) echo 60 ;;
+    test) echo 600 ;;
+    e2e) echo 900 ;;
+    catalogo | prototipos) echo 900 ;;
+    catalogo-visual | prototipos-visual) echo 1800 ;;
+    motor-oraculo) echo 3600 ;;
+    motor-diferencial) echo 600 ;;
+    app) echo 900 ;;
+    oraculo-jar) echo 1200 ;;
+    playwright-install | prototipos-build) echo 600 ;;
+    *) echo "${VERIFICAR_LIMITE_PADRAO:-600}" ;;
+  esac
+}
+
+matar_somente() {
+  local pid=$1
+  local filho
+  for filho in $(pgrep -P "$pid" 2>/dev/null || true); do
+    matar_somente "$filho"
+  done
+  kill -TERM "$pid" 2>/dev/null || true
+  sleep 1
+  kill -KILL "$pid" 2>/dev/null || true
+}
+
+portas_playwright() {
+  {
+    grep -Eo '\b6[0-9]{4}\b' "$RAIZ/apps/web/testes/e2e-portas.ts" || true
+    printf '%s\n' 61000 61001 61002
+  } | sort -un
+}
+
+aguardar_portas_livres() {
+  local max=${VERIFICAR_ESPERA_PORTA:-300}
+  local elapsed=0
+  local ocupadas
+  while [ "$elapsed" -lt "$max" ]; do
+    ocupadas=""
+    local porta
+    for porta in $(portas_playwright); do
+      if nc -z 127.0.0.1 "$porta" 2>/dev/null; then
+        ocupadas="${ocupadas:+"$ocupadas "}$porta"
+      fi
+    done
+    if [ -z "$ocupadas" ]; then
+      return 0
+    fi
+    echo "Portas ocupadas (aguardando até ${max}s, sem derrubar processos alheios): ${ocupadas}" >&2
+    sleep 3
+    elapsed=$((elapsed + 3))
+  done
+  echo "Portas ainda ocupadas após ${max}s: ${ocupadas}" >&2
+  return 1
 }
 
 status_de() {
@@ -79,26 +146,44 @@ contar_testes() {
 rodar_etapa() {
   local etapa=$1
   shift
-  local log saida codigo detalhe
+  local log saida codigo detalhe limite flag_timeout
   log=$(mktemp)
+  flag_timeout=$(mktemp)
+  limite=$(limite_segundos "$etapa")
   set +e
-  "$@" > >(tee "$log") 2>&1
+  "$@" > >(tee "$log") 2>&1 &
+  local pid=$!
+  PIDS_ETAPA+=("$pid")
+  (
+    sleep "$limite"
+    if kill -0 "$pid" 2>/dev/null; then
+      echo 1 >"$flag_timeout"
+      echo "Tempo esgotado (${limite}s) na etapa $etapa" >&2
+      matar_somente "$pid"
+    fi
+  ) &
+  local guarda=$!
+  wait "$pid" 2>/dev/null
   codigo=$?
+  kill "$guarda" 2>/dev/null || true
+  wait "$guarda" 2>/dev/null || true
   set -e
   saida=$(cat "$log")
   rm -f "$log"
+  if [ -s "$flag_timeout" ]; then
+    rm -f "$flag_timeout"
+    registrar "$etapa" tempo-esgotado "limite ${limite}s"
+    return 124
+  fi
+  rm -f "$flag_timeout"
+  detalhe=$(contar_testes "$saida")
   if [ "$codigo" -eq 0 ]; then
-    detalhe=$(contar_testes "$saida")
     registrar "$etapa" passou "$detalhe"
-  else
-    detalhe=$(contar_testes "$saida")
+    return 0
   fi
-  if [ "$codigo" -ne 0 ]; then
-    [ -z "$detalhe" ] && detalhe="código $codigo"
-    registrar "$etapa" falhou "$detalhe"
-    return "$codigo"
-  fi
-  return 0
+  [ -z "$detalhe" ] && detalhe="código $codigo"
+  registrar "$etapa" falhou "$detalhe"
+  return "$codigo"
 }
 
 deve_rodar() {
@@ -142,13 +227,18 @@ postgres_externo_pronto() {
   command -v pg_isready >/dev/null 2>&1 && pg_isready -h 127.0.0.1 -p 5432 -U conferai -q 2>/dev/null
 }
 
-subir_infra_e2e() {
+pull_imagens_compose() {
   docker_config_temporario
+  docker compose -f compose.yaml pull postgres mailpit 2>/dev/null || true
+  docker_config_restaurar
+}
+
+subir_infra_e2e() {
   export COMPOSE_PROJECT_NAME
   if postgres_externo_pronto || docker compose -f compose.yaml ps --status running 2>/dev/null | grep -q postgres; then
     : # Postgres já disponível (host ou compose do dev)
   else
-    docker compose -f compose.yaml pull postgres mailpit 2>/dev/null || true
+    pull_imagens_compose
     docker compose -f compose.yaml up -d --wait
     SUBIU_COMPOSE=1
     for _ in $(seq 1 60); do
@@ -166,7 +256,6 @@ derrubar_infra_e2e() {
   if [ "$SUBIU_COMPOSE" -eq 1 ]; then
     docker compose -f compose.yaml down -v 2>/dev/null || true
   fi
-  docker_config_restaurar
 }
 
 limpar() {
@@ -296,19 +385,29 @@ else
 fi
 
 if deve_rodar catalogo; then
-  rodar_etapa catalogo bash -c "pnpm --filter @conferai/web catalogo:testar" || true
+  if aguardar_portas_livres; then
+    rodar_etapa catalogo bash -c "pnpm --filter @conferai/web catalogo:testar" || true
+  else
+    registrar catalogo falhou "portas ocupadas (e2e-portas.ts)"
+  fi
 else
   marcar_pulada catalogo
 fi
 
 if deve_rodar prototipos; then
-  rodar_etapa prototipos bash -c "pnpm --filter @conferai/web prototipos:testar" || true
+  if aguardar_portas_livres; then
+    rodar_etapa prototipos bash -c "pnpm --filter @conferai/web prototipos:testar" || true
+  else
+    registrar prototipos falhou "portas ocupadas (e2e-portas.ts)"
+  fi
 else
   marcar_pulada prototipos
 fi
 
 if deve_rodar e2e; then
-  if subir_infra_e2e; then
+  if ! aguardar_portas_livres; then
+    registrar e2e falhou "portas ocupadas (e2e-portas.ts)"
+  elif subir_infra_e2e; then
     garantir_oraculo_e2e || true
     rodar_etapa e2e bash -c '
     set -euo pipefail
