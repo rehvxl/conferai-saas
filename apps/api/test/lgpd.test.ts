@@ -78,10 +78,10 @@ const processarJobs = async () => {
 };
 
 const linhasDaConta = async (contaId: string) => {
-  const [{ count }] = await h.sql<{ count: number }[]>`
+  const [linha] = await h.sql<{ count: number }[]>`
     select count(*)::int as count from contas.conta where id = ${contaId}
   `;
-  return count;
+  return linha?.count;
 };
 
 const contagemPorContaId = async (contaId: string) => {
@@ -190,10 +190,10 @@ describe("exclusão LGPD", () => {
       }),
     );
     expect(webhook.status).toBe(200);
-    const [{ n }] = await h.sql<{ n: number }[]>`
+    const [linha] = await h.sql<{ n: number }[]>`
       select count(*)::int as n from assinaturas.assinatura where conta_id = ${conta.id}
     `;
-    expect(n).toBe(1);
+    expect(linha?.n).toBe(1);
     h.stripe.fora(true);
     const r = await conta.requisitar(
       "/contas/eu/exclusao",
