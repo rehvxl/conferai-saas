@@ -22,7 +22,7 @@ export class SemRespostaUnicaDaTabela extends ErroDeDominio {
   readonly codigo = "sem_resposta_unica_da_tabela";
   readonly status = 409;
   readonly titulo =
-    "A tabela da Versão vigente não tem uma resposta única para este código. A Classificação por IA ainda não está disponível.";
+    "A tabela da Versão vigente não tem uma resposta única para este código. Peça a sugestão por IA na tela do Item.";
 }
 
 export class TransicaoInvalida extends ErroDeDominio {

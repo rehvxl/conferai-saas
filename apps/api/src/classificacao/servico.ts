@@ -1,5 +1,6 @@
 import type {
   Classificacao,
+  ConfiancaDaClassificacao,
   EstadoDoItem,
   ResumoDaClassificacao,
   VersaoDaClassificacao,
@@ -10,6 +11,8 @@ import type { Catalogo } from "../catalogo/index.ts";
 import type { Contas } from "../contas/index.ts";
 import { EmpresaAtendidaArquivada, type EmpresasAtendidas } from "../empresas-atendidas/index.ts";
 import { LimiteDoPlanoAtingido, type Planos } from "../planos/index.ts";
+import { VERSAO_PROMPT } from "../sugestao-ia/prompt.ts";
+import type { SugestaoIa } from "../sugestao-ia/servico.ts";
 import { VersaoTabelasNaoEncontrada } from "../tabelas/erros.ts";
 import type { Tabelas } from "../tabelas/servico.ts";
 import {
@@ -42,6 +45,7 @@ export type DependenciasClassificacao = {
   planos: Pick<Planos, "registrarConsumo">;
   empresasAtendidas: Pick<EmpresasAtendidas, "obter">;
   contas: Pick<Contas, "emailsDe">;
+  sugestaoIa: () => Pick<SugestaoIa, "sugerirClassificacao">;
   agora?: () => Date;
 };
 
@@ -62,6 +66,23 @@ const MOTIVO_SEM_VAGA =
   "O NCM ou NBS do Item mudou depois da sugestão e o limite de Classificações do Plano foi atingido. Confira a sugestão.";
 
 const tipoDoCodigo = (tipo: DadosDoItem["tipo"]) => (tipo === "servico" ? "nbs" : "ncm");
+const confiancaPorExtenso = (valor: number): ConfiancaDaClassificacao =>
+  valor >= 0.85 ? "alta" : valor >= 0.7 ? "média" : "baixa";
+const textoBaseLegalDaIa = (
+  trechos: { documento: string; referencia: string; trecho: string }[],
+) =>
+  trechos.length > 0
+    ? trechos.map((b) => `${b.documento}, ${b.referencia}: ${b.trecho}`).join(" ")
+    : "Fundamentação sugerida pela IA (sem trecho do corpus vinculado).";
+const metadadosIaDaLinha = (l: Linha) =>
+  l.origem !== "ia"
+    ? {}
+    : {
+        ...(l.justificativaIa ? { justificativa: l.justificativaIa } : {}),
+        ...(l.confiancaIa != null ? { confianca: confiancaPorExtenso(Number(l.confiancaIa)) } : {}),
+        ...(l.modeloIa ? { modelo: l.modeloIa } : {}),
+        ...(l.versaoPrompt ? { versaoPrompt: l.versaoPrompt } : {}),
+      };
 const paraVersao = (l: Linha): VersaoDaClassificacao => ({
   id: l.versaoId,
   rotulo: l.versaoRotulo,
@@ -89,6 +110,7 @@ export const criarClassificacao = ({
   planos,
   empresasAtendidas,
   contas,
+  sugestaoIa,
   agora = () => new Date(),
 }: DependenciasClassificacao) => {
   const doItem = (d: Dono) => and(eq(registro.contaId, d.contaId), eq(registro.itemId, d.itemId));
@@ -146,6 +168,10 @@ export const criarClassificacao = ({
     versaoId: l.versaoId,
     versaoRotulo: l.versaoRotulo,
     versaoData: l.versaoData,
+    justificativaIa: l.justificativaIa,
+    confiancaIa: l.confiancaIa,
+    modeloIa: l.modeloIa,
+    versaoPrompt: l.versaoPrompt,
   });
 
   // O que a Versão (a vigente, se não vier `versaoId`) diz de um cClassTrib para o código: CST, base legal e
@@ -176,6 +202,54 @@ export const criarClassificacao = ({
   });
 
   // A regra: um NCM ou NBS com um único cClassTrib na Versão vigente. Consome uma Classificação do Plano.
+  const sugerirPorIa = async (ex: Executor, d: Dono, item: DadosDoItem) => {
+    if (!item.codigo) throw new ItemSemCodigo();
+    const { id: versaoId, rotulo, dataPublicacao } = await tabelas.resolverVersao({});
+    const sugestao = await sugestaoIa().sugerirClassificacao({
+      contaId: d.contaId,
+      empresaAtendidaId: d.empresaId,
+      item: {
+        descricao: item.descricao,
+        ...(item.tipo === "servico" ? { nbs: item.codigo } : { ncm: item.codigo }),
+        unidade: item.unidade,
+      },
+      versaoTabelasId: versaoId,
+    });
+    const codigo = item.codigo;
+    const resposta = await conferirNaVersao(
+      tipoDoCodigo(item.tipo),
+      codigo,
+      sugestao.cClassTrib,
+      versaoId,
+    );
+    if (!resposta) throw new CClassTribInexistente();
+    await planos.registrarConsumo(d.contaId, "classificacao");
+    const motivoRevisao =
+      sugestao.aRevisar && sugestao.motivoRevisao
+        ? sugestao.motivoRevisao
+        : sugestao.aRevisar
+          ? "A validação da sugestão por IA pediu revisão humana."
+          : null;
+    return acrescentar(ex, d, {
+      acao: "sugerida",
+      estado: "sugerida",
+      origem: "ia",
+      ncmNbs: codigo,
+      cst: sugestao.cst,
+      cClassTrib: sugestao.cClassTrib,
+      vinculada: resposta.vinculada,
+      baseLegal: textoBaseLegalDaIa(sugestao.baseLegal),
+      versaoId,
+      versaoRotulo: rotulo,
+      versaoData: dataPublicacao,
+      aRevisarMotivo: motivoRevisao,
+      justificativaIa: sugestao.justificativa,
+      confiancaIa: String(sugestao.confianca),
+      modeloIa: sugestao.modelo,
+      versaoPrompt: VERSAO_PROMPT,
+    });
+  };
+
   const sugerirPorRegra = async (ex: Executor, d: Dono, item: DadosDoItem) => {
     if (!item.codigo) throw new ItemSemCodigo();
     const { versao, candidatos } = await tabelas.candidatosDoCodigo({
@@ -283,6 +357,7 @@ export const criarClassificacao = ({
         atual,
         linhas.some((l) => (DECISOES as readonly string[]).includes(l.acao)),
       ),
+      ...metadadosIaDaLinha(atual),
       baseLegal: { texto: atual.baseLegal, cClassTrib: atual.cClassTrib },
       vinculada: atual.vinculada,
       confirmadaPor: confirmacao ? conta : null,
@@ -305,7 +380,12 @@ export const criarClassificacao = ({
     await exigirEscrita(d);
     await comTrava(itemId, async (tx) => {
       if (await ultimoDe(tx, d)) throw new ItemJaClassificado();
-      await sugerirPorRegra(tx, d, item);
+      try {
+        await sugerirPorRegra(tx, d, item);
+      } catch (erro) {
+        if (erro instanceof SemRespostaUnicaDaTabela) await sugerirPorIa(tx, d, item);
+        else throw erro;
+      }
     });
     return obter(contaId, empresaId, itemId);
   };
