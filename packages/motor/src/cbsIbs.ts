@@ -31,7 +31,12 @@ export interface EntradaCbsIbs {
   quantidade?: string;
   /** Unidade do item. Ausente vale "UN", como o JAR preenche antes de calcular. */
   unidade?: string;
-  /** Modelo do documento (55 NF-e, 65 NFC-e). Só entra na validação dos componentes da base. */
+  /**
+   * Modelo do documento (`tpDoc` do JAR: 55 NF-e, 65 NFC-e, 91 NFS-e…).
+   * Ausente, o motor não critica o vínculo da classificação com o documento.
+   * Presente, resolve o tipo, exige o vínculo vigente e a nomenclatura que o documento dirige.
+   * Nos componentes da base, só 55 e 65 compõem.
+   */
   tpDoc?: number;
   /** `gComponentesBC`. Quando vem preenchido, a base declarada tem de bater com a soma. */
   componentesBaseCalculo?: ComponentesBaseCalculo;
@@ -62,7 +67,8 @@ export interface EntradaCbsIbs {
 export interface EntradaImpostoSeletivo {
   cst: string;
   cClassTrib: string;
-  baseCalculo: string;
+  /** Ausente é recusado, como o JAR quando o grupo vem sem base. */
+  baseCalculo?: string;
   quantidade?: string;
   unidade?: string;
   /** Ausente vale zero, como `getValorImpostoSeletivoInformado` do JAR. */

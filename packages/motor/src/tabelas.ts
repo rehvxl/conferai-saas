@@ -97,6 +97,19 @@ export interface TabelasCbsIbs {
   excecoesNcmAplicavel?: (Vigencia & { ncm: string; ncmAplicavelId: number })[];
   nbsAplicavel?: (Vigencia & { id: number; nbs: string; classificacaoId: number })[];
   excecoesNbsAplicavel?: (Vigencia & { nbs: string; nbsAplicavelId: number })[];
+  /**
+   * TIPO_DFE. Ausente: o motor não critica o vínculo com o documento (tabelas sintéticas dos testes).
+   * `sigla` é o texto do banco; a mensagem de nomenclatura usa a sigla canônica do JAR.
+   */
+  tiposDfe?: (Vigencia & {
+    id: number;
+    tipo: number;
+    sigla: string;
+    permiteNcmZero: boolean;
+    possuiTratamento: boolean;
+  })[];
+  /** TIPO_DFE_CLASSIFICACAO: vínculo vigente entre a classificação e o tipo de documento. */
+  tiposDfeClassificacao?: (Vigencia & { classificacaoId: number; tipoDfeId: number })[];
 }
 
 export const vigenteEm = (v: Vigencia, data: Data): boolean =>

@@ -196,6 +196,19 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       nbsAplicavelId: Number(l.ENBS_NBSA_ID),
       ...vig(l, "ENBS"),
     })),
+    tiposDfe: q("select * from TIPO_DFE where TPDF_TIPO is not null").map((l) => ({
+      id: Number(l.TPDF_ID),
+      tipo: Number(l.TPDF_TIPO),
+      sigla: String(l.TPDF_SIGLA),
+      permiteNcmZero: l.TPDF_B_PERMITE_NCM_ZERO === 1,
+      possuiTratamento: l.TPDF_B_POSSUI_TRATAMENTO_CALCULADORA === 1,
+      ...vig(l, "TPDF"),
+    })),
+    tiposDfeClassificacao: q("select * from TIPO_DFE_CLASSIFICACAO").map((l) => ({
+      classificacaoId: Number(l.TDCL_CLTR_ID),
+      tipoDfeId: Number(l.TDCL_TPDF_ID),
+      ...vig(l, "TDCL"),
+    })),
   };
   db.close();
   return tabelas;

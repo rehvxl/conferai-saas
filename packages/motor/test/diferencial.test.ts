@@ -114,6 +114,20 @@ it("o motor dá o mesmo resultado que o JAR oficial em toda a bateria", () => {
   expect(
     esperados.some((e) => ehRecusa(e) && e.mensagem.includes("Não é permitido informar NCM e NBS")),
   ).toBe(true);
+  expect(
+    esperados.some(
+      (e) => ehRecusa(e) && e.mensagem.includes("não vinculada ao tipo de documento fiscal"),
+    ),
+  ).toBe(true);
+  expect(
+    casos.some(
+      (c) =>
+        c.entrada.tpDoc !== undefined &&
+        !!c.esperado &&
+        typeof c.esperado === "object" &&
+        "vBC" in c.esperado,
+    ),
+  ).toBe(true);
 
   const divergencias: string[] = [];
   for (const caso of casos) {

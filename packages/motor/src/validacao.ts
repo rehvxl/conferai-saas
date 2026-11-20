@@ -2,6 +2,14 @@ import type { EntradaCbsIbs } from "./cbsIbs.ts";
 import { decimal, type Valor } from "./decimal.ts";
 import { EntradaRecusada } from "./erros.ts";
 import { type Data, type TabelasCbsIbs, TRIBUTO_ID, type Vigencia, vigenteEm } from "./tabelas.ts";
+import {
+  documentoAdmiteImpostoSeletivo,
+  ncmAnuladoPorDocumento,
+  resolverTipoDfe,
+  type TipoDfeResolvido,
+  validarNomenclaturaDirigida,
+  validarVinculoClassificacao,
+} from "./tipoDocumento.ts";
 
 /** Componentes da base (`gComponentesBC`). Ausente em cada um vale como não informado. */
 export interface ComponentesBaseCalculo {
@@ -191,42 +199,50 @@ export type EntradaValidada = EntradaCbsIbs & { baseCalculo: string };
 export function validarEntrada(entrada: EntradaCbsIbs, tabelas: TabelasCbsIbs): EntradaValidada {
   const data = entrada.data;
   const ano = Number(data.slice(0, 4));
-  let base = entrada.baseCalculo;
+  // O JAR resolve o tpDoc na operação, antes do item. NCM zerado sai nesse momento.
+  const tipoDfe = resolverTipoDfe(entrada.tpDoc, data, tabelas);
+  const operacao: EntradaCbsIbs = {
+    ...entrada,
+    ncm: ncmAnuladoPorDocumento(entrada.ncm, tipoDfe),
+  };
+  let base = operacao.baseCalculo;
 
-  if (possuiComponentes(entrada.componentesBaseCalculo)) {
-    base = validarComponentes(entrada, ano, entrada.componentesBaseCalculo);
+  if (possuiComponentes(operacao.componentesBaseCalculo)) {
+    base = validarComponentes(operacao, ano, operacao.componentesBaseCalculo);
   } else {
-    base = validarBaseLegado(entrada);
+    base = validarBaseLegado(operacao);
   }
 
-  validarNcmNbs(entrada.ncm, entrada.nbs, data, tabelas);
-  validarCst(entrada.cst, TRIBUTO_ID.CBS, data, tabelas);
-  validarAliquotasNominais(entrada, data, tabelas);
+  validarNcmNbs(operacao.ncm, operacao.nbs, data, tabelas);
+  validarCst(operacao.cst, TRIBUTO_ID.CBS, data, tabelas);
+  validarAliquotasNominais(operacao, data, tabelas);
 
-  const classificacao = buscarClassificacao(entrada.cClassTrib, TRIBUTO_ID.CBS, data, tabelas);
+  const classificacao = buscarClassificacao(operacao.cClassTrib, TRIBUTO_ID.CBS, data, tabelas);
   if (!classificacao) {
     recusar(
       "CLASSIFICACAO_NAO_ENCONTRADA",
-      `Classificação tributária não encontrada para código ${entrada.cClassTrib} e data ${data} (CBS e IBS)`,
+      `Classificação tributária não encontrada para código ${operacao.cClassTrib} e data ${data} (CBS e IBS)`,
       404,
     );
   }
   validarCstDaClassificacao(
     classificacao,
-    entrada.cst,
-    entrada.ncm,
-    entrada.nbs,
+    operacao.cst,
+    operacao.ncm,
+    operacao.nbs,
     tabelas,
     "CBS e IBS",
   );
+  validarVinculoClassificacao(tipoDfe, classificacao, data, tabelas);
 
   const tratamento = exigirTratamento(classificacao.id, data, tabelas);
+  let efetiva = classificacao;
   if (tratamento.exigeGrupoDesoneracao) {
-    const regular = entrada.tributacaoRegular;
+    const regular = operacao.tributacaoRegular;
     if (!regular) {
       recusar(
         "TRIBUTACAO_REGULAR_NAO_INFORMADA",
-        `Dados da tributação regular devem ser informados para cClassTrib ${entrada.cClassTrib} e CST ${entrada.cst}`,
+        `Dados da tributação regular devem ser informados para cClassTrib ${operacao.cClassTrib} e CST ${operacao.cst}`,
         422,
       );
     }
@@ -246,11 +262,12 @@ export function validarEntrada(entrada: EntradaCbsIbs, tabelas: TabelasCbsIbs): 
     validarCstDaClassificacao(
       classificacaoRegular,
       regular.cst,
-      entrada.ncm,
-      entrada.nbs,
+      operacao.ncm,
+      operacao.nbs,
       tabelas,
       "CBS e IBS",
     );
+    validarVinculoClassificacao(tipoDfe, classificacaoRegular, data, tabelas);
     const tratamentoRegular = exigirTratamento(classificacaoRegular.id, data, tabelas);
     if (tratamentoRegular.incompativelComSuspensao) {
       recusar(
@@ -259,13 +276,36 @@ export function validarEntrada(entrada: EntradaCbsIbs, tabelas: TabelasCbsIbs): 
         422,
       );
     }
-    validarNomenclaturaAplicavel(entrada, classificacaoRegular, data, tabelas);
-  } else {
-    validarNomenclaturaAplicavel(entrada, classificacao, data, tabelas);
+    efetiva = classificacaoRegular;
+  } else if (tipoDfe && operacao.tributacaoRegular) {
+    // O grupo não calcula, mas o vínculo do cClassTrib regular é criticado quando há tpDoc.
+    const regular = buscarClassificacao(
+      operacao.tributacaoRegular.cClassTrib,
+      TRIBUTO_ID.CBS,
+      data,
+      tabelas,
+    );
+    if (!regular) {
+      recusar(
+        "CLASSIFICACAO_NAO_ENCONTRADA",
+        `Classificação tributária não encontrada para código ${operacao.tributacaoRegular.cClassTrib} e data ${data} (CBS e IBS)`,
+        404,
+      );
+    }
+    validarVinculoClassificacao(tipoDfe, regular, data, tabelas);
   }
 
-  validarImpostoSeletivo(entrada, data, tabelas);
-  return { ...entrada, baseCalculo: base };
+  if (tipoDfe) {
+    validarNomenclaturaDirigida(tipoDfe, efetiva, operacao.ncm, operacao.nbs, data, tabelas, {
+      ncm: (codigo) => criticarNcm(codigo, efetiva, data, tabelas),
+      nbs: (codigo) => criticarNbs(codigo, efetiva, data, tabelas),
+    });
+  } else {
+    validarNomenclaturaAplicavel(operacao, efetiva, data, tabelas);
+  }
+
+  validarImpostoSeletivo(operacao, data, tabelas, tipoDfe);
+  return { ...operacao, baseCalculo: base };
 }
 
 function possuiComponentes(c: ComponentesBaseCalculo | undefined): c is ComponentesBaseCalculo {
@@ -691,7 +731,12 @@ function nbsRecusada(nbs: string, classificacaoId: number, data: Data, tabelas: 
   return codigoRecusado(nbs, classificacaoId, data, linhas, excecoes);
 }
 
-function validarImpostoSeletivo(entrada: EntradaCbsIbs, data: Data, tabelas: TabelasCbsIbs): void {
+function validarImpostoSeletivo(
+  entrada: EntradaCbsIbs,
+  data: Data,
+  tabelas: TabelasCbsIbs,
+  tipoDfe: TipoDfeResolvido | null,
+): void {
   const grupo = entrada.impostoSeletivo;
   if (grupo) {
     validarCst(grupo.cst, TRIBUTO_IS, data, tabelas);
@@ -723,9 +768,16 @@ function validarImpostoSeletivo(entrada: EntradaCbsIbs, data: Data, tabelas: Tab
   }
 
   const tipo = !emBranco(entrada.ncm) ? "NCM" : "NBS";
-  const codigo = !emBranco(entrada.ncm) ? entrada.ncm : entrada.nbs;
+  const codigo = !emBranco(entrada.ncm) ? entrada.ncm : (entrada.nbs ?? "null");
   const resolvida = aliquotaSeletivaResolvida(entrada, data, tabelas);
   const ano = Number(data.slice(0, 4));
+  if (tipoDfe && !documentoAdmiteImpostoSeletivo(tipoDfe) && resolvida.alguma) {
+    recusar(
+      "IMPOSTO_SELETIVO_NAO_ADMITIDO_TIPO_DFE",
+      `O tipo de documento fiscal (tpDoc) ${tipoDfe.tipo} não admite Imposto Seletivo, exigido para ${tipo} de código ${codigo}`,
+      422,
+    );
+  }
   if (!resolvida.alguma && ano >= ANO_NOMINAIS && incidenciaSeletiva(entrada, data, tabelas)) {
     if (!grupo) {
       recusar(

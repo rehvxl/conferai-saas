@@ -1,6 +1,7 @@
 import type { EnteGovernamental, TabelasCbsIbs } from "../src/index.ts";
 import { casosInvalidos } from "./casosInvalidos.ts";
 import { casosImpostoSeletivo } from "./casosIs.ts";
+import { casosTipoDocumento } from "./casosTipoDocumento.ts";
 import type { Caso } from "./comparar.ts";
 import type { Nomenclaturas } from "./tabelas.ts";
 
@@ -312,5 +313,6 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
   // Semente própria: não consome o PRNG dos casos de CBS/IBS, para a bateria da #6 continuar estável.
   casos.push(...casosImpostoSeletivo(t, n));
   casos.push(...casosInvalidos(t, n));
+  casos.push(...casosTipoDocumento(t, n));
   return casos;
 }

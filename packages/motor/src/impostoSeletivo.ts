@@ -8,7 +8,7 @@ import {
   type Valor,
   ZERO,
 } from "./decimal.ts";
-import { RegistroNaoEncontrado } from "./erros.ts";
+import { EntradaRecusada, RegistroNaoEncontrado } from "./erros.ts";
 import { avaliar } from "./expressao.ts";
 import type { MemoriaImpostoSeletivo, PassoMemoria } from "./memoria.ts";
 import { type Data, type TabelasCbsIbs, type Vigencia, vigenteEm } from "./tabelas.ts";
@@ -78,6 +78,13 @@ export function calcularImpostoSeletivo(
 ): ResultadoImpostoSeletivo | null {
   const grupo = entrada.impostoSeletivo;
   if (!grupo) return null;
+  if (grupo.baseCalculo === undefined) {
+    throw new EntradaRecusada(
+      "ENTRADA_INVALIDA",
+      "A base de cálculo do Imposto Seletivo deve ser informada quando o grupo de Imposto Seletivo é informado",
+      422,
+    );
+  }
   const { data } = entrada;
   const nominais = entrada.aliquotasNominais?.impostoSeletivo;
   const adValoremTabela =
