@@ -32,6 +32,7 @@ const pelaApi = async (page: Page, caminho: string, data: unknown) => {
 test("a regra sugere, o contador confirma, reabre e corrige; o histórico e a Versão ficam à vista", async ({
   browser,
 }) => {
+  test.setTimeout(60_000);
   const { page } = await entrarComo(browser, "contador-classificacao@e2e.teste");
   const r = await pelaApi(page, "/empresas-atendidas", {
     cnpj: CNPJS_DA_FONTE.ativo,
@@ -125,11 +126,18 @@ test("a regra sugere, o contador confirma, reabre e corrige; o histórico e a Ve
   await expect(page.getByRole("group", { name: "Rastreabilidade do resultado" })).toBeVisible();
   await semViolacoes(page);
 
-  // Sem resposta única, a tabela não decide: pedir explica por quê e o Item segue sem Classificação.
+  // Sem resposta única, pedir dispara a IA e a sugestão aparece no painel (com origem IA).
   await abrir(page, `${itens}?item=${preparacao.id}`);
   await page.getByRole("button", { name: /^Pedir Classificação/ }).click();
-  await expect(page.getByText(/não tem uma resposta única/)).toBeVisible();
-  await expect(page.getByText("Sem Classificação").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Confirmar Classificação/ })).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(page.getByText(/por IA/).first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "Rastreabilidade do resultado" })).toContainText(
+    "IA",
+  );
+  await expect(page.getByText(/Justificativa, confiança/)).toBeVisible();
+  await semViolacoes(page);
 });
 
 test("Classificação de Item de outra Conta é 404", async ({ browser }) => {

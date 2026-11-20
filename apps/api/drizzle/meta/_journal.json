@@ -85,6 +85,13 @@
       "when": 1795194039323,
       "tag": "0011_classificacao",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795195000000,
+      "tag": "0012_classificacao_ia_metadados",
+      "breakpoints": true
     }
   ]
 }

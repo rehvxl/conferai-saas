@@ -1,25 +1,26 @@
 # Módulo `classificacao`
 
-Regra → Haiku → validação; sugerida e confirmada; histórico. A **regra** (resposta única da tabela), os estados, os atos (confirmar, corrigir, reabrir, revisar) e o histórico estão implementados (#30); a **IA** (Haiku, base legal por RAG e a marca "a revisar" por validação ou baixa confiança) tem o backend no módulo [`sugestaoIa`](sugestao-ia.md) (#31), que **ainda não é chamado daqui**: a Classificação com origem IA entra num ticket seguinte. O modelo já deixa pronta a origem `ia` e a marca "a revisar". Código em `apps/api/src/classificacao/`. Índice: [`docs/arquitetura.md`](../arquitetura.md). Termos em [`GLOSSARY.md`](../../GLOSSARY.md).
+Regra → Haiku → validação; sugerida e confirmada; histórico. A **regra** (resposta única da tabela), os estados, os atos e o histórico estão em #30; a **IA** (Haiku ou simulador, base legal por RAG e marca "a revisar" por validação ou baixa confiança) integra-se aqui via [`sugestaoIa`](sugestao-ia.md) (#31) em `pedir`, não em `reavaliar` (cadastro/importação). Código em `apps/api/src/classificacao/`. Índice: [`docs/arquitetura.md`](../arquitetura.md). ADR: [`docs/adr/0004-classificacao-so-com-haiku-sem-gateway.md`](../adr/0004-classificacao-so-com-haiku-sem-gateway.md). Termos em [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## Caminho principal
 
 1. `classificacao` pede a Versão das tabelas vigente à interface pública de `tabelas` (`candidatosDoCodigo`), nunca ao schema dela.
-2. Se o NCM (mercadoria) ou NBS (serviço) do Item tem **um único** cClassTrib vinculado na Versão, a regra responde, sem IA; senão, o Haiku sugere com a base legal recuperada (RAG, #31).
-3. A sugestão é validada contra a Versão das tabelas; inválida ou de baixa confiança fica "a revisar" (#31).
-4. Grava como **sugerida**, com a Versão das tabelas; só a Conta a torna **confirmada**.
+2. Se o NCM (mercadoria) ou NBS (serviço) do Item tem **um único** cClassTrib vinculado na Versão, a regra responde (origem `regra`), sem IA; senão, em **Pedir sugestão** o módulo chama `sugestaoIa.sugerirClassificacao` (origem `ia`), com base legal recuperada (RAG).
+3. A sugestão da IA é validada no `sugestaoIa`; inválida ou de baixa confiança fica **a revisar** (`aRevisarMotivo`).
+4. Grava como **sugerida**, com a Versão das tabelas (e, na IA, justificativa, confiança, modelo e versão do prompt em `registro`); só a Conta a torna **confirmada**.
 
-A regra não considera vigência do cClassTrib: a Classificação não tem data de operação, vale o retrato da Versão. Cada sugestão gerada consome uma Classificação do Plano (`planos.registrarConsumo`); confirmar, corrigir, reabrir e revisar não consomem.
+A regra não considera vigência do cClassTrib: a Classificação não tem data de operação, vale o retrato da Versão. Cada sugestão gerada (regra ou IA) consome uma Classificação do Plano (`planos.registrarConsumo`); a IA também soma custo no orçamento mensal USD do `sugestaoIa`. Confirmar, corrigir, reabrir e revisar não consomem.
 
 ## Quando a Classificação nasce
 
 - **Ao cadastrar o Item** com NCM ou NBS: o `catalogo` chama `reavaliar`. Com resposta única, nasce sugerida com origem "regra". Sem ela, sem código, sem Versão das tabelas carregada ou sem vaga no Plano, o Item é criado mesmo assim, **sem Classificação** (ler e editar nunca dependem do limite).
-- **Ao pedir** (`POST .../classificacao`): o mesmo caminho, mas com erro explicado: `item_sem_codigo` (409), `sem_resposta_unica_da_tabela` (409), `item_ja_classificado` (409) ou `limite_do_plano_atingido` (402).
+- **Ao pedir** (`POST .../classificacao`): regra e, se não houver resposta única, IA. Erros: `item_sem_codigo` (409), `item_ja_classificado` (409), `limite_do_plano_atingido` ou `orcamento_de_ia_atingido` (402), `c_class_trib_inexistente` (422) se a IA sugerir código inexistente na Versão.
+- **Importação e cadastro em lote** usam só `reavaliar` (regra); sem resposta única o Item fica **sem Classificação** até o contador pedir sugestão na tela (evita centenas de chamadas síncronas; lote de IA na onda 4).
 - **Ao mudar o NCM ou NBS** do Item: se a Classificação está **confirmada**, a mudança é recusada (`classificacao_confirmada_bloqueia_codigo`, 409): reabra antes. Se está sugerida, a regra roda de novo: resposta única substitui a sugestão (registro novo); sem resposta única (ou sem vaga no Plano, ou código removido) a sugestão fica **marcada "a revisar"**, com o motivo. Confirmar ou corrigir tira a marca.
 
 ## Histórico só de acréscimo
 
-A tabela `classificacao.registro` guarda um registro por ato, com a foto completa do resultado (NCM/NBS, CST, cClassTrib, base legal, a checagem `vinculada`, origem, a Versão das tabelas com rótulo e data). A Classificação atual de um Item é o registro mais recente dele; **nenhum registro é atualizado**. Atos: `sugerida`, `a-revisar` (marca), `corrigida`, `confirmada`, `reaberta`, `revisada` ("manter confirmada, revisada na Versão X": a Versão vigente é registrada e o estado segue confirmado; só vale se a vigente difere da do último registro e o cClassTrib ainda existe nela).
+A tabela `classificacao.registro` guarda um registro por ato, com a foto completa do resultado (NCM/NBS, CST, cClassTrib, base legal, a checagem `vinculada`, origem, a Versão das tabelas com rótulo e data; na origem `ia`, também `justificativa_ia`, `confianca_ia`, `modelo_ia` e `versao_prompt`). A Classificação atual de um Item é o registro mais recente dele; **nenhum registro é atualizado**. Atos: `sugerida`, `a-revisar` (marca), `corrigida`, `confirmada`, `reaberta`, `revisada` ("manter confirmada, revisada na Versão X": a Versão vigente é registrada e o estado segue confirmado; só vale se a vigente difere da do último registro e o cClassTrib ainda existe nela).
 
 Estados: **sugerida** e **confirmada**. "A revisar" é marca sobre a sugerida (D5), e `Item.estado` a mostra como `a-revisar`. Os atos são serializados por Item (`pg_advisory_xact_lock`): duas confirmações simultâneas geram um só registro.
 
