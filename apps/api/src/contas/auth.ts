@@ -10,6 +10,8 @@ export type ConfigContas = {
   segredo: string;
   urlApi: string;
   urlWeb: string;
+  // E-mails (minúsculos) do dono do produto: único critério do papel de administrador.
+  administradores: string[];
   termosUsoVersao: string;
   politicaPrivacidadeVersao: string;
   proxyConfiavel: boolean;

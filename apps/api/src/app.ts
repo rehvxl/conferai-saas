@@ -12,6 +12,7 @@ import {
 } from "./contas/index.ts";
 import { converterErro, RequisicaoInvalida, RotaNaoEncontrada } from "./erros.ts";
 import type { Logger } from "./logs.ts";
+import { criarPlanos, registrarPlanos } from "./planos/index.ts";
 import type { Portas } from "./portas.ts";
 import { registrarSaude } from "./saude.ts";
 import { registrarRotasTabelas } from "./tabelas/rotas.ts";
@@ -21,6 +22,11 @@ export type Dependencias = {
   log: Logger;
   portas: Portas;
   contas: ConfigContas;
+  // Relógio injetável: o mês do consumo e o fim das concessões dependem dele.
+  agora?: () => Date;
+  // Empresas atendidas da Conta, arquivadas inclusive (Q12). O módulo de Empresas atendidas entra aqui
+  // quando existir; até lá nenhuma Conta tem Empresa atendida.
+  contarEmpresas?: (contaId: string) => Promise<number>;
 };
 
 export type LimitesTentativasContas = Parameters<typeof criarContas>[0]["limitesTentativas"];
@@ -30,14 +36,23 @@ export const criarApp = ({
   log,
   portas,
   contas: configContas,
+  agora,
+  contarEmpresas = async () => 0,
   limitesTentativas,
 }: Dependencias & { limitesTentativas?: LimitesTentativasContas }) => {
+  const db = drizzle(sql);
   const contas = criarContas({
-    db: drizzle(sql),
+    db,
     log,
     email: portas.email,
     config: configContas,
     limitesTentativas,
+  });
+  const planos = criarPlanos({
+    db,
+    contas,
+    agora,
+    contarEmpresas,
   });
   const app = new OpenAPIHono<Ambiente>({
     defaultHook: (resultado) => {
@@ -58,6 +73,7 @@ export const criarApp = ({
   app.use(exigirOrigemConfiavel(configContas.urlWeb));
   app.use(async (c, next) => {
     c.set("contas", contas);
+    c.set("planos", planos);
     await next();
   });
   app.use(async (c, next) => {
@@ -81,6 +97,7 @@ export const criarApp = ({
 
   registrarSaude(app, sql);
   registrarContas(app);
+  registrarPlanos(app);
   registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

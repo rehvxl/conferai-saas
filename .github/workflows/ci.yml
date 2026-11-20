@@ -73,7 +73,7 @@ jobs:
 
   # Telas de tabelas ligadas à API (issue #22): `next build`, Postgres de teste (testcontainers), carga inicial da
   # Versão oficial (banco do oráculo, Java 25), a API e o Next; Playwright confere busca, detalhe, Versões, erro e
-  # axe contra dados reais.
+  # axe contra dados reais. A mesma pilha atende o e2e de Plano e uso e de Contas e Planos (issue #25).
   e2e-tabelas:
     runs-on: ubuntu-latest
     steps:

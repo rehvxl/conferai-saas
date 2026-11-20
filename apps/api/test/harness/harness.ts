@@ -11,6 +11,8 @@ import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
 
 export const URL_WEB = "http://web.teste";
 export const SENHA_DE_TESTE = "senha-forte-123";
+// Quem se cadastra com este e-mail é administrador nos testes (ADMIN_EMAILS).
+export const EMAIL_DO_DONO = "dono@exemplo.teste";
 
 const json = (corpo: unknown): RequestInit => ({
   method: "POST",
@@ -33,6 +35,7 @@ const CONFIG_CONTAS_PADRAO = {
   termosUsoVersao: "1",
   politicaPrivacidadeVersao: "1",
   proxyConfiavel: false,
+  administradores: [EMAIL_DO_DONO],
 };
 
 // A suíte de Conta cria muitas Contas no mesmo IP; não exercitamos o limite a menos que o teste peça.
@@ -44,10 +47,14 @@ export const criarHarness = async (
   fakes: Partial<Portas> = {},
   {
     urlApi = "http://api.teste",
+    agora,
+    contarEmpresas,
     contas: contasExtra = {},
     limitesTentativas = LIMITES_TESTE,
   }: {
     urlApi?: string;
+    agora?: () => Date;
+    contarEmpresas?: (contaId: string) => Promise<number>;
     contas?: Partial<typeof CONFIG_CONTAS_PADRAO> & {
       termosUsoVersao?: string;
       politicaPrivacidadeVersao?: string;
@@ -82,6 +89,8 @@ export const criarHarness = async (
     portas: { email: email.porta, ...fakes },
     contas: { ...CONFIG_CONTAS_PADRAO, ...contasExtra, urlApi, urlWeb: URL_WEB },
     limitesTentativas,
+    agora,
+    contarEmpresas,
   });
 
   // Requisição como a web faria: JSON, com a origem confiável e, se houver, o cookie da sessão.

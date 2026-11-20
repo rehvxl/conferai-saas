@@ -11,8 +11,10 @@ export const PORTA_DA_API = 62012;
 export const PORTA_DA_WEB = 62013;
 export const PORTA_DA_WEB_SEM_API = 62014;
 
-// Configuração obrigatória da API (contas); o e2e das tabelas não usa sessão.
+// Configuração obrigatória da API (contas). O e2e de Plano e uso e o de Contas e Planos entram pela API e
+// usam sessão; quem se cadastra com EMAIL_DO_DONO é o dono do produto (ADMIN_EMAILS).
 const SEGREDO_DE_TESTE = "segredo-do-e2e-de-tabelas-0123456789abcdef";
+export const EMAIL_DO_DONO = "dono@e2e.teste";
 
 const raiz = resolve(__dirname, "../../..");
 const bancoOficial = resolve(raiz, "packages/motor/.oraculo/rtc/calculadora/db/calculadora-pro.db");
@@ -57,6 +59,11 @@ export default async function preparar() {
     await exigirPortaLivre(porta);
   }
   const pg = await new PostgreSqlContainer("postgres:17").start();
+  // Os testes alcançam o banco por `docker exec`, para plantar o que ainda não tem rota (consumo do mês,
+  // e-mail confirmado: o e-mail não é entregue aqui).
+  process.env.E2E_POSTGRES = pg.getId();
+  process.env.E2E_POSTGRES_USUARIO = pg.getUsername();
+  process.env.E2E_POSTGRES_BANCO = pg.getDatabase();
   const filhos: ChildProcess[] = [];
   const encerrar = async () => {
     for (const f of filhos) {
@@ -90,9 +97,12 @@ export default async function preparar() {
         WEB_URL: `http://localhost:${PORTA_DA_WEB}`,
         PORT: String(PORTA_DA_API),
         LOG_LEVEL: "silent",
+        SMTP_URL: "smtp://127.0.0.1:1",
+        ADMIN_EMAILS: EMAIL_DO_DONO,
       }),
       subir(resolve(web, "node_modules/.bin/next"), ["start", "-p", String(PORTA_DA_WEB)], web, {
         API_URL: `http://localhost:${PORTA_DA_API}`,
+        WEB_URL: `http://localhost:${PORTA_DA_WEB}`,
       }),
       subir(
         resolve(web, "node_modules/.bin/next"),

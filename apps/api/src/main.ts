@@ -18,6 +18,7 @@ const app = criarApp({
     segredo: config.BETTER_AUTH_SECRET,
     urlApi: config.API_URL,
     urlWeb: config.WEB_URL,
+    administradores: config.ADMIN_EMAILS,
     termosUsoVersao: config.TERMOS_USO_VERSAO,
     politicaPrivacidadeVersao: config.POLITICA_PRIVACIDADE_VERSAO,
     proxyConfiavel: config.PROXY_CONFIAVEL,

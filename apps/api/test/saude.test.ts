@@ -29,6 +29,7 @@ describe("GET /saude", () => {
         segredo: "s".repeat(32),
         urlApi: "http://api.teste",
         urlWeb: "http://web.teste",
+        administradores: [],
         termosUsoVersao: "1",
         politicaPrivacidadeVersao: "1",
         proxyConfiavel: false,

@@ -1,6 +1,8 @@
 import { createMiddleware } from "hono/factory";
 import type { Ambiente } from "../ambiente.ts";
+import { RotaNaoEncontrada } from "../erros.ts";
 import { type Auth, type ConfigContas, criarAuth, type DependenciasAuth } from "./auth.ts";
+import { buscarConta, emailsDe, type FiltroDeContas, listarContas } from "./consulta.ts";
 import { NaoAutenticado } from "./erros.ts";
 import {
   type AcaoLimite,
@@ -36,13 +38,21 @@ export const criarContas = (dependencias: DependenciasContas) => {
       ? { contaId: response.user.id, conta: response.user, cookies: saida.getSetCookie() }
       : null;
   };
+  const { db, config } = dependencias;
+  const administradores = new Set(config.administradores);
   return {
     auth,
     sessaoDe,
-    urlWeb: dependencias.config.urlWeb,
-    config: dependencias.config,
-    db: dependencias.db,
+    urlWeb: config.urlWeb,
+    config,
+    db,
     verificarLimite,
+    // O papel vem só da configuração; e-mail não confirmado nunca é administrador.
+    ehAdministrador: (c: { email: string; emailVerified: boolean }) =>
+      c.emailVerified && administradores.has(c.email.toLowerCase()),
+    listarContas: (filtro: FiltroDeContas) => listarContas(db, filtro),
+    buscarConta: (id: string) => buscarConta(db, id),
+    emailsDe: (ids: string[]) => emailsDe(db, ids),
   };
 };
 
@@ -58,4 +68,10 @@ export const exigirConta = createMiddleware<Ambiente>(async (c, next) => {
   c.set("conta", sessao.conta);
   await next();
   for (const cookie of sessao.cookies) c.header("set-cookie", cookie, { append: true });
+});
+
+// Rotas de administração: depois de `exigirConta`; para quem não é o dono, "não encontrado" (6.13).
+export const exigirAdministrador = createMiddleware<Ambiente>(async (c, next) => {
+  if (!c.get("contas").ehAdministrador(c.get("conta"))) throw new RotaNaoEncontrada();
+  await next();
 });

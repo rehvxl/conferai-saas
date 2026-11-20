@@ -1,27 +1,31 @@
 import type { ReactNode } from "react";
 import { PainelShell } from "../../componentes/painel/painel-shell";
-import {
-  contarAvisosNaoLidos,
-  listarEmpresasRecentes,
-  obterConta,
-  obterUso,
-} from "../../dominio/fonte";
+import { apiIntegrada } from "../../dominio/api";
+import { contarAvisosNaoLidos, listarEmpresasRecentes, obterUso } from "../../dominio/fonte";
+import { ehDonoDoProduto, obterUsoNaBarra, seSemApiOuSessao } from "../../dominio/fonte-api";
 
 // Painel: barra superior global, paleta Ctrl/⌘ K e atalhos. Os dados do shell vêm da fonte, como os de
-// qualquer tela; na integração, da sessão da Conta.
+// qualquer tela. Com `API_URL`, o dono do produto e o uso do Plano vêm da sessão da Conta (sem sessão ficam
+// de fora: as telas da Conta é que levam ao login); o resto ainda é dado ilustrativo até os módulos de cada
+// tela chegarem.
 export default async function LayoutDoPainel({ children }: { children: ReactNode }) {
-  const [empresas, naoLidos, conta, uso] = await Promise.all([
+  const [empresas, naoLidos, dono, usoNaBarra] = await Promise.all([
     listarEmpresasRecentes(),
     contarAvisosNaoLidos(),
-    obterConta(),
-    obterUso("pro-ativo"),
+    ehDonoDoProduto(true).catch(seSemApiOuSessao(false)),
+    apiIntegrada()
+      ? obterUsoNaBarra().catch(seSemApiOuSessao(undefined))
+      : obterUso("pro-ativo").then((u) => ({
+          usadas: u.classificacoes.usadas,
+          limite: u.classificacoes.limite ?? 0,
+        })),
   ]);
   return (
     <PainelShell
       empresas={empresas}
       avisosNaoLidos={naoLidos}
-      donoDoProduto={conta.dono}
-      usoPro={{ usadas: uso.classificacoes.usadas, limite: uso.classificacoes.limite ?? 0 }}
+      donoDoProduto={dono}
+      usoPro={usoNaBarra}
     >
       {children}
     </PainelShell>

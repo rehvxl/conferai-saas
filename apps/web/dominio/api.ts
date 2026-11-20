@@ -3,15 +3,26 @@
 // torto na tela. Só roda no servidor do Next: o endereço da API não vai para o navegador.
 import {
   CClassTribDetalheSchema,
+  ContaDoAdminSchema,
+  ContaSchema,
+  HistoricoDeConcessoesSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
+  ListaDeContasDoAdminSchema,
   ListaNbsSchema,
   ListaNcmSchema,
   ListaVersoesTabelasSchema,
   NbsDetalheSchema,
   NcmDetalheSchema,
+  PlanoDaContaSchema,
   ProblemaSchema,
 } from "@conferai/contratos";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+
+// Modo integrado das telas de Conta e Plano: com `API_URL` definida elas leem da API; sem ela valem os dados
+// ilustrativos dos protótipos (`dominio/fixtures.ts`).
+export const apiIntegrada = () => Boolean(process.env.API_URL);
 
 export type Consulta = {
   busca?: string;
@@ -22,11 +33,12 @@ export type Consulta = {
 };
 
 // `codigo` é o código estável do erro RFC 9457 (ex.: `codigo_tabela_nao_encontrado`); 0 e
-// `api_indisponivel` quando a API nem respondeu.
+// `api_indisponivel` quando a API nem respondeu. `titulo` é o texto em português do erro.
 export class ErroDaApi extends Error {
   constructor(
     readonly status: number,
     readonly codigo: string,
+    readonly titulo = "",
   ) {
     super(`API respondeu ${status} (${codigo})`);
   }
@@ -34,10 +46,18 @@ export class ErroDaApi extends Error {
 
 const TEMPO_MAXIMO_MS = 10_000;
 
-const pegar = async <T>(
+type Parametros = Record<string, string | number | undefined>;
+// `sessao`: chamada em nome da Conta logada (cookie do navegador e origem da web, que a API exige em
+// escrita). Sem sessão a Conta vai para o login, salvo `"opcional"` (o shell do painel também serve as
+// telas públicas, como as tabelas: sem sessão ele só fica sem os dados da Conta); "não encontrado" numa
+// leitura vira o 404 da página.
+type Opcoes = { sessao?: boolean | "opcional"; metodo?: "GET" | "POST"; corpo?: unknown };
+
+const chamar = async <T>(
   esquema: { parse: (dado: unknown) => T },
   caminho: string,
-  consulta: Consulta = {},
+  consulta: Parametros = {},
+  { sessao = false, metodo = "GET", corpo }: Opcoes = {},
 ): Promise<T> => {
   const url = new URL(caminho, process.env.API_URL ?? "http://localhost:3001");
   for (const [chave, valor] of Object.entries(consulta)) {
@@ -46,19 +66,40 @@ const pegar = async <T>(
   let resposta: Response;
   try {
     resposta = await fetch(url, {
+      method: metodo,
       cache: "no-store",
-      headers: { accept: "application/json" },
+      headers: {
+        accept: "application/json",
+        ...(corpo !== undefined && { "content-type": "application/json" }),
+        ...(sessao && {
+          cookie: (await cookies()).toString(),
+          origin: process.env.WEB_URL ?? "http://localhost:3000",
+        }),
+      },
+      ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
       signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
     });
   } catch {
     throw new ErroDaApi(0, "api_indisponivel");
   }
+  if (sessao === true && resposta.status === 401) redirect("/entrar");
+  if (sessao && resposta.status === 404 && metodo === "GET") notFound();
   if (!resposta.ok) {
     const problema = ProblemaSchema.safeParse(await resposta.json().catch(() => null));
-    throw new ErroDaApi(resposta.status, problema.success ? problema.data.codigo : "erro_da_api");
+    throw new ErroDaApi(
+      resposta.status,
+      problema.success ? problema.data.codigo : "erro_da_api",
+      problema.success ? problema.data.title : "",
+    );
   }
-  return esquema.parse(await resposta.json());
+  return esquema.parse(resposta.status === 204 ? null : await resposta.json());
 };
+
+const pegar = <T>(esquema: { parse: (dado: unknown) => T }, caminho: string, consulta?: Consulta) =>
+  chamar(esquema, caminho, consulta);
+
+const daConta = { sessao: true } as const;
+const daContaSeHouver = { sessao: "opcional" } as const;
 
 const seg = encodeURIComponent;
 
@@ -74,4 +115,34 @@ export const api = {
   cClassTrib: (c: Consulta) => pegar(ListaCClassTribSchema, "/tabelas/c-class-trib", c),
   cClassTribDetalhe: (codigo: string, c: Consulta) =>
     pegar(CClassTribDetalheSchema, `/tabelas/c-class-trib/${seg(codigo)}`, c),
+  // Telas de Conta e Plano (com sessão).
+  eu: (opcional = false) =>
+    chamar(ContaSchema, "/contas/eu", {}, opcional ? daContaSeHouver : daConta),
+  meuPlano: (opcional = false) =>
+    chamar(PlanoDaContaSchema, "/contas/eu/plano", {}, opcional ? daContaSeHouver : daConta),
+  contasDoAdmin: (c: Parametros) => chamar(ListaDeContasDoAdminSchema, "/admin/contas", c, daConta),
+  historicoDeConcessoes: () =>
+    chamar(HistoricoDeConcessoesSchema, "/admin/concessoes", {}, daConta),
+  conceder: (contaId: string, corpo: { plano: "pro"; motivo: string; fimEm?: string }) =>
+    chamar(
+      ContaDoAdminSchema,
+      `/admin/contas/${seg(contaId)}/plano`,
+      {},
+      {
+        ...daConta,
+        metodo: "POST",
+        corpo,
+      },
+    ),
+  revogar: (contaId: string, motivo: string) =>
+    chamar(
+      ContaDoAdminSchema,
+      `/admin/contas/${seg(contaId)}/plano/revogar`,
+      {},
+      {
+        ...daConta,
+        metodo: "POST",
+        corpo: { motivo },
+      },
+    ),
 };

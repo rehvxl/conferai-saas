@@ -5,10 +5,10 @@ import { UsoEIA } from "../../../../componentes/telas/admin";
 import { CabecalhoPagina } from "../../../../componentes/ui/cabecalho-pagina";
 import {
   listarContasDoAdmin,
-  obterConta,
   obterLimiteDeGastoPadrao,
   todasAsContasDoAdmin,
 } from "../../../../dominio/fonte";
+import { ehDonoDoProduto } from "../../../../dominio/fonte-api";
 import { inteiro, um } from "../../../../prototipo/params";
 import { simulado } from "../../../../prototipo/simulado";
 
@@ -21,7 +21,7 @@ export default async function Uso({
 }) {
   const query = await searchParams;
   const s = simulado(query, ["completo", "carregando", "vazio", "erro"]);
-  if (!(await obterConta()).dono) notFound();
+  if (!(await ehDonoDoProduto())) notFound();
   const todas = await todasAsContasDoAdmin();
   const ordem = um(query.ordem) === "custo" ? "custo" : "uso";
   const base = await listarContasDoAdmin({ pagina: 1 });

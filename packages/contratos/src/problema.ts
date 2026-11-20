@@ -13,6 +13,11 @@ export const ProblemaSchema = z
       .array(z.object({ caminho: z.string(), mensagem: z.string() }))
       .optional()
       .meta({ description: "Campos inválidos, quando o erro é de validação." }),
+    // Extensões do erro `limite_do_plano_atingido`.
+    recurso: z.string().optional(),
+    plano: z.string().optional(),
+    limite: z.number().int().optional(),
+    usadas: z.number().int().optional(),
   })
   .meta({ id: "Problema" });
 

@@ -139,19 +139,28 @@ const comparacao = [
   ["Auditoria", "Não inclui", "Inclui, em desenvolvimento"],
 ];
 
+// Só na tela integrada à API (os protótipos simulam estes estados por `?simular=`): a pior situação entre os
+// limites do mês, se há dado acima do limite do Gratuito, e que a Assinatura paga ainda não existe (#26).
+export type PlanoIntegrado = {
+  situacao: "normal" | "proximo" | "atingido";
+  acimaDoLimite: boolean;
+};
+
 export const TelaPlano = ({
   assinatura,
   uso,
   estado,
   simulado,
+  integrado,
 }: {
   assinatura: Assinatura;
   uso: Uso;
   estado: string;
   simulado: string;
+  integrado?: PlanoIntegrado;
 }) => {
   const gratuito = assinatura.plano === "gratuito";
-  const acimaDoLimite = simulado === "gratuito-acima-do-limite";
+  const acimaDoLimite = integrado?.acimaDoLimite ?? simulado === "gratuito-acima-do-limite";
   const itens = [
     { rotulo: "Plano", valor: gratuito ? "Gratuito" : "Pro, R$ 99 por mês, no cartão" },
     { rotulo: "Situação", valor: textoDoEstado[assinatura.estado] },
@@ -191,8 +200,10 @@ export const TelaPlano = ({
           },
           {
             rotulo: "Fim da concessão",
-            valor: (
-              <span className="texto-codigo">{formatarData(assinatura.fimDaConcessao ?? "")}</span>
+            valor: assinatura.fimDaConcessao ? (
+              <span className="texto-codigo">{formatarData(assinatura.fimDaConcessao)}</span>
+            ) : (
+              "Até o dono do produto revogar"
             ),
           },
           { rotulo: "Motivo", valor: assinatura.motivoDaConcessao },
@@ -228,6 +239,21 @@ export const TelaPlano = ({
             novos fica bloqueado.
           </Aviso>
         )}
+        {integrado && integrado.situacao !== "normal" && !acimaDoLimite && (
+          <Aviso
+            tom="aviso"
+            titulo={
+              integrado.situacao === "atingido"
+                ? "Você atingiu um limite do Plano"
+                : "Você está perto de um limite do Plano"
+            }
+          >
+            {gratuito
+              ? "Veja o uso do mês abaixo. O Plano Pro aumenta os limites."
+              : "Veja o uso do mês abaixo. O consumo mensal renova no início do próximo mês."}{" "}
+            Ler, editar e exportar o que já existe continua.
+          </Aviso>
+        )}
         {acimaDoLimite && (
           <Aviso tom="aviso" titulo="Seus dados estão acima dos limites do Plano Gratuito">
             Você continua vendo e editando tudo. Só criar Empresas atendidas, Classificações e
@@ -237,9 +263,14 @@ export const TelaPlano = ({
         <Secao titulo="Plano atual">
           <Definicoes itens={itens} />
           <div className="flex flex-wrap gap-2 pt-1">
-            {assinatura.estado === "gratuito" && (
+            {assinatura.estado === "gratuito" && !integrado && (
               <Botao asChild variante="primario">
                 <a href="/conta/plano?simular=processando">Assinar o Pro, R$ 99 por mês</a>
+              </Botao>
+            )}
+            {assinatura.estado === "gratuito" && integrado && (
+              <Botao variante="primario" disabled>
+                Assinar o Pro, R$ 99 por mês
               </Botao>
             )}
             {(assinatura.estado === "pro-ativo" || assinatura.estado === "pro-cancelado") && (
@@ -260,7 +291,9 @@ export const TelaPlano = ({
           </div>
           {gratuito && assinatura.estado === "gratuito" && (
             <p className="texto-legenda text-grafite">
-              Abre o checkout do Stripe, fora do Conferai. Não há teste do Pro nem plano anual.
+              {integrado
+                ? "A Assinatura do Pro ainda não está disponível: o checkout do Stripe chega numa próxima versão. Até lá, o Plano é concedido pelo dono do produto às Contas de teste."
+                : "Abre o checkout do Stripe, fora do Conferai. Não há teste do Pro nem plano anual."}
             </p>
           )}
         </Secao>

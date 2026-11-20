@@ -9,6 +9,8 @@ export abstract class ErroDeDominio extends Error {
   abstract readonly codigo: string;
   abstract readonly status: ContentfulStatusCode;
   abstract readonly titulo: string;
+  // Membros de extensão do RFC 9457 (ex.: limite e uso do Plano), repassados no corpo.
+  readonly extensoes?: Record<string, string | number>;
 }
 
 export class RequisicaoInvalida extends ErroDeDominio {
@@ -43,6 +45,7 @@ export const converterErro = (erro: Error, c: Context<Ambiente>) => {
       codigo: erro.codigo,
       title: erro.titulo,
       status: erro.status,
+      ...erro.extensoes,
       ...(campos && { campos }),
     });
     if ("retryAfterSegundos" in erro && typeof erro.retryAfterSegundos === "number") {

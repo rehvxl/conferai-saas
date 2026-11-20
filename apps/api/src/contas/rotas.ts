@@ -153,18 +153,16 @@ const rotas = {
   }),
 };
 
-const paraConta = (
-  u: SessaoDaConta["conta"],
-  config: Ambiente["Variables"]["contas"]["config"],
-) => ({
+const paraConta = (u: SessaoDaConta["conta"], contas: Ambiente["Variables"]["contas"]) => ({
   id: u.id,
   nome: u.name,
   email: u.email,
   emailConfirmado: u.emailVerified,
   termosAceitosEm: u.termosAceitosEm ? new Date(u.termosAceitosEm).toISOString() : null,
+  administrador: contas.ehAdministrador(u),
   termosUsoVersaoAceita: u.termosUsoVersaoAceita ?? null,
   politicaPrivacidadeVersaoAceita: u.politicaPrivacidadeVersaoAceita ?? null,
-  termosPendentes: termosPendentes(u, config),
+  termosPendentes: termosPendentes(u, contas.config),
 });
 
 const exigirLimite = async (c: Context<Ambiente>, acao: AcaoLimite, email?: string) => {
@@ -227,7 +225,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
       .signInEmail({ ...chamada(c), body: { email, password: senha }, returnHeaders: true })
       .catch(traduzirErroDoAuth);
     repassarCookies(c, headers);
-    return c.json(paraConta(response.user as SessaoDaConta["conta"], c.get("contas").config), 200);
+    return c.json(paraConta(response.user as SessaoDaConta["conta"], c.get("contas")), 200);
   });
 
   app.openapi(rotas.sair, async (c) => {
@@ -283,13 +281,13 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
           termosUsoVersaoAceita: c.get("contas").config.termosUsoVersao,
           politicaPrivacidadeVersaoAceita: c.get("contas").config.politicaPrivacidadeVersao,
         },
-        c.get("contas").config,
+        c.get("contas"),
       ),
       200,
     );
   });
 
   app.openapi(rotas.eu, async (c) => {
-    return c.json(paraConta(c.get("conta"), c.get("contas").config), 200);
+    return c.json(paraConta(c.get("conta"), c.get("contas")), 200);
   });
 };

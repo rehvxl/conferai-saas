@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { ControlesPrototipo } from "../../../../componentes/painel/controles-prototipo";
 import { TelaPlano } from "../../../../componentes/telas/conta";
 import { CabecalhoPagina } from "../../../../componentes/ui/cabecalho-pagina";
+import { apiIntegrada } from "../../../../dominio/api";
 import { obterAssinatura, obterUso } from "../../../../dominio/fonte";
+import { obterPlanoDaConta } from "../../../../dominio/fonte-api";
 import { simulado } from "../../../../prototipo/simulado";
 
 export const metadata: Metadata = { title: "Plano e uso" };
@@ -29,6 +31,27 @@ export default async function Plano({
   searchParams: Promise<Record<string, string>>;
 }) {
   const params = await searchParams;
+  // Integrada à API (`API_URL`): Plano e uso reais, sem estados simulados. Assinatura paga é o #26.
+  if (apiIntegrada()) {
+    const { assinatura, uso, plano, situacao } = await obterPlanoDaConta();
+    const acimaDoLimite =
+      plano === "gratuito" &&
+      [uso.empresas, uso.classificacoes, uso.simulacoes].some(
+        (u) => u.limite !== null && u.usadas > u.limite,
+      );
+    return (
+      <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
+        <CabecalhoPagina titulo="Plano e uso" />
+        <TelaPlano
+          assinatura={assinatura}
+          uso={uso}
+          estado="completo"
+          simulado="completo"
+          integrado={{ situacao, acimaDoLimite }}
+        />
+      </div>
+    );
+  }
   const s = simulado(params, validos);
   const chave =
     s === "completo"

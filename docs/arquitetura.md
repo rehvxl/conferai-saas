@@ -64,7 +64,9 @@ flowchart LR
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 |
 | `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 |
 
-Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. O `contas` expõe `exigirConta`, que entrega o `contaId` da sessão aos demais módulos.
+Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. O `contas` expõe `exigirConta`, que entrega o `contaId` da sessão aos demais módulos, e `exigirAdministrador` (404 para quem não é o dono do produto, ver `ADMIN_EMAILS`).
+
+**Planos e limites.** O Plano é derivado, não guardado: sem concessão ativa (nem Assinatura, #26) a Conta é Gratuita. O `planos` guarda só as concessões da Conta de teste (histórico só de acréscimo: concedida e revogada, com motivo, data de fim opcional e quem agiu) e o consumo mensal (`planos.consumo`: Conta, mês de Brasília e recurso). Limites: Gratuito 1 Empresa atendida (arquivadas contam, Q12), 20 Classificações e 20 Simulações por mês; Pro Empresas atendidas e Simulações ilimitadas e 1.000 Classificações por mês. Os módulos de Empresas atendidas, Classificação e Simulação chamam `exigirVagaParaEmpresa`, `verificar` e `registrarConsumo` no ponto de uso; o registro confere e soma numa instrução só (`insert ... on conflict do update ... where usadas + n <= limite`), então requisições simultâneas nunca passam do limite. Passar do limite lança `LimiteDoPlanoAtingido` (RFC 9457, `402`, com `recurso`, `plano`, `limite` e `usadas`). O aviso de proximidade (`proximo`) começa em 80% do limite (suposição 5 de `docs/design/arquitetura-informacao.md`). Ler, editar e exportar o que já existe nunca passa por essas funções (história 18). Empresas atendidas não vive no `planos`: a contagem entra por `contarEmpresas` em `criarApp`, para o módulo dono da tabela fornecer.
 
 ## Caminhos principais
 

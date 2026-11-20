@@ -19,6 +19,10 @@ export const formatarData = (iso: string) => {
   return `${d}/${m}/${a}`;
 };
 
+// Instante ISO (UTC) vira a data civil de Brasília (AAAA-MM-DD), a que o contador enxerga.
+export const dataCivilDe = (instanteIso: string) =>
+  new Date(instanteIso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+
 export const formatarInteiro = (n: number) => agrupar(String(n));
 
 // Diferença entre dois valores decimais em texto ("1.80" menos "2.00"), sem `number`, em centavos.

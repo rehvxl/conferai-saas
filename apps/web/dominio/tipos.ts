@@ -270,6 +270,11 @@ export type ContaDoAdmin = {
   limiteAtingido: boolean;
 };
 
+// Linha da lista de AD1: o que a API entrega. Uso e limite de gasto de IA são do AD2 e só existem nos
+// protótipos.
+export type ContaNaLista = Pick<ContaDoAdmin, "id" | "email" | "plano" | "origem" | "criadaEm"> &
+  Partial<Omit<ContaDoAdmin, "id" | "email" | "plano" | "origem" | "criadaEm">>;
+
 export type Concessao = {
   em: string;
   contaEmail: string;

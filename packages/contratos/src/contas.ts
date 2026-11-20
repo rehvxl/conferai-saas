@@ -49,6 +49,9 @@ export const ContaSchema = z
     email: z.string(),
     emailConfirmado: z.boolean(),
     termosAceitosEm: z.iso.datetime().nullable(),
+    administrador: z
+      .boolean()
+      .meta({ description: "Dono do produto (lista de e-mails da configuração)." }),
     termosUsoVersaoAceita: z.string().nullable(),
     politicaPrivacidadeVersaoAceita: z.string().nullable(),
     termosPendentes: z.boolean().meta({

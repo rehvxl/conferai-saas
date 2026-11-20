@@ -24,6 +24,10 @@ _Avoid_: Licença, contrato, mensalidade
 Uma Conta cujo Plano foi concedido manualmente, sem Assinatura paga.
 _Avoid_: Conta demo, cortesia
 
+**Dono do produto**:
+Quem opera o Conferai e é o único a usar a administração (Contas e Planos, uso e custo de IA). É definido por uma lista de e-mails na configuração (`ADMIN_EMAILS`), não por dado da Conta; no código, o papel é `administrador`.
+_Avoid_: Admin, superusuário
+
 ## Clientes do contador
 
 **Empresa atendida**:

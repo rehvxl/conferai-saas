@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatarData } from "../../dominio/formatar";
-import type { Concessao, ContaDoAdmin } from "../../dominio/tipos";
+import type { Concessao, ContaDoAdmin, ContaNaLista } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { RegiaoComEstados } from "../painel/regiao";
 import { useBuscaNaUrl } from "../painel/usar-busca-na-url";
@@ -41,18 +41,27 @@ const AvisoDoDono = () => (
 
 // ---- AD1 Contas e Planos -----------------------------------------------------------------------
 
+// Escritas de AD1 na API (Server Actions). Ausentes nos protótipos, onde a tela só simula o resultado.
+export type AcoesDeAdmin = {
+  conceder: (contaId: string, motivo: string, fimEm?: string) => Promise<ResultadoDaAcao>;
+  revogar: (contaId: string, motivo: string) => Promise<ResultadoDaAcao>;
+};
+type ResultadoDaAcao = { ok: true } | { ok: false; erro: string };
+
 export const ContasEPlanos = ({
   pagina,
   params,
   estado,
   contaAberta,
   concessoes,
+  acoes,
 }: {
-  pagina: { linhas: ContaDoAdmin[]; total: number; pagina: number; paginas: number };
+  pagina: { linhas: ContaNaLista[]; total: number; pagina: number; paginas: number };
   params: Params;
   estado: string;
-  contaAberta: ContaDoAdmin | null;
+  contaAberta: ContaNaLista | null;
   concessoes: Concessao[];
+  acoes?: AcoesDeAdmin;
 }) => {
   const router = useRouter();
   const base = "/admin/contas";
@@ -68,7 +77,7 @@ export const ContasEPlanos = ({
           ? "vazio-filtro"
           : "vazio"
         : "completo";
-  const colunas: Coluna<ContaDoAdmin>[] = [
+  const colunas: Coluna<ContaNaLista>[] = [
     {
       id: "email",
       titulo: "E-mail",
@@ -184,7 +193,9 @@ export const ContasEPlanos = ({
         aoFechar={() => router.replace(montarUrl(base, params, { conta: undefined }))}
         tituloDetalhe="Detalhe da Conta"
         lista={lista}
-        detalhe={contaAberta && <DetalheDaConta conta={contaAberta} />}
+        detalhe={
+          contaAberta && <DetalheDaConta key={contaAberta.id} conta={contaAberta} acoes={acoes} />
+        }
       />
       <Secao titulo="Histórico de concessões e revogações">
         <TabelaDensa
@@ -216,14 +227,41 @@ export const ContasEPlanos = ({
   );
 };
 
-const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
-  const [origem, setOrigem] = useState(conta.origem);
+const DetalheDaConta = ({ conta, acoes }: { conta: ContaNaLista; acoes?: AcoesDeAdmin }) => {
+  // Nos protótipos a tela simula o resultado; integrada, a origem vem da API e a página é recarregada.
+  const [origemLocal, setOrigem] = useState(conta.origem);
+  const origem = acoes ? conta.origem : origemLocal;
   const [motivo, setMotivo] = useState("");
   const [fim, setFim] = useState("");
   const [erro, setErro] = useState<string>();
   const [confirmando, setConfirmando] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
-  const [limite, setLimite] = useState(conta.limiteDeGasto);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [limite, setLimite] = useState(conta.limiteDeGasto ?? "");
+  const router = useRouter();
+
+  const concluir = async (
+    chamada: () => Promise<ResultadoDaAcao>,
+    sucesso: string,
+    simular: () => void,
+  ) => {
+    setFalha(null);
+    if (!acoes) {
+      simular();
+      return setMensagem(sucesso);
+    }
+    setEnviando(true);
+    const r = await chamada();
+    setEnviando(false);
+    if (!r.ok) return setFalha(r.erro);
+    setMotivo("");
+    setFim("");
+    setConfirmando(false);
+    setMensagem(sucesso);
+    router.refresh();
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="texto-titulo-bloco">{conta.email}</h2>
@@ -235,17 +273,23 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
             rotulo: "Criada em",
             valor: <span className="texto-codigo">{formatarData(conta.criadaEm)}</span>,
           },
-          {
-            rotulo: "Limite de gasto de IA",
-            valor: (
-              <>
-                {usd(limite)} por mês{limite !== "0.30" ? ", exceção desta Conta" : ", padrão"}
-              </>
-            ),
-          },
+          ...(conta.limiteDeGasto !== undefined
+            ? [
+                {
+                  rotulo: "Limite de gasto de IA",
+                  valor: (
+                    <>
+                      {usd(limite)} por mês
+                      {limite !== "0.30" ? ", exceção desta Conta" : ", padrão"}
+                    </>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
       {mensagem && <Aviso tom="sucesso" titulo={mensagem} />}
+      {falha && <Aviso tom="erro" titulo={falha} />}
       {origem === "assinatura" && (
         <p className="texto-legenda text-grafite">
           A Assinatura paga vem do Stripe e não é editada aqui.
@@ -258,8 +302,11 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
           onSubmit={(e) => {
             e.preventDefault();
             if (!motivo.trim()) return setErro("Diga o motivo da concessão. Ele fica registrado.");
-            setOrigem("teste");
-            setMensagem("Plano Pro concedido como Conta de teste. Registrado no histórico.");
+            void concluir(
+              () => (acoes as AcoesDeAdmin).conceder(conta.id, motivo.trim(), fim || undefined),
+              "Plano Pro concedido como Conta de teste. Registrado no histórico.",
+              () => setOrigem("teste"),
+            );
           }}
         >
           <p className="texto-rotulo">Conceder Plano como Conta de teste</p>
@@ -290,7 +337,7 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
             )}
           </Campo>
           <div>
-            <Botao variante="primario" type="submit">
+            <Botao variante="primario" type="submit" carregando={enviando}>
               Conceder Plano
             </Botao>
           </div>
@@ -310,9 +357,14 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
           onSubmit={(e) => {
             e.preventDefault();
             if (!motivo.trim()) return setErro("Diga o motivo da revogação. Ele fica registrado.");
-            setOrigem("nenhuma");
-            setConfirmando(false);
-            setMensagem("Conta de teste revogada. A Conta voltou ao Plano Gratuito.");
+            void concluir(
+              () => (acoes as AcoesDeAdmin).revogar(conta.id, motivo.trim()),
+              "Conta de teste revogada. A Conta voltou ao Plano Gratuito.",
+              () => {
+                setOrigem("nenhuma");
+                setConfirmando(false);
+              },
+            );
           }}
         >
           <p className="texto-rotulo flex items-center gap-2">
@@ -336,7 +388,7 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
             )}
           </Campo>
           <div className="flex gap-2">
-            <Botao variante="destrutivo" type="submit">
+            <Botao variante="destrutivo" type="submit" carregando={enviando}>
               Confirmar revogação
             </Botao>
             <Botao variante="secundario" onClick={() => setConfirmando(false)}>
@@ -345,34 +397,36 @@ const DetalheDaConta = ({ conta }: { conta: ContaDoAdmin }) => {
           </div>
         </form>
       )}
-      <form
-        noValidate
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setMensagem(`Limite de gasto de IA desta Conta: ${usd(limite)} por mês.`);
-        }}
-      >
-        <Campo
-          rotulo="Limite de gasto de IA desta Conta, US$ por mês"
-          ajuda="Exceção ao padrão. Ao atingir, o contador não pede Classificação por IA; a regra da tabela continua."
+      {conta.limiteDeGasto !== undefined && (
+        <form
+          noValidate
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setMensagem(`Limite de gasto de IA desta Conta: ${usd(limite)} por mês.`);
+          }}
         >
-          {(p) => (
-            <CampoTexto
-              {...p}
-              className="texto-numero w-32 text-right"
-              inputMode="decimal"
-              value={limite}
-              onChange={(e) => setLimite(e.target.value)}
-            />
-          )}
-        </Campo>
-        <div>
-          <Botao variante="secundario" type="submit">
-            Salvar o limite
-          </Botao>
-        </div>
-      </form>
+          <Campo
+            rotulo="Limite de gasto de IA desta Conta, US$ por mês"
+            ajuda="Exceção ao padrão. Ao atingir, o contador não pede Classificação por IA; a regra da tabela continua."
+          >
+            {(p) => (
+              <CampoTexto
+                {...p}
+                className="texto-numero w-32 text-right"
+                inputMode="decimal"
+                value={limite}
+                onChange={(e) => setLimite(e.target.value)}
+              />
+            )}
+          </Campo>
+          <div>
+            <Botao variante="secundario" type="submit">
+              Salvar o limite
+            </Botao>
+          </div>
+        </form>
+      )}
     </div>
   );
 };

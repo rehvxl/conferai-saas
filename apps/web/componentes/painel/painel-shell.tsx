@@ -105,22 +105,22 @@ export const gruposDeAtalhos: GrupoDeAtalhos[] = [
 // A Empresa ativa vem do caminho da URL; fora dele o seletor mostra a última, como retorno (D2).
 const secaoDe = (caminho: string) => caminho.split("/")[3] ?? "";
 
-const UsoDoPlano = ({ usoPro }: { usoPro: { usadas: number; limite: number } }) => {
+// `plano` só vem na tela integrada à API; nos protótipos o Plano é simulado por `?simular=`.
+type UsoNaBarra = { usadas: number; limite: number; plano?: "Gratuito" | "Pro" };
+
+const UsoDoPlano = ({ usoPro }: { usoPro: UsoNaBarra }) => {
   const simular = useSearchParams().get("simular");
-  const gratuito = simular === "limite" || simular === "gratuito";
-  const texto = gratuito
-    ? "Gratuito: 20 de 20 Classificações no mês"
-    : `Pro: ${formatarInteiro(usoPro.usadas)} de ${formatarInteiro(usoPro.limite)} Classificações no mês`;
+  const gratuitoSimulado = !usoPro.plano && (simular === "limite" || simular === "gratuito");
+  const { usadas, limite } = gratuitoSimulado ? { usadas: 20, limite: 20 } : usoPro;
+  const plano = usoPro.plano ?? (gratuitoSimulado ? "Gratuito" : "Pro");
   return (
     <Link href="/conta/plano" className={`${link} gap-2`}>
       <span className="texto-numero">
-        {gratuito
-          ? "20 de 20"
-          : `${formatarInteiro(usoPro.usadas)} de ${formatarInteiro(usoPro.limite)}`}
+        {formatarInteiro(usadas)} de {formatarInteiro(limite)}
       </span>
       <span className="max-xl:sr-only">Classificações</span>
       {/* O nome acessível começa pelo texto visível (WCAG 2.5.3). */}
-      <span className="sr-only">no mês, {texto.split(":")[0]}, plano e uso</span>
+      <span className="sr-only">no mês, {plano}, plano e uso</span>
     </Link>
   );
 };
@@ -153,7 +153,8 @@ const Interior = ({
   empresas: EmpresaAtendida[];
   avisosNaoLidos: number;
   donoDoProduto: boolean;
-  usoPro: { usadas: number; limite: number };
+  // Ausente quando a API não respondeu: melhor sem o número do que com um número inventado.
+  usoPro?: UsoNaBarra;
   children: ReactNode;
 }) => {
   const router = useRouter();
@@ -285,9 +286,11 @@ const Interior = ({
                   </span>
                 )}
               </Link>
-              <Suspense fallback={null}>
-                <UsoDoPlano usoPro={usoPro} />
-              </Suspense>
+              {usoPro && (
+                <Suspense fallback={null}>
+                  <UsoDoPlano usoPro={usoPro} />
+                </Suspense>
+              )}
               <MenuSuspenso
                 rotulo="Conta"
                 variante="fantasma"
@@ -361,7 +364,8 @@ export const PainelShell = (props: {
   empresas: EmpresaAtendida[];
   avisosNaoLidos: number;
   donoDoProduto: boolean;
-  usoPro: { usadas: number; limite: number };
+  // Ausente quando a API não respondeu: melhor sem o número do que com um número inventado.
+  usoPro?: UsoNaBarra;
   children: ReactNode;
 }) => (
   <ProvedorPreferencias>
