@@ -513,12 +513,36 @@ if deve_rodar e2e; then
   elif subir_infra_e2e; then
     garantir_oraculo_e2e || true
     exportar_urls_e2e
-    rodar_etapa e2e bash -c '
+    PORTAS_E2E_LISTA=$(portas_playwright | tr '\n' ' ')
+    rodar_etapa e2e env PORTAS_E2E_LISTA="$PORTAS_E2E_LISTA" bash -c '
     set -euo pipefail
+    aguardar_portas_e2e() {
+      local max=${VERIFICAR_ESPERA_PORTA:-300} elapsed=0 ocupadas p
+      for p in $PORTAS_E2E_LISTA; do
+        [ -z "$p" ] && continue
+        if nc -z 127.0.0.1 "$p" 2>/dev/null; then
+          ocupadas="${ocupadas:+"$ocupadas "}$p"
+        fi
+      done
+      while [ "$elapsed" -lt "$max" ]; do
+        ocupadas=""
+        for p in $PORTAS_E2E_LISTA; do
+          [ -z "$p" ] && continue
+          nc -z 127.0.0.1 "$p" 2>/dev/null && ocupadas="${ocupadas:+"$ocupadas "}$p"
+        done
+        [ -z "$ocupadas" ] && return 0
+        echo "Aguardando portas do e2e (${elapsed}s/${max}s): ${ocupadas}" >&2
+        sleep 3
+        elapsed=$((elapsed + 3))
+      done
+      echo "Portas do e2e ainda ocupadas: ${ocupadas}" >&2
+      return 1
+    }
     cd apps/web
     falhou=0
     for config in playwright.*.config.ts; do
       [ "$config" = playwright.prototipos.config.ts ] && continue
+      aguardar_portas_e2e || { falhou=1; break; }
       echo "=== e2e $config ==="
       pnpm exec next build && pnpm exec playwright test -c "$config" || falhou=1
     done
