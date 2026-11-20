@@ -64,6 +64,13 @@ describe("Plano Gratuito e limites", () => {
       plano: "gratuito",
       origem: "nenhuma",
       concessao: null,
+      assinatura: {
+        disponivel: true,
+        estado: "nenhuma",
+        proximaCobranca: null,
+        vigenteAte: null,
+        prazoDoPagamento: null,
+      },
       uso: {
         empresas: { usadas: 0, limite: 1, situacao: "normal" },
         classificacoes: { usadas: 0, limite: 20, situacao: "normal" },

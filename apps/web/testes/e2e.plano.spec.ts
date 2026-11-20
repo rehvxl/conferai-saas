@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { EMAIL_DO_DONO, PORTA_DA_API, PORTA_DA_WEB } from "./e2e-preparar";
+import { PRECO_PRO, SEGREDO_DO_WEBHOOK, URL_DO_STRIPE } from "./stripe-falso";
 
 const URL_API = `http://localhost:${PORTA_DA_API}`;
 const URL_WEB = `http://localhost:${PORTA_DA_WEB}`;
@@ -82,7 +84,7 @@ test("C2: o contador vê o Plano Gratuito, o consumo do mês e o aviso perto do 
   const uso = page.getByRole("region", { name: "Uso do mês" });
   await expect(uso.getByText("0 de 1", { exact: true })).toBeVisible();
   await expect(uso.getByText("0 de 20", { exact: true })).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /Assinar o Pro/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Assinar o Pro/ })).toBeEnabled();
   await expect(page.getByText("Perto do limite")).toHaveCount(0);
   await semViolacoes(page);
 
@@ -148,4 +150,102 @@ test("AD1: o dono concede e revoga a Conta de teste, e o contador vê o efeito e
   await contador.page.reload();
   await expect(contador.page.getByText("Plano Gratuito, sem cartão")).toBeVisible();
   await semViolacoes(admin);
+});
+
+// O que o Stripe (ou `stripe listen`) entregaria ao webhook: evento assinado com o segredo de teste.
+let relogioDoStripe = Math.floor(Date.now() / 1000);
+const enviarEvento = async (
+  contaId: string,
+  tipo: "created" | "updated" | "deleted",
+  dados: { status?: string; cancelaNoFim?: boolean; fimDoPeriodo: number },
+) => {
+  const instante = Math.floor(Date.now() / 1000);
+  const corpo = JSON.stringify({
+    id: `evt_e2e_${++relogioDoStripe}`,
+    type: `customer.subscription.${tipo}`,
+    created: relogioDoStripe,
+    data: {
+      object: {
+        id: `sub_${contaId}`,
+        customer: `cus_${contaId}`,
+        status: dados.status ?? "active",
+        cancel_at_period_end: dados.cancelaNoFim ?? false,
+        items: { data: [{ current_period_end: dados.fimDoPeriodo }] },
+        metadata: { contaId },
+      },
+    },
+  });
+  const assinatura = createHmac("sha256", SEGREDO_DO_WEBHOOK)
+    .update(`${instante}.${corpo}`)
+    .digest("hex");
+  const r = await fetch(`${URL_API}/webhooks/stripe`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "stripe-signature": `t=${instante},v1=${assinatura}`,
+    },
+    body: corpo,
+  });
+  expect(r.status).toBe(200);
+};
+
+test("C2: o contador assina o Pro pelo Stripe, gerencia, cancela e tem o pagamento pendente", async ({
+  browser,
+}) => {
+  const { page, id } = await entrarComo(browser, "contador-assinatura@e2e.teste");
+  const emTrintaDias = Math.floor(Date.now() / 1000) + 30 * 86_400;
+
+  // Assinar leva ao checkout do Stripe (o falso), com o preço do Pro e a Conta no pedido.
+  await page.goto("/conta/plano");
+  await hidratada(page);
+  await page.getByRole("button", { name: /Assinar o Pro/ }).click();
+  await page.waitForURL(`${URL_DO_STRIPE}/pagina/checkout/${id}`);
+  const registro = (await (await fetch(`${URL_DO_STRIPE}/registro`)).json()) as {
+    campos: Record<string, string>;
+  }[];
+  expect(registro.find((p) => p.campos.client_reference_id === id)?.campos).toMatchObject({
+    mode: "subscription",
+    "line_items[0][price]": PRECO_PRO,
+    "subscription_data[metadata][contaId]": id,
+  });
+
+  // De volta do checkout o webhook ainda não chegou: a tela espera e se atualiza sozinha quando ele chega.
+  await page.goto("/conta/plano?checkout=sucesso");
+  await hidratada(page);
+  await expect(page.getByText("Processando o pagamento")).toBeVisible();
+  await enviarEvento(id, "created", { fimDoPeriodo: emTrintaDias });
+  await expect(page.getByText("Assinatura do Pro ativa")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Próxima cobrança")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Uso do mês" }).getByText("0 de 1.000"),
+  ).toBeVisible();
+  await semViolacoes(page);
+
+  // Gerenciar Assinatura leva ao portal do assinante.
+  await page.getByRole("button", { name: "Gerenciar Assinatura" }).click();
+  await page.waitForURL(`${URL_DO_STRIPE}/pagina/portal/cus_${id}`);
+
+  // Cancelamento agendado: o Pro segue até o fim do período pago.
+  await enviarEvento(id, "updated", { cancelaNoFim: true, fimDoPeriodo: emTrintaDias });
+  await page.goto("/conta/plano");
+  await expect(
+    page.getByText("Assinatura cancelada, o Pro continua até o fim do período pago"),
+  ).toBeVisible();
+  await expect(page.getByText("Pro vigente até")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Renovar o Pro" })).toBeVisible();
+  await semViolacoes(page);
+
+  // Falha de pagamento: o aviso com o prazo e a ação de atualizar o cartão.
+  await enviarEvento(id, "updated", { status: "past_due", fimDoPeriodo: emTrintaDias });
+  await page.goto("/conta/plano");
+  await expect(page.getByText(/O pagamento falhou\. Atualize o cartão até/)).toBeVisible();
+  await expect(page.getByText("Prazo para pagar")).toBeVisible();
+  await page.getByRole("button", { name: "Atualizar cartão" }).click();
+  await page.waitForURL(`${URL_DO_STRIPE}/pagina/portal/cus_${id}`);
+
+  // Encerrada: volta ao Gratuito e o botão de assinar reaparece.
+  await enviarEvento(id, "deleted", { status: "canceled", fimDoPeriodo: emTrintaDias });
+  await page.goto("/conta/plano");
+  await expect(page.getByText("Plano Gratuito, sem cartão")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Assinar o Pro/ })).toBeEnabled();
 });

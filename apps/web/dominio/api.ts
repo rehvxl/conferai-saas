@@ -16,6 +16,7 @@ import {
   NcmDetalheSchema,
   PlanoDaContaSchema,
   ProblemaSchema,
+  SessaoExternaSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -120,6 +121,16 @@ export const api = {
     chamar(ContaSchema, "/contas/eu", {}, opcional ? daContaSeHouver : daConta),
   meuPlano: (opcional = false) =>
     chamar(PlanoDaContaSchema, "/contas/eu/plano", {}, opcional ? daContaSeHouver : daConta),
+  // Assinatura do Pro: o Stripe devolve o endereço da página (checkout ou portal) para onde levar o contador.
+  iniciarCheckout: () =>
+    chamar(
+      SessaoExternaSchema,
+      "/contas/eu/assinatura/checkout",
+      {},
+      { ...daConta, metodo: "POST" },
+    ),
+  abrirPortal: () =>
+    chamar(SessaoExternaSchema, "/contas/eu/assinatura/portal", {}, { ...daConta, metodo: "POST" }),
   contasDoAdmin: (c: Parametros) => chamar(ListaDeContasDoAdminSchema, "/admin/contas", c, daConta),
   historicoDeConcessoes: () =>
     chamar(HistoricoDeConcessoesSchema, "/admin/concessoes", {}, daConta),

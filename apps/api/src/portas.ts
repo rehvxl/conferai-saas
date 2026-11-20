@@ -1,3 +1,4 @@
+import type { PortaStripe } from "./assinaturas/porta-stripe.ts";
 import type { PortaReceita } from "./tabelas/porta-receita.ts";
 
 export type MensagemDeEmail = { para: string; assunto: string; texto: string };
@@ -7,4 +8,5 @@ export type MensagemDeEmail = { para: string; assunto: string; texto: string };
 export type Portas = {
   email: { enviar(mensagem: MensagemDeEmail): Promise<void> };
   receita?: PortaReceita;
+  stripe?: PortaStripe;
 };

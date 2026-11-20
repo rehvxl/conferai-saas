@@ -5,6 +5,11 @@ import { requestId } from "hono/request-id";
 import type postgres from "postgres";
 import type { Ambiente } from "./ambiente.ts";
 import {
+  type ConfigAssinaturas,
+  criarAssinaturas,
+  registrarAssinaturas,
+} from "./assinaturas/index.ts";
+import {
   type ConfigContas,
   criarContas,
   exigirOrigemConfiavel,
@@ -22,6 +27,8 @@ export type Dependencias = {
   log: Logger;
   portas: Portas;
   contas: ConfigContas;
+  // Preço, segredo do webhook e URL da web; sem isso (ou sem `portas.stripe`) a Assinatura fica indisponível.
+  assinaturas?: Pick<ConfigAssinaturas, "precoPro" | "segredoDoWebhook">;
   // Relógio injetável: o mês do consumo e o fim das concessões dependem dele.
   agora?: () => Date;
   // Empresas atendidas da Conta, arquivadas inclusive (Q12). O módulo de Empresas atendidas entra aqui
@@ -36,6 +43,7 @@ export const criarApp = ({
   log,
   portas,
   contas: configContas,
+  assinaturas: configAssinaturas,
   agora,
   contarEmpresas = async () => 0,
   limitesTentativas,
@@ -48,9 +56,19 @@ export const criarApp = ({
     config: configContas,
     limitesTentativas,
   });
+  const assinaturas = criarAssinaturas({
+    db,
+    log,
+    contas,
+    email: portas.email,
+    stripe: portas.stripe,
+    config: configAssinaturas && { ...configAssinaturas, urlWeb: configContas.urlWeb },
+    agora,
+  });
   const planos = criarPlanos({
     db,
     contas,
+    assinaturas,
     agora,
     contarEmpresas,
   });
@@ -74,6 +92,7 @@ export const criarApp = ({
   app.use(async (c, next) => {
     c.set("contas", contas);
     c.set("planos", planos);
+    c.set("assinaturas", assinaturas);
     await next();
   });
   app.use(async (c, next) => {
@@ -98,6 +117,7 @@ export const criarApp = ({
   registrarSaude(app, sql);
   registrarContas(app);
   registrarPlanos(app);
+  registrarAssinaturas(app);
   registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

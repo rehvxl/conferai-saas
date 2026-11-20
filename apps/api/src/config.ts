@@ -1,29 +1,56 @@
 import { z } from "zod";
 
-const esquema = z.object({
-  DATABASE_URL: z.string().min(1),
-  BETTER_AUTH_SECRET: z.string().min(32),
-  API_URL: z.url().default("http://localhost:3001"),
-  WEB_URL: z.url().default("http://localhost:3000"),
-  SMTP_URL: z.string().min(1).default("smtp://localhost:1025"),
-  EMAIL_REMETENTE: z.string().min(1).default("Conferai <nao-responder@conferai.com.br>"),
-  // E-mails do dono do produto (separados por vírgula): quem pode usar as rotas de administração.
-  ADMIN_EMAILS: z
-    .string()
-    .default("")
-    .transform((v) =>
-      v
-        .split(",")
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean),
-    )
-    .pipe(z.array(z.email())),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  TERMOS_USO_VERSAO: z.string().min(1).default("1"),
-  POLITICA_PRIVACIDADE_VERSAO: z.string().min(1).default("1"),
-  PROXY_CONFIAVEL: z.coerce.boolean().default(false),
-});
+// Variável opcional: vazia (`NOME=` no .env) vale como ausente.
+const opcional = <T extends z.ZodType>(s: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), s.optional());
+
+const esquema = z
+  .object({
+    DATABASE_URL: z.string().min(1),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    API_URL: z.url().default("http://localhost:3001"),
+    WEB_URL: z.url().default("http://localhost:3000"),
+    SMTP_URL: z.string().min(1).default("smtp://localhost:1025"),
+    EMAIL_REMETENTE: z.string().min(1).default("Conferai <nao-responder@conferai.com.br>"),
+    // E-mails do dono do produto (separados por vírgula): quem pode usar as rotas de administração.
+    ADMIN_EMAILS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.email())),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    TERMOS_USO_VERSAO: z.string().min(1).default("1"),
+    POLITICA_PRIVACIDADE_VERSAO: z.string().min(1).default("1"),
+    PROXY_CONFIAVEL: z.coerce.boolean().default(false),
+    // Stripe (Assinatura do Pro): as três juntas ou nenhuma. Sem elas a Assinatura fica indisponível e o botão
+    // de assinar fica desabilitado. Só chaves de teste por enquanto (revisão jurídica antes da primeira cobrança).
+    STRIPE_SECRET_KEY: opcional(
+      z
+        .string()
+        .regex(/^(sk|rk)_test_/, "use uma chave de teste do Stripe (sk_test_... ou rk_test_...)"),
+    ),
+    STRIPE_WEBHOOK_SECRET: opcional(z.string().startsWith("whsec_")),
+    STRIPE_PRECO_PRO: opcional(z.string().startsWith("price_")),
+    // Só para o e2e apontar o Stripe para um servidor local de mentira.
+    STRIPE_API_URL: opcional(z.url()),
+  })
+  .refine(
+    (c) =>
+      [c.STRIPE_SECRET_KEY, c.STRIPE_WEBHOOK_SECRET, c.STRIPE_PRECO_PRO].filter(Boolean).length %
+        3 ===
+      0,
+    {
+      message: "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET e STRIPE_PRECO_PRO vão juntas ou nenhuma",
+    },
+  );
 
 export type Config = z.infer<typeof esquema>;
 

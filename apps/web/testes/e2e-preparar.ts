@@ -3,6 +3,14 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import {
+  CHAVE_DO_STRIPE,
+  iniciarStripeFalso,
+  PORTA_DO_STRIPE,
+  PRECO_PRO,
+  SEGREDO_DO_WEBHOOK,
+  URL_DO_STRIPE,
+} from "./stripe-falso";
 
 // Sobe a pilha real das telas de tabelas: Postgres de teste, carga inicial da Versão oficial (a mesma
 // do ambiente), a API e o `next start` (que precisa do `next build` feito). Um segundo `next start`
@@ -55,7 +63,7 @@ export default async function preparar() {
       "Banco oficial ausente. Rode `pnpm --filter @conferai/motor exec bash oraculo/construir-jar.sh` (Java 25).",
     );
   }
-  for (const porta of [PORTA_DA_API, PORTA_DA_WEB, PORTA_DA_WEB_SEM_API]) {
+  for (const porta of [PORTA_DA_API, PORTA_DA_WEB, PORTA_DA_WEB_SEM_API, PORTA_DO_STRIPE]) {
     await exigirPortaLivre(porta);
   }
   const pg = await new PostgreSqlContainer("postgres:17").start();
@@ -64,8 +72,10 @@ export default async function preparar() {
   process.env.E2E_POSTGRES = pg.getId();
   process.env.E2E_POSTGRES_USUARIO = pg.getUsername();
   process.env.E2E_POSTGRES_BANCO = pg.getDatabase();
+  const stripe = await iniciarStripeFalso();
   const filhos: ChildProcess[] = [];
   const encerrar = async () => {
+    stripe.close();
     for (const f of filhos) {
       try {
         if (f.pid) process.kill(-f.pid, "SIGTERM");
@@ -99,6 +109,11 @@ export default async function preparar() {
         LOG_LEVEL: "silent",
         SMTP_URL: "smtp://127.0.0.1:1",
         ADMIN_EMAILS: EMAIL_DO_DONO,
+        // Stripe de mentira local: nada vai ao Stripe de verdade.
+        STRIPE_SECRET_KEY: CHAVE_DO_STRIPE,
+        STRIPE_WEBHOOK_SECRET: SEGREDO_DO_WEBHOOK,
+        STRIPE_PRECO_PRO: PRECO_PRO,
+        STRIPE_API_URL: URL_DO_STRIPE,
       }),
       subir(resolve(web, "node_modules/.bin/next"), ["start", "-p", String(PORTA_DA_WEB)], web, {
         API_URL: `http://localhost:${PORTA_DA_API}`,
@@ -112,6 +127,7 @@ export default async function preparar() {
         { API_URL: "http://localhost:1" },
       ),
     );
+    await aguardar(`${URL_DO_STRIPE}/registro`);
     await aguardar(`http://localhost:${PORTA_DA_API}/tabelas/versoes`);
     await aguardar(`http://localhost:${PORTA_DA_WEB}/tabelas/versoes`);
     await aguardar(`http://localhost:${PORTA_DA_WEB_SEM_API}/tabelas/versoes`);

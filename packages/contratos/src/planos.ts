@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AssinaturaDaContaSchema } from "./assinaturas.ts";
 import { PaginacaoQuerySchema, PaginaSchema } from "./tabelas.ts";
 
 export const PlanoIdSchema = z.enum(["gratuito", "pro"]).meta({ id: "PlanoId" });
@@ -38,6 +39,7 @@ export const PlanoDaContaSchema = z
     plano: PlanoIdSchema,
     origem: OrigemDoPlanoSchema,
     concessao: ConcessaoAtualSchema.nullable(),
+    assinatura: AssinaturaDaContaSchema,
     uso: z.object({
       empresas: UsoDoRecursoSchema,
       classificacoes: UsoDoRecursoSchema,

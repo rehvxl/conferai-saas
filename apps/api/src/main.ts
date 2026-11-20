@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import postgres from "postgres";
 import { criarApp } from "./app.ts";
+import { criarStripeHttp } from "./assinaturas/index.ts";
 import { aplicarMigracoes } from "./banco/migrar.ts";
 import { carregarConfig } from "./config.ts";
 import { criarEmailSmtp } from "./email/smtp.ts";
@@ -13,7 +14,16 @@ await aplicarMigracoes(sql);
 const app = criarApp({
   sql,
   log,
-  portas: { email: criarEmailSmtp(config.SMTP_URL, config.EMAIL_REMETENTE) },
+  portas: {
+    email: criarEmailSmtp(config.SMTP_URL, config.EMAIL_REMETENTE),
+    stripe: config.STRIPE_SECRET_KEY
+      ? criarStripeHttp(config.STRIPE_SECRET_KEY, config.STRIPE_API_URL)
+      : undefined,
+  },
+  assinaturas:
+    config.STRIPE_PRECO_PRO && config.STRIPE_WEBHOOK_SECRET
+      ? { precoPro: config.STRIPE_PRECO_PRO, segredoDoWebhook: config.STRIPE_WEBHOOK_SECRET }
+      : undefined,
   contas: {
     segredo: config.BETTER_AUTH_SECRET,
     urlApi: config.API_URL,

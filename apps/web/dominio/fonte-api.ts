@@ -28,8 +28,23 @@ const paraUso = (p: PlanoDaConta): Uso => ({
   renovaEm: p.uso.renovaEm,
 });
 
-const paraAssinatura = (p: PlanoDaConta): Assinatura =>
-  p.origem === "teste" && p.concessao
+const paraAssinatura = (p: PlanoDaConta, voltouDoCheckout: boolean): Assinatura => {
+  const a = p.assinatura;
+  if (p.origem === "assinatura") {
+    if (a.estado === "cancelada")
+      return { plano: p.plano, estado: "pro-cancelado", vigenteAte: a.vigenteAte ?? undefined };
+    if (a.estado === "pagamento_pendente")
+      return {
+        plano: p.plano,
+        estado: "pagamento-pendente",
+        prazoDoPagamento: a.prazoDoPagamento ?? undefined,
+      };
+    return { plano: p.plano, estado: "pro-ativo", proximaCobranca: a.proximaCobranca ?? undefined };
+  }
+  // Voltou do checkout e o webhook ainda não chegou: o Plano muda quando o Stripe confirmar.
+  if (voltouDoCheckout && p.plano === "gratuito")
+    return { plano: "gratuito", estado: "processando" };
+  return p.origem === "teste" && p.concessao
     ? {
         plano: p.plano,
         estado: "conta-de-teste",
@@ -38,13 +53,15 @@ const paraAssinatura = (p: PlanoDaConta): Assinatura =>
         motivoDaConcessao: p.concessao.motivo,
       }
     : { plano: p.plano, estado: "gratuito" };
+};
 
 // C2: Plano, origem, uso do mês e a pior situação entre os limites (aviso a partir de 80%, história 19).
-export const obterPlanoDaConta = async () => {
+export const obterPlanoDaConta = async (voltouDoCheckout = false) => {
   const p = await api.meuPlano();
   const situacoes = [p.uso.empresas, p.uso.classificacoes, p.uso.simulacoes].map((u) => u.situacao);
   return {
-    assinatura: paraAssinatura(p),
+    assinatura: paraAssinatura(p, voltouDoCheckout),
+    assinaturaDisponivel: p.assinatura.disponivel,
     uso: paraUso(p),
     plano: p.plano,
     situacao: situacoes.includes("atingido")

@@ -29,6 +29,34 @@ describe("carregarConfig", () => {
     ).toEqual(["dono@exemplo.com", "outro@exemplo.com"]);
   });
 
+  describe("Stripe", () => {
+    const stripe = {
+      STRIPE_SECRET_KEY: "sk_test_abc",
+      STRIPE_WEBHOOK_SECRET: "whsec_abc",
+      STRIPE_PRECO_PRO: "price_abc",
+    };
+
+    it("sobe sem as variáveis do Stripe, e vazias valem como ausentes", () => {
+      expect(carregarConfig(base).STRIPE_SECRET_KEY).toBeUndefined();
+      expect(
+        carregarConfig({ ...base, STRIPE_SECRET_KEY: "", STRIPE_PRECO_PRO: "" }).STRIPE_PRECO_PRO,
+      ).toBeUndefined();
+    });
+
+    it("aceita as três juntas", () => {
+      expect(carregarConfig({ ...base, ...stripe }).STRIPE_PRECO_PRO).toBe("price_abc");
+    });
+
+    it.each([
+      ["só a chave", { STRIPE_SECRET_KEY: stripe.STRIPE_SECRET_KEY }],
+      ["sem o preço", { ...stripe, STRIPE_PRECO_PRO: undefined }],
+      ["chave de produção", { ...stripe, STRIPE_SECRET_KEY: "sk_live_abc" }],
+      ["segredo que não é de webhook", { ...stripe, STRIPE_WEBHOOK_SECRET: "abc" }],
+    ])("rejeita %s", (_nome, extra) => {
+      expect(() => carregarConfig({ ...base, ...extra })).toThrow();
+    });
+  });
+
   it.each([
     { DATABASE_URL: "" },
     { ...base, PORT: "abc" },

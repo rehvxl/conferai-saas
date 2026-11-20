@@ -20,6 +20,10 @@ _Avoid_: Licença, pacote, tier
 O vínculo recorrente e pago entre uma Conta e um Plano.
 _Avoid_: Licença, contrato, mensalidade
 
+**Prazo de tolerância**:
+Os 7 dias que o Pro continua depois da primeira falha de pagamento da Assinatura, para o contador atualizar o cartão; passado o prazo a Conta volta ao Plano Gratuito.
+_Avoid_: Carência, período de graça
+
 **Conta de teste**:
 Uma Conta cujo Plano foi concedido manualmente, sem Assinatura paga.
 _Avoid_: Conta demo, cortesia

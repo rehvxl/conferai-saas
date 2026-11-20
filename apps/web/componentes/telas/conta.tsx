@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { formatarData, formatarInteiro } from "../../dominio/formatar";
 import type { Assinatura, Conta, EstadoDaAssinatura, Uso } from "../../dominio/tipos";
 import { RegiaoComEstados } from "../painel/regiao";
@@ -140,10 +141,63 @@ const comparacao = [
 ];
 
 // Só na tela integrada à API (os protótipos simulam estes estados por `?simular=`): a pior situação entre os
-// limites do mês, se há dado acima do limite do Gratuito, e que a Assinatura paga ainda não existe (#26).
+// limites do mês, se há dado acima do limite do Gratuito, se o Stripe está configurado, o retorno do Stripe
+// (`?checkout=`) e as ações de servidor que levam ao checkout e ao portal do assinante.
 export type PlanoIntegrado = {
   situacao: "normal" | "proximo" | "atingido";
   acimaDoLimite: boolean;
+  assinaturaDisponivel: boolean;
+  checkout?: string;
+  assinar: () => Promise<void>;
+  gerenciar: () => Promise<void>;
+};
+
+const BotaoDoStripe = ({
+  variante,
+  children,
+}: {
+  variante: "primario" | "secundario";
+  children: React.ReactNode;
+}) => {
+  const { pending } = useFormStatus();
+  return (
+    <Botao type="submit" variante={variante} carregando={pending}>
+      {children}
+    </Botao>
+  );
+};
+
+// Botão que leva a uma página do Stripe quando a tela é integrada; nos protótipos é só o botão.
+const AcaoDoStripe = ({
+  acao,
+  variante,
+  children,
+}: {
+  acao?: () => Promise<void>;
+  variante: "primario" | "secundario";
+  children: React.ReactNode;
+}) =>
+  acao ? (
+    <form action={acao}>
+      <BotaoDoStripe variante={variante}>{children}</BotaoDoStripe>
+    </form>
+  ) : (
+    <Botao variante={variante}>{children}</Botao>
+  );
+
+// Depois do checkout o Plano muda quando o webhook do Stripe chega: a tela pergunta de novo até aparecer
+// (por um minuto; depois disso quem recarrega vê o estado atual).
+const AtualizarSozinha = () => {
+  const router = useRouter();
+  useEffect(() => {
+    let tentativas = 0;
+    const id = setInterval(() => {
+      router.refresh();
+      if (++tentativas >= 20) clearInterval(id);
+    }, 3000);
+    return () => clearInterval(id);
+  }, [router]);
+  return null;
 };
 
 export const TelaPlano = ({
@@ -222,9 +276,15 @@ export const TelaPlano = ({
           <Aviso tom="info" titulo="Processando o pagamento">
             O Plano muda quando o Stripe confirmar. Esta tela se atualiza sozinha, não há nada a
             fazer.
+            {integrado && <AtualizarSozinha />}
           </Aviso>
         )}
-        {simulado === "checkout-cancelado" && (
+        {integrado?.checkout === "erro" && (
+          <Aviso tom="erro" titulo="Não foi possível abrir o Stripe">
+            Nada foi cobrado. Tente de novo em instantes.
+          </Aviso>
+        )}
+        {(integrado ? integrado.checkout === "cancelado" : simulado === "checkout-cancelado") && (
           <Aviso tom="aviso" titulo="O checkout foi cancelado e nada foi cobrado">
             Você continua no Plano Gratuito. Pode assinar quando quiser.
           </Aviso>
@@ -233,7 +293,11 @@ export const TelaPlano = ({
           <Aviso
             tom="aviso"
             titulo={`O pagamento falhou. Atualize o cartão até ${formatarData(assinatura.prazoDoPagamento ?? "")}`}
-            acao={<Botao variante="primario">Atualizar cartão</Botao>}
+            acao={
+              <AcaoDoStripe acao={integrado?.gerenciar} variante="primario">
+                Atualizar cartão
+              </AcaoDoStripe>
+            }
           >
             Depois do prazo a Conta volta ao Plano Gratuito. Seus dados continuam visíveis, só criar
             novos fica bloqueado.
@@ -268,15 +332,26 @@ export const TelaPlano = ({
                 <a href="/conta/plano?simular=processando">Assinar o Pro, R$ 99 por mês</a>
               </Botao>
             )}
-            {assinatura.estado === "gratuito" && integrado && (
-              <Botao variante="primario" disabled>
-                Assinar o Pro, R$ 99 por mês
-              </Botao>
-            )}
-            {(assinatura.estado === "pro-ativo" || assinatura.estado === "pro-cancelado") && (
-              <Botao variante={assinatura.estado === "pro-cancelado" ? "primario" : "secundario"}>
+            {assinatura.estado === "gratuito" &&
+              integrado &&
+              (integrado.assinaturaDisponivel ? (
+                <AcaoDoStripe acao={integrado.assinar} variante="primario">
+                  Assinar o Pro, R$ 99 por mês
+                </AcaoDoStripe>
+              ) : (
+                <Botao variante="primario" disabled>
+                  Assinar o Pro, R$ 99 por mês
+                </Botao>
+              ))}
+            {(assinatura.estado === "pro-ativo" ||
+              assinatura.estado === "pro-cancelado" ||
+              (assinatura.estado === "pagamento-pendente" && integrado)) && (
+              <AcaoDoStripe
+                acao={integrado?.gerenciar}
+                variante={assinatura.estado === "pro-cancelado" ? "primario" : "secundario"}
+              >
                 {assinatura.estado === "pro-cancelado" ? "Renovar o Pro" : "Gerenciar Assinatura"}
-              </Botao>
+              </AcaoDoStripe>
             )}
             {assinatura.estado === "pro-ativo" && (
               <p className="texto-legenda max-w-prose self-center text-grafite">
@@ -291,8 +366,8 @@ export const TelaPlano = ({
           </div>
           {gratuito && assinatura.estado === "gratuito" && (
             <p className="texto-legenda text-grafite">
-              {integrado
-                ? "A Assinatura do Pro ainda não está disponível: o checkout do Stripe chega numa próxima versão. Até lá, o Plano é concedido pelo dono do produto às Contas de teste."
+              {integrado && !integrado.assinaturaDisponivel
+                ? "A Assinatura do Pro não está disponível neste ambiente: o Stripe não está configurado. O Plano é concedido pelo dono do produto às Contas de teste."
                 : "Abre o checkout do Stripe, fora do Conferai. Não há teste do Pro nem plano anual."}
             </p>
           )}

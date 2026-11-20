@@ -1,7 +1,9 @@
 import type { PlanoDaConta, PlanoId, RecursoMedido } from "@conferai/contratos";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
+import type { Assinaturas } from "../assinaturas/index.ts";
 import type { Contas } from "../contas/index.ts";
+import { dataCivil, inicioDoMes, renovacaoDoMes } from "../periodo.ts";
 import { chaveDoRecurso, LIMITES, medir } from "./definicao.ts";
 import {
   ContaJaTemPlanoConcedido,
@@ -10,7 +12,6 @@ import {
   FimDaConcessaoNoPassado,
   LimiteDoPlanoAtingido,
 } from "./erros.ts";
-import { dataCivil, inicioDoMes, renovacaoDoMes } from "./periodo.ts";
 import { consumo, eventoDeConcessao } from "./schema.ts";
 
 type Db = ReturnType<typeof drizzle>;
@@ -19,6 +20,8 @@ type Executor = Pick<Db, "select" | "insert" | "execute">;
 export type DependenciasPlanos = {
   db: Db;
   contas: Pick<Contas, "listarContas" | "buscarConta" | "emailsDe">;
+  // A Assinatura vigente dá o Pro; o estado dela vem dos webhooks, dentro do módulo `assinaturas`.
+  assinaturas: Pick<Assinaturas, "situacaoDe" | "idsComAssinaturaVigente">;
   // Empresas atendidas da Conta, arquivadas inclusive (Q12). O módulo `empresasAtendidas` entra aqui quando
   // existir; planos não lê a tabela dele.
   contarEmpresas: (contaId: string) => Promise<number>;
@@ -32,6 +35,7 @@ type Concessao = typeof eventoDeConcessao.$inferSelect;
 export const criarPlanos = ({
   db,
   contas,
+  assinaturas,
   contarEmpresas,
   agora = () => new Date(),
 }: DependenciasPlanos) => {
@@ -47,12 +51,20 @@ export const criarPlanos = ({
     return ultimo?.acao === "concedida" && !vencida ? ultimo : null;
   };
 
-  // Hoje só a concessão muda o Plano; o #26 acrescenta a Assinatura aqui (origem "assinatura").
+  // Assinatura vigente vence a concessão: quem paga é Pro por Assinatura, com portal do assinante.
   const planoDaConta = async (contaId: string, ex: Executor = db) => {
+    const assinatura = await assinaturas.situacaoDe(contaId);
+    if (assinatura.vigente)
+      return {
+        plano: "pro" as PlanoId,
+        origem: "assinatura" as const,
+        concessao: null,
+        assinatura,
+      };
     const concessao = await concessaoAtiva(ex, contaId);
     return concessao
-      ? { plano: concessao.plano as PlanoId, origem: "teste" as const, concessao }
-      : { plano: "gratuito" as const, origem: "nenhuma" as const, concessao: null };
+      ? { plano: concessao.plano as PlanoId, origem: "teste" as const, concessao, assinatura }
+      : { plano: "gratuito" as const, origem: "nenhuma" as const, concessao: null, assinatura };
   };
 
   const usadasNoMes = async (contaId: string, recurso: RecursoMedido) => {
@@ -70,7 +82,7 @@ export const criarPlanos = ({
   };
 
   const planoEUso = async (contaId: string): Promise<PlanoDaConta> => {
-    const { plano, origem, concessao } = await planoDaConta(contaId);
+    const { plano, origem, concessao, assinatura } = await planoDaConta(contaId);
     const limites = LIMITES[plano];
     const [classificadas, simuladas, empresas] = await Promise.all([
       usadasNoMes(contaId, "classificacao"),
@@ -84,6 +96,13 @@ export const criarPlanos = ({
         concedidaEm: concessao.em.toISOString(),
         fimEm: concessao.fimEm,
         motivo: concessao.motivo,
+      },
+      assinatura: {
+        disponivel: assinatura.disponivel,
+        estado: assinatura.estado,
+        proximaCobranca: assinatura.proximaCobranca,
+        vigenteAte: assinatura.vigenteAte,
+        prazoDoPagamento: assinatura.prazoDoPagamento,
       },
       uso: {
         empresas: medir(empresas, limites.empresas),
@@ -164,16 +183,19 @@ export const criarPlanos = ({
     pagina: number;
     tamanhoPagina: number;
   }) => {
-    const teste = await idsDeContasDeTeste();
-    // Só há Conta Pro por concessão até o #26 trazer a Assinatura.
+    const [teste, pagas] = await Promise.all([
+      idsDeContasDeTeste(),
+      assinaturas.idsComAssinaturaVigente(),
+    ]);
+    const porAssinatura = new Set(pagas);
+    // Assinatura vigente vence a concessão: a Conta é "assinatura", não "teste".
+    const soDeTeste = teste.filter((id) => !porAssinatura.has(id));
     const { somente, exceto } = (() => {
-      if (
-        filtro.origem === "assinatura" ||
-        (filtro.origem === "teste" && filtro.plano === "gratuito")
-      )
-        return { somente: [] as string[] };
-      if (filtro.origem === "teste" || filtro.plano === "pro") return { somente: teste };
-      if (filtro.plano === "gratuito") return { exceto: teste };
+      if (filtro.origem && filtro.plano === "gratuito") return { somente: [] as string[] };
+      if (filtro.origem === "assinatura") return { somente: pagas };
+      if (filtro.origem === "teste") return { somente: soDeTeste };
+      if (filtro.plano === "pro") return { somente: [...new Set([...teste, ...pagas])] };
+      if (filtro.plano === "gratuito") return { exceto: [...new Set([...teste, ...pagas])] };
       return {};
     })();
     const { linhas, total } = await contas.listarContas({
@@ -183,9 +205,14 @@ export const criarPlanos = ({
       limite: filtro.tamanhoPagina,
       deslocamento: (filtro.pagina - 1) * filtro.tamanhoPagina,
     });
-    const deTeste = new Set(teste);
+    const deTeste = new Set(soDeTeste);
     return {
-      linhas: linhas.map((l) => linhaDoAdmin(l, deTeste.has(l.id))),
+      linhas: linhas.map((l) =>
+        linhaDoAdmin(
+          l,
+          porAssinatura.has(l.id) ? "assinatura" : deTeste.has(l.id) ? "teste" : "nenhuma",
+        ),
+      ),
       pagina: filtro.pagina,
       tamanhoPagina: filtro.tamanhoPagina,
       totalItens: total,
@@ -193,14 +220,24 @@ export const criarPlanos = ({
     };
   };
 
-  const linhaDoAdmin = (l: { id: string; email: string; criadaEm: Date }, deTeste: boolean) => ({
+  const linhaDoAdmin = (
+    l: { id: string; email: string; criadaEm: Date },
+    origem: "nenhuma" | "teste" | "assinatura",
+  ) => ({
     id: l.id,
     email: l.email,
     criadaEm: l.criadaEm.toISOString(),
-    ...(deTeste
-      ? { plano: "pro" as const, origem: "teste" as const }
-      : { plano: "gratuito" as const, origem: "nenhuma" as const }),
+    plano: origem === "nenhuma" ? ("gratuito" as const) : ("pro" as const),
+    origem,
   });
+
+  // Origem do Plano depois de conceder ou revogar: uma Assinatura vigente continua mandando.
+  const origemDepoisDe = async (contaId: string, deTeste: boolean) =>
+    (await assinaturas.situacaoDe(contaId)).vigente
+      ? ("assinatura" as const)
+      : deTeste
+        ? ("teste" as const)
+        : ("nenhuma" as const);
 
   // Serializa concessões da mesma Conta: duas ao mesmo tempo não criam duas ativas.
   const comTrava = <T>(contaId: string, fn: (tx: Executor) => Promise<T>) =>
@@ -229,7 +266,7 @@ export const criarPlanos = ({
         porContaId,
       });
     });
-    return linhaDoAdmin(alvo, true);
+    return linhaDoAdmin(alvo, await origemDepoisDe(contaId, true));
   };
 
   const revogar = async (porContaId: string, contaId: string, motivo: string) => {
@@ -247,7 +284,7 @@ export const criarPlanos = ({
         porContaId,
       });
     });
-    return linhaDoAdmin(alvo, false);
+    return linhaDoAdmin(alvo, await origemDepoisDe(contaId, false));
   };
 
   // shortcut: só os 50 mais recentes, sem paginação; paginar quando o histórico passar disso.

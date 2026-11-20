@@ -8,6 +8,7 @@ import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
 import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
+import { assinarCorpo, criarStripeFake, PRECO_PRO, SEGREDO_DO_WEBHOOK } from "./stripe-fake.ts";
 
 export const URL_WEB = "http://web.teste";
 export const SENHA_DE_TESTE = "senha-forte-123";
@@ -49,12 +50,15 @@ export const criarHarness = async (
     urlApi = "http://api.teste",
     agora,
     contarEmpresas,
+    semStripe = false,
     contas: contasExtra = {},
     limitesTentativas = LIMITES_TESTE,
   }: {
     urlApi?: string;
     agora?: () => Date;
     contarEmpresas?: (contaId: string) => Promise<number>;
+    // Stripe não configurado: a Assinatura fica indisponível.
+    semStripe?: boolean;
     contas?: Partial<typeof CONFIG_CONTAS_PADRAO> & {
       termosUsoVersao?: string;
       politicaPrivacidadeVersao?: string;
@@ -83,10 +87,14 @@ export const criarHarness = async (
   const log = criarLogger("info", destino);
 
   const email = criarEmailFake();
+  const stripe = criarStripeFake();
   const app = criarApp({
     sql,
     log,
-    portas: { email: email.porta, ...fakes },
+    portas: { email: email.porta, ...(!semStripe && { stripe: stripe.porta }), ...fakes },
+    assinaturas: semStripe
+      ? undefined
+      : { precoPro: PRECO_PRO, segredoDoWebhook: SEGREDO_DO_WEBHOOK },
     contas: { ...CONFIG_CONTAS_PADRAO, ...contasExtra, urlApi, urlWeb: URL_WEB },
     limitesTentativas,
     agora,
@@ -99,6 +107,34 @@ export const criarHarness = async (
     headers.set("origin", URL_WEB);
     if (cookie) headers.set("cookie", cookie);
     return app.request(caminho, { ...init, headers });
+  };
+
+  // Entrega ao webhook um evento assinado, como o Stripe faria. `segredo` e `instante` permitem forjar.
+  const enviarWebhook = (
+    evento: unknown,
+    {
+      segredo,
+      instante,
+      cabecalho,
+    }: { segredo?: string; instante?: number; cabecalho?: string | null } = {},
+  ) => {
+    const corpo = typeof evento === "string" ? evento : JSON.stringify(evento);
+    const assinatura =
+      cabecalho === undefined
+        ? assinarCorpo(
+            corpo,
+            segredo,
+            instante ?? Math.floor((agora?.() ?? new Date()).getTime() / 1000),
+          )
+        : cabecalho;
+    return app.request("/webhooks/stripe", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(assinatura && { "stripe-signature": assinatura }),
+      },
+      body: corpo,
+    });
   };
 
   const emailsPara = (para: string) => email.enviados.filter((e) => e.para === para);
@@ -144,6 +180,8 @@ export const criarHarness = async (
     app,
     sql,
     requisitar,
+    stripe,
+    enviarWebhook,
     cadastrar,
     entrar,
     criarConta,

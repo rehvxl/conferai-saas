@@ -43,6 +43,13 @@
       "when": 1795149973647,
       "tag": "0005_planos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795151291530,
+      "tag": "0006_assinaturas_stripe",
+      "breakpoints": true
     }
   ]
 }

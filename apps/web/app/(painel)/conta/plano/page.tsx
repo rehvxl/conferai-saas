@@ -6,6 +6,7 @@ import { apiIntegrada } from "../../../../dominio/api";
 import { obterAssinatura, obterUso } from "../../../../dominio/fonte";
 import { obterPlanoDaConta } from "../../../../dominio/fonte-api";
 import { simulado } from "../../../../prototipo/simulado";
+import { assinar, gerenciarAssinatura } from "./acoes";
 
 export const metadata: Metadata = { title: "Plano e uso" };
 
@@ -31,9 +32,12 @@ export default async function Plano({
   searchParams: Promise<Record<string, string>>;
 }) {
   const params = await searchParams;
-  // Integrada à API (`API_URL`): Plano e uso reais, sem estados simulados. Assinatura paga é o #26.
+  // Integrada à API (`API_URL`): Plano, Assinatura e uso reais, sem estados simulados. `?checkout=` é o
+  // retorno do Stripe (sucesso, cancelado) ou o erro ao abri-lo.
   if (apiIntegrada()) {
-    const { assinatura, uso, plano, situacao } = await obterPlanoDaConta();
+    const { assinatura, assinaturaDisponivel, uso, plano, situacao } = await obterPlanoDaConta(
+      params.checkout === "sucesso",
+    );
     const acimaDoLimite =
       plano === "gratuito" &&
       [uso.empresas, uso.classificacoes, uso.simulacoes].some(
@@ -47,7 +51,14 @@ export default async function Plano({
           uso={uso}
           estado="completo"
           simulado="completo"
-          integrado={{ situacao, acimaDoLimite }}
+          integrado={{
+            situacao,
+            acimaDoLimite,
+            assinaturaDisponivel,
+            checkout: params.checkout,
+            assinar,
+            gerenciar: gerenciarAssinatura,
+          }}
         />
       </div>
     );
