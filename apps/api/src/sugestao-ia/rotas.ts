@@ -38,7 +38,10 @@ const rota = createRoute({
   },
 });
 
-export const registrarSugestaoIa = (app: OpenAPIHono<Ambiente>) => {
+export const registrarSugestaoIa = (
+  app: OpenAPIHono<Ambiente>,
+  registrarAdmin?: (app: OpenAPIHono<Ambiente>) => void,
+) => {
   app.use("/sugestoes-ia/*", exigirConta);
   app.openapi(rota, async (c) => {
     const entrada = c.req.valid("json");
@@ -55,4 +58,5 @@ export const registrarSugestaoIa = (app: OpenAPIHono<Ambiente>) => {
     });
     return c.json(sugestao, 200);
   });
+  registrarAdmin?.(app);
 };

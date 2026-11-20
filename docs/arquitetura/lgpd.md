@@ -11,7 +11,7 @@ Em `apps/api/src/modulo.ts`, cada módulo pode declarar:
 
 Implementações ficam em `apps/api/src/lgpd/dados-conta.ts`; o descritor de cada módulo espalha o par correspondente de `apps/api/src/lgpd/ganchos.ts`.
 
-**Módulos com gancho hoje:** `contas`, `planos`, `assinaturas`, `empresasAtendidas`, `catalogo`, `importacao`, `classificacao`, `sugestaoIa`, `simulacao`.
+**Módulos com gancho hoje:** `contas`, `planos`, `assinaturas`, `empresasAtendidas`, `catalogo`, `importacao`, `classificacao`, `sugestaoIa`, `simulacao`, `avisos`.
 
 Módulos sem `contaId` (ex.: `tabelas`, `email`, `simulados`) não participam.
 
@@ -24,6 +24,8 @@ Módulos sem `contaId` (ex.: `tabelas`, `email`, `simulados`) não participam.
 5. Atualize `LEIA-ME.txt` (`leia-me.ts`) e este arquivo.
 
 Não é preciso editar `app.ts`, `config.ts` nem o worker além de registrar o módulo em `modulos.ts`.
+
+O `sugestaoIa` exporta, em `sugestao-ia.json`, chamadas, orçamento mensal e o histórico de ajuste de limite (`evento_orcamento`).
 
 ## Exportação
 

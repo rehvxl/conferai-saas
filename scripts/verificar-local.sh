@@ -193,7 +193,7 @@ portas_playwright() {
 }
 
 aguardar_portas_livres() {
-  local max=${VERIFICAR_ESPERA_PORTA:-300}
+  local max=${VERIFICAR_ESPERA_PORTA:-600}
   local elapsed=0
   local ocupadas
   while [ "$elapsed" -lt "$max" ]; do
@@ -437,6 +437,8 @@ else
 fi
 
 if deve_rodar test; then
+  # A suíte da API (simulacao.test.ts) lê o banco do oráculo; num worktree novo ele ainda não existe.
+  garantir_oraculo_e2e || true
   rodar_etapa test pnpm test || true
 else
   marcar_pulada test
@@ -517,7 +519,7 @@ if deve_rodar e2e; then
     rodar_etapa e2e env PORTAS_E2E_LISTA="$PORTAS_E2E_LISTA" bash -c '
     set -euo pipefail
     aguardar_portas_e2e() {
-      local max=${VERIFICAR_ESPERA_PORTA:-300} elapsed=0 ocupadas p
+      local max=${VERIFICAR_ESPERA_PORTA:-600} elapsed=0 ocupadas p
       for p in $PORTAS_E2E_LISTA; do
         [ -z "$p" ] && continue
         if nc -z 127.0.0.1 "$p" 2>/dev/null; then

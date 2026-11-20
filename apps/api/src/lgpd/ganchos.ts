@@ -1,5 +1,6 @@
 import {
   excluirDadosAssinaturas,
+  excluirDadosAvisos,
   excluirDadosCatalogo,
   excluirDadosClassificacao,
   excluirDadosContas,
@@ -9,6 +10,7 @@ import {
   excluirDadosSimulacao,
   excluirDadosSugestaoIa,
   exportarDadosAssinaturas,
+  exportarDadosAvisos,
   exportarDadosCatalogo,
   exportarDadosClassificacao,
   exportarDadosContas,
@@ -62,4 +64,9 @@ export const ganchosLgpdSugestaoIa = {
 export const ganchosLgpdSimulacao = {
   exportarDadosDaConta: exportarDadosSimulacao,
   excluirDadosDaConta: excluirDadosSimulacao,
+};
+
+export const ganchosLgpdAvisos = {
+  exportarDadosDaConta: exportarDadosAvisos,
+  excluirDadosDaConta: excluirDadosAvisos,
 };

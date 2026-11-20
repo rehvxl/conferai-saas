@@ -4,6 +4,7 @@ import type { Contexto, Modulo, TransacaoDoModulo } from "../modulo.ts";
 const ORDEM_EXCLUSAO = [
   "classificacao",
   "simulacao",
+  "avisos",
   "importacao",
   "catalogo",
   "empresasAtendidas",
