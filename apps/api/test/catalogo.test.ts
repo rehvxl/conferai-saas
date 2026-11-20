@@ -89,6 +89,7 @@ describe("cadastro de Item", () => {
       codigo: "48191000",
       unidade: "UN",
       estado: "sem-classificacao",
+      classificacao: null,
       criadoEm: expect.any(String),
     });
     const lido = await conta.requisitar(`/empresas-atendidas/${empresa.id}/itens/${item.id}`);

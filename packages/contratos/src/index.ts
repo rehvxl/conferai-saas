@@ -1,5 +1,6 @@
 export * from "./assinaturas.ts";
 export * from "./catalogo.ts";
+export * from "./classificacao.ts";
 export * from "./cnpj.ts";
 export * from "./contas.ts";
 export * from "./empresas-atendidas.ts";

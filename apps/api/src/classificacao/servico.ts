@@ -1,0 +1,471 @@
+import type {
+  Classificacao,
+  EstadoDoItem,
+  ResumoDaClassificacao,
+  VersaoDaClassificacao,
+} from "@conferai/contratos";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import type { drizzle } from "drizzle-orm/postgres-js";
+import type { Catalogo } from "../catalogo/index.ts";
+import type { Contas } from "../contas/index.ts";
+import { EmpresaAtendidaArquivada, type EmpresasAtendidas } from "../empresas-atendidas/index.ts";
+import { LimiteDoPlanoAtingido, type Planos } from "../planos/index.ts";
+import { VersaoTabelasNaoEncontrada } from "../tabelas/erros.ts";
+import type { Tabelas } from "../tabelas/servico.ts";
+import {
+  CClassTribInexistente,
+  ClassificacaoConfirmadaBloqueiaCodigo,
+  ClassificacaoNaoEncontrada,
+  ItemComClassificacao,
+  ItemJaClassificado,
+  ItemSemCodigo,
+  SemRespostaUnicaDaTabela,
+  TransicaoInvalida,
+} from "./erros.ts";
+import { registro } from "./schema.ts";
+
+type Db = ReturnType<typeof drizzle>;
+type Executor = Pick<Db, "select" | "insert" | "execute" | "delete">;
+type Linha = typeof registro.$inferSelect;
+type Dono = { contaId: string; empresaId: string; itemId: string };
+type DadosDoItem = Awaited<ReturnType<Catalogo["dadosDoItem"]>>;
+type Resposta = {
+  versao: { id: string; rotulo: string; dataPublicacao: string };
+  cClassTrib: { codigo: string; descricao: string; cst: string; fundamentacaoLegal: string };
+  vinculada: boolean;
+};
+
+export type DependenciasClassificacao = {
+  db: Db;
+  catalogo: Pick<Catalogo, "dadosDoItem">;
+  tabelas: Pick<Tabelas, "candidatosDoCodigo" | "obterCClassTrib" | "resolverVersao">;
+  planos: Pick<Planos, "registrarConsumo">;
+  empresasAtendidas: Pick<EmpresasAtendidas, "obter">;
+  contas: Pick<Contas, "emailsDe">;
+  agora?: () => Date;
+};
+
+// A Classificação atual de um Item para quem lista Itens (o `catalogo`): o estado e o resumo.
+export type DaClassificacao = {
+  estado: Exclude<EstadoDoItem, "sem-classificacao">;
+  resumo: ResumoDaClassificacao;
+};
+
+// Atos de uma Conta: o histórico deles não se apaga, e o Item que os tem não pode ser excluído.
+const DECISOES = ["corrigida", "confirmada", "reaberta", "revisada"] as const;
+
+const MOTIVO_CODIGO_MUDOU =
+  "O NCM ou NBS do Item mudou depois da sugestão e a tabela não tem resposta única para o novo código. Confira a sugestão.";
+const MOTIVO_SEM_CODIGO =
+  "O NCM ou NBS do Item foi removido depois da sugestão. Confira a sugestão.";
+const MOTIVO_SEM_VAGA =
+  "O NCM ou NBS do Item mudou depois da sugestão e o limite de Classificações do Plano foi atingido. Confira a sugestão.";
+
+const tipoDoCodigo = (tipo: DadosDoItem["tipo"]) => (tipo === "servico" ? "nbs" : "ncm");
+const paraVersao = (l: Linha): VersaoDaClassificacao => ({
+  id: l.versaoId,
+  rotulo: l.versaoRotulo,
+  dataPublicacao: l.versaoData,
+});
+const estadoDe = (l: Linha): DaClassificacao["estado"] =>
+  l.estado === "confirmada" ? "confirmada" : l.aRevisarMotivo ? "a-revisar" : "sugerida";
+const codigosDe = (l: Linha) => ({ ncmNbs: l.ncmNbs, cst: l.cst, cClassTrib: l.cClassTrib });
+const paraResumo = (l: Linha, comDecisao: boolean): ResumoDaClassificacao => ({
+  estado: l.estado,
+  aRevisar: l.aRevisarMotivo ? { motivo: l.aRevisarMotivo } : null,
+  origem: l.origem,
+  codigos: codigosDe(l),
+  versao: paraVersao(l),
+  comDecisao,
+});
+
+// Interface pública do módulo. Toda função recebe o `contaId` da sessão e o põe em toda consulta; o Item e a
+// Empresa atendida são conferidos pelo `catalogo` e pelas `empresasAtendidas`: de outra Conta é "não
+// encontrado". Descrição de Item e códigos nunca vão a log.
+export const criarClassificacao = ({
+  db,
+  catalogo,
+  tabelas,
+  planos,
+  empresasAtendidas,
+  contas,
+  agora = () => new Date(),
+}: DependenciasClassificacao) => {
+  const doItem = (d: Dono) => and(eq(registro.contaId, d.contaId), eq(registro.itemId, d.itemId));
+
+  // Serializa os atos sobre o mesmo Item: dois confirmar ao mesmo tempo não geram dois registros.
+  const comTrava = <T>(itemId: string, fn: (tx: Executor) => Promise<T>) =>
+    db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`classificacao:${itemId}`}))`);
+      return fn(tx);
+    });
+
+  const ultimoDe = async (ex: Executor, d: Dono) => {
+    const [linha] = await ex
+      .select()
+      .from(registro)
+      .where(doItem(d))
+      .orderBy(desc(registro.id))
+      .limit(1);
+    return linha;
+  };
+
+  // Escrever numa Empresa atendida arquivada não vale: ela é só leitura até desarquivar.
+  const exigirEscrita = async (d: Dono) => {
+    if ((await empresasAtendidas.obter(d.contaId, d.empresaId)).arquivada)
+      throw new EmpresaAtendidaArquivada();
+  };
+
+  // Nenhum ato escreve em registro existente: o histórico só cresce.
+  const acrescentar = async (
+    ex: Executor,
+    d: Dono,
+    dados: Omit<typeof registro.$inferInsert, "id" | "contaId" | "empresaId" | "itemId" | "em">,
+  ) => {
+    const [novo] = await ex
+      .insert(registro)
+      .values({
+        ...dados,
+        contaId: d.contaId,
+        empresaId: d.empresaId,
+        itemId: d.itemId,
+        em: agora(),
+      })
+      .returning();
+    return novo as Linha;
+  };
+
+  // O que um ato que não muda o enquadramento herda do registro anterior.
+  const herdar = (l: Linha) => ({
+    origem: l.origem,
+    ncmNbs: l.ncmNbs,
+    cst: l.cst,
+    cClassTrib: l.cClassTrib,
+    vinculada: l.vinculada,
+    baseLegal: l.baseLegal,
+    versaoId: l.versaoId,
+    versaoRotulo: l.versaoRotulo,
+    versaoData: l.versaoData,
+  });
+
+  // O que a Versão (a vigente, se não vier `versaoId`) diz de um cClassTrib para o código: CST, base legal e
+  // a checagem.
+  const conferirNaVersao = async (
+    tipo: "ncm" | "nbs",
+    codigo: string,
+    cClassTrib: string,
+    versaoId?: string,
+  ): Promise<Resposta | null> => {
+    const [{ versao, cClassTrib: achado }, { candidatos }] = await Promise.all([
+      tabelas.obterCClassTrib({ versaoId, codigo: cClassTrib }),
+      tabelas.candidatosDoCodigo({ versaoId, tipo, codigo }),
+    ]);
+    return achado
+      ? { versao, cClassTrib: achado, vinculada: candidatos.some((c) => c.codigo === cClassTrib) }
+      : null;
+  };
+
+  const dadosDaVersao = (r: Resposta) => ({
+    cst: r.cClassTrib.cst,
+    cClassTrib: r.cClassTrib.codigo,
+    vinculada: r.vinculada,
+    baseLegal: r.cClassTrib.fundamentacaoLegal,
+    versaoId: r.versao.id,
+    versaoRotulo: r.versao.rotulo,
+    versaoData: r.versao.dataPublicacao,
+  });
+
+  // A regra: um NCM ou NBS com um único cClassTrib na Versão vigente. Consome uma Classificação do Plano.
+  const sugerirPorRegra = async (ex: Executor, d: Dono, item: DadosDoItem) => {
+    if (!item.codigo) throw new ItemSemCodigo();
+    const { versao, candidatos } = await tabelas.candidatosDoCodigo({
+      tipo: tipoDoCodigo(item.tipo),
+      codigo: item.codigo,
+    });
+    const [unico] = candidatos;
+    if (candidatos.length !== 1 || !unico) throw new SemRespostaUnicaDaTabela();
+    // shortcut: consome antes de gravar, e uma falha ao gravar perde a unidade do mês; mover o consumo para a
+    // mesma transação quando `planos` aceitar um executor.
+    await planos.registrarConsumo(d.contaId, "classificacao");
+    return acrescentar(ex, d, {
+      acao: "sugerida",
+      estado: "sugerida",
+      origem: "regra",
+      ncmNbs: item.codigo,
+      ...dadosDaVersao({ versao, cClassTrib: unico, vinculada: true }),
+      aRevisarMotivo: null,
+    });
+  };
+
+  const marcarARevisar = (ex: Executor, d: Dono, ultimo: Linha, motivo: string) =>
+    ultimo.aRevisarMotivo === motivo
+      ? undefined
+      : acrescentar(ex, d, {
+          ...herdar(ultimo),
+          acao: "a-revisar",
+          estado: "sugerida",
+          aRevisarMotivo: motivo,
+        });
+
+  // ---- Leitura -------------------------------------------------------------------------------
+
+  // O registro mais recente de cada Item (com a marca de decisão), do Item pedido ou de todos os da
+  // Empresa atendida (ou da Conta, sem `empresaId`).
+  // shortcut: lê uma linha por Item classificado, sem paginar; o `catalogo` filtra com a lista de ids, o que
+  // vale até uns 60 mil Itens por Empresa (limite de parâmetros do Postgres).
+  const atuaisDaConta = async (contaId: string, empresaId?: string, itemId?: string) => {
+    const linhas = await db
+      .selectDistinctOn([registro.itemId], {
+        ...getTableColumns(registro),
+        comDecisao: sql<boolean>`bool_or(${registro.acao} in ('corrigida','confirmada','reaberta','revisada')) over (partition by ${registro.itemId})`,
+      })
+      .from(registro)
+      .where(
+        and(
+          eq(registro.contaId, contaId),
+          empresaId ? eq(registro.empresaId, empresaId) : undefined,
+          itemId ? eq(registro.itemId, itemId) : undefined,
+        ),
+      )
+      .orderBy(registro.itemId, desc(registro.id));
+    return linhas;
+  };
+
+  const atuais = async (contaId: string, empresaId: string, itemId?: string) =>
+    new Map(
+      (await atuaisDaConta(contaId, empresaId, itemId)).map(({ comDecisao, ...l }) => [
+        l.itemId,
+        { estado: estadoDe(l), resumo: paraResumo(l, comDecisao) } satisfies DaClassificacao,
+      ]),
+    );
+
+  // Contagens por estado de cada Empresa atendida da Conta; quem não tem Classificação fica de fora.
+  const contagensDaConta = async (contaId: string) => {
+    const porEmpresa = new Map<
+      string,
+      { sugeridas: number; aRevisar: number; confirmadas: number }
+    >();
+    for (const l of await atuaisDaConta(contaId)) {
+      const c = porEmpresa.get(l.empresaId) ?? { sugeridas: 0, aRevisar: 0, confirmadas: 0 };
+      const estado = estadoDe(l);
+      if (estado === "confirmada") c.confirmadas++;
+      else {
+        c.sugeridas++;
+        if (estado === "a-revisar") c.aRevisar++;
+      }
+      porEmpresa.set(l.empresaId, c);
+    }
+    return porEmpresa;
+  };
+
+  const obter = async (
+    contaId: string,
+    empresaId: string,
+    itemId: string,
+  ): Promise<Classificacao> => {
+    await catalogo.dadosDoItem(contaId, empresaId, itemId);
+    const d = { contaId, empresaId, itemId };
+    const linhas = await db.select().from(registro).where(doItem(d)).orderBy(registro.id);
+    const atual = linhas.at(-1);
+    if (!atual) throw new ClassificacaoNaoEncontrada();
+    const emails = await contas.emailsDe([contaId]);
+    const conta = emails.get(contaId) ?? "Conta";
+    const quem = (l: Linha) =>
+      l.acao === "sugerida" || l.acao === "a-revisar"
+        ? l.origem === "regra"
+          ? "Regra da tabela"
+          : "IA"
+        : conta;
+    const confirmacao =
+      atual.estado === "confirmada" ? linhas.findLast((l) => l.acao === "confirmada") : undefined;
+    return {
+      ...paraResumo(
+        atual,
+        linhas.some((l) => (DECISOES as readonly string[]).includes(l.acao)),
+      ),
+      baseLegal: { texto: atual.baseLegal, cClassTrib: atual.cClassTrib },
+      vinculada: atual.vinculada,
+      confirmadaPor: confirmacao ? conta : null,
+      confirmadaEm: confirmacao ? confirmacao.em.toISOString() : null,
+      historico: linhas.map((l) => ({
+        em: l.em.toISOString(),
+        acao: l.acao,
+        conta: quem(l),
+        codigos: codigosDe(l),
+        versao: paraVersao(l),
+      })),
+    };
+  };
+
+  // ---- Atos ----------------------------------------------------------------------------------
+
+  const pedir = async (contaId: string, empresaId: string, itemId: string) => {
+    const item = await catalogo.dadosDoItem(contaId, empresaId, itemId);
+    const d = { contaId, empresaId, itemId };
+    await exigirEscrita(d);
+    await comTrava(itemId, async (tx) => {
+      if (await ultimoDe(tx, d)) throw new ItemJaClassificado();
+      await sugerirPorRegra(tx, d, item);
+    });
+    return obter(contaId, empresaId, itemId);
+  };
+
+  // Um ato sobre a Classificação atual, com as transições válidas conferidas dentro da trava.
+  const agir = async (
+    contaId: string,
+    empresaId: string,
+    itemId: string,
+    ato: (tx: Executor, d: Dono, ultimo: Linha, item: DadosDoItem) => Promise<unknown>,
+  ) => {
+    const item = await catalogo.dadosDoItem(contaId, empresaId, itemId);
+    const d = { contaId, empresaId, itemId };
+    await exigirEscrita(d);
+    await comTrava(itemId, async (tx) => {
+      const ultimo = await ultimoDe(tx, d);
+      if (!ultimo) throw new ClassificacaoNaoEncontrada();
+      await ato(tx, d, ultimo, item);
+    });
+    return obter(contaId, empresaId, itemId);
+  };
+
+  const confirmar = (contaId: string, empresaId: string, itemId: string) =>
+    agir(contaId, empresaId, itemId, async (tx, d, ultimo) => {
+      if (ultimo.estado !== "sugerida")
+        throw new TransicaoInvalida("Esta Classificação já está confirmada.");
+      // Confirmar é ato da Conta: tira a marca "a revisar" e fica registrado quem e quando.
+      await acrescentar(tx, d, {
+        ...herdar(ultimo),
+        acao: "confirmada",
+        estado: "confirmada",
+        aRevisarMotivo: null,
+      });
+    });
+
+  const reabrir = (contaId: string, empresaId: string, itemId: string) =>
+    agir(contaId, empresaId, itemId, async (tx, d, ultimo) => {
+      if (ultimo.estado !== "confirmada")
+        throw new TransicaoInvalida("Só uma Classificação confirmada pode ser reaberta.");
+      await acrescentar(tx, d, {
+        ...herdar(ultimo),
+        acao: "reaberta",
+        estado: "sugerida",
+        aRevisarMotivo: null,
+      });
+    });
+
+  const corrigir = (contaId: string, empresaId: string, itemId: string, cClassTrib: string) =>
+    agir(contaId, empresaId, itemId, async (tx, d, ultimo, item) => {
+      if (ultimo.estado !== "sugerida")
+        throw new TransicaoInvalida("Reabra a Classificação confirmada antes de corrigi-la.");
+      if (!item.codigo) throw new ItemSemCodigo();
+      const resposta = await conferirNaVersao(tipoDoCodigo(item.tipo), item.codigo, cClassTrib);
+      if (!resposta) throw new CClassTribInexistente();
+      await acrescentar(tx, d, {
+        origem: ultimo.origem,
+        ncmNbs: item.codigo,
+        ...dadosDaVersao(resposta),
+        acao: "corrigida",
+        estado: "sugerida",
+        aRevisarMotivo: null,
+      });
+    });
+
+  // "Manter confirmada, revisada na Versão X" (Q5): registra Conta, data e a Versão vigente; a Classificação
+  // continua confirmada, sem novo estado.
+  const revisar = (contaId: string, empresaId: string, itemId: string) =>
+    agir(contaId, empresaId, itemId, async (tx, d, ultimo) => {
+      if (ultimo.estado !== "confirmada")
+        throw new TransicaoInvalida("Só uma Classificação confirmada tem revisão registrada.");
+      const vigente = await tabelas.resolverVersao({});
+      if (vigente.id === ultimo.versaoId)
+        throw new TransicaoInvalida(
+          "Não há Versão das tabelas mais nova que a desta Classificação.",
+        );
+      const resposta = await conferirNaVersao(
+        ultimo.ncmNbs.length === 9 ? "nbs" : "ncm",
+        ultimo.ncmNbs,
+        ultimo.cClassTrib,
+        vigente.id,
+      );
+      if (!resposta)
+        throw new TransicaoInvalida(
+          "O cClassTrib desta Classificação não existe na Versão vigente. Reabra e corrija.",
+        );
+      await acrescentar(tx, d, {
+        origem: ultimo.origem,
+        ncmNbs: ultimo.ncmNbs,
+        ...dadosDaVersao(resposta),
+        acao: "revisada",
+        estado: "confirmada",
+        aRevisarMotivo: null,
+      });
+    });
+
+  // ---- Ganchos do `catalogo` -----------------------------------------------------------------
+
+  // Antes de mudar o NCM ou NBS: a Classificação confirmada precisa ser reaberta.
+  const exigirCodigoLivre = async (contaId: string, itemId: string) => {
+    const [ultimo] = await db
+      .select({ estado: registro.estado })
+      .from(registro)
+      .where(and(eq(registro.contaId, contaId), eq(registro.itemId, itemId)))
+      .orderBy(desc(registro.id))
+      .limit(1);
+    if (ultimo?.estado === "confirmada") throw new ClassificacaoConfirmadaBloqueiaCodigo();
+  };
+
+  // Item novo ou com NCM ou NBS que mudou: a regra sugere se a tabela tem resposta única; sem ela, a
+  // sugestão que já existia fica marcada "a revisar". Nunca recusa o Item: sem Versão das tabelas ou sem
+  // vaga no Plano, só não classifica (o contador pede depois).
+  const reavaliar = async (contaId: string, empresaId: string, item: DadosDoItem) => {
+    const d = { contaId, empresaId, itemId: item.id };
+    await comTrava(item.id, async (tx) => {
+      const ultimo = await ultimoDe(tx, d);
+      if (ultimo?.estado === "confirmada") return;
+      const marcar = async (motivo: string) => {
+        if (ultimo) await marcarARevisar(tx, d, ultimo, motivo);
+      };
+      if (!item.codigo) return marcar(MOTIVO_SEM_CODIGO);
+      try {
+        await sugerirPorRegra(tx, d, item);
+      } catch (erro) {
+        if (erro instanceof SemRespostaUnicaDaTabela) return marcar(MOTIVO_CODIGO_MUDOU);
+        if (erro instanceof LimiteDoPlanoAtingido) return marcar(MOTIVO_SEM_VAGA);
+        // Sem Versão das tabelas (banco novo, antes da carga) não há o que sugerir.
+        if (!(erro instanceof VersaoTabelasNaoEncontrada)) throw erro;
+      }
+    });
+  };
+
+  // Antes de excluir o Item: o histórico de decisões não se apaga (409). Só a sugestão automática, que
+  // nenhuma Conta decidiu, vai junto com o Item.
+  const liberarParaExclusao = async (contaId: string, itemId: string) => {
+    await comTrava(itemId, async (tx) => {
+      const linhas = await tx
+        .select({ acao: registro.acao })
+        .from(registro)
+        .where(and(eq(registro.contaId, contaId), eq(registro.itemId, itemId)));
+      if (linhas.some((l) => (DECISOES as readonly string[]).includes(l.acao)))
+        throw new ItemComClassificacao();
+      await tx
+        .delete(registro)
+        .where(and(eq(registro.contaId, contaId), eq(registro.itemId, itemId)));
+    });
+  };
+
+  return {
+    obter,
+    pedir,
+    confirmar,
+    reabrir,
+    corrigir,
+    revisar,
+    atuais,
+    contagensDaConta,
+    exigirCodigoLivre,
+    reavaliar,
+    liberarParaExclusao,
+  };
+};
+
+export type Classificacoes = ReturnType<typeof criarClassificacao>;

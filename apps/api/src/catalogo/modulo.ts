@@ -10,6 +10,11 @@ declare module "../modulo.ts" {
 
 export const moduloCatalogo = definirModulo({
   nome: "catalogo",
-  criar: ({ db, servicos }) => criarCatalogo({ db, empresasAtendidas: servicos.empresasAtendidas }),
+  criar: ({ db, servicos }) =>
+    criarCatalogo({
+      db,
+      empresasAtendidas: servicos.empresasAtendidas,
+      classificacao: () => servicos.classificacao,
+    }),
   rotas: (app) => registrarCatalogo(app),
 });

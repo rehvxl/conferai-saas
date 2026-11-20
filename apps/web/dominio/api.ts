@@ -11,6 +11,7 @@ import type {
 } from "@conferai/contratos";
 import {
   CClassTribDetalheSchema,
+  ClassificacaoSchema,
   ClassificacaoSimplesDetalheSchema,
   ContaDoAdminSchema,
   ContagensDaContaSchema,
@@ -145,6 +146,9 @@ type DadosDaEmpresa = {
   regime: string;
 };
 
+const caminhoDaClassificacao = (empresaId: string, id: string) =>
+  `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}/classificacao`;
+
 type DadosDoItem = { descricao: string; tipo: string; codigo: string | null; unidade: string };
 
 export const api = {
@@ -260,6 +264,21 @@ export const api = {
       `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
       {},
       { ...daConta, metodo: "PATCH", corpo },
+    ),
+  // Classificação do Item (I1, I2): lê, pede e age; cada ato devolve a Classificação com o histórico.
+  classificacao: (empresaId: string, id: string) =>
+    chamar(ClassificacaoSchema, caminhoDaClassificacao(empresaId, id), {}, daConta),
+  agirNaClassificacao: (
+    empresaId: string,
+    id: string,
+    acao: "" | "confirmar" | "reabrir" | "corrigir" | "revisar",
+    corpo?: { cClassTrib: string },
+  ) =>
+    chamar(
+      ClassificacaoSchema,
+      `${caminhoDaClassificacao(empresaId, id)}${acao && `/${acao}`}`,
+      {},
+      { ...daConta, metodo: "POST", ...(corpo && { corpo }) },
     ),
   excluirItem: (empresaId: string, id: string) =>
     chamar(

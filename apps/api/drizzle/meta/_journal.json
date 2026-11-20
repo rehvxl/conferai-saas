@@ -64,6 +64,13 @@
       "when": 1795188133584,
       "tag": "0008_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795191912513,
+      "tag": "0009_classificacao",
+      "breakpoints": true
     }
   ]
 }
