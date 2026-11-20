@@ -4,6 +4,7 @@ import type postgres from "postgres";
 import type { z } from "zod";
 import type { Ambiente } from "./ambiente.ts";
 import type { Nucleo } from "./config.ts";
+import type { JobReservado } from "./fila/fila.ts";
 import type { Logger } from "./logs.ts";
 import type { Portas } from "./portas.ts";
 
@@ -44,7 +45,7 @@ export type Contexto = {
   servicos: ServicosDosModulos;
 };
 
-export type ContextoDeJob = { sql: postgres.Sql; log: Logger; portas: Portas };
+export type ContextoDeJob = { sql: postgres.Sql; log: Logger; portas: Portas; job: JobReservado };
 
 // A parte do módulo que roda no worker (`pnpm worker`).
 export type ModuloWorker<B extends z.ZodType = z.ZodType> = {
