@@ -9,11 +9,13 @@ import type {
   ContagemDeItens,
   EmpresaAtendida as EmpresaDaApi,
   Item as ItemDaApi,
+  ListaContasUsoIaDoAdmin,
   PlanoDaConta,
   ResumoDaClassificacao,
 } from "@conferai/contratos";
 import { cache } from "react";
 import { mascararCnpj } from "../componentes/ui/cnpj";
+import * as adminUsoDaApi from "./admin-uso";
 import { api, apiIntegrada, ErroDaApi } from "./api";
 import * as avisosDaApi from "./avisos";
 import { conta } from "./fixtures";
@@ -24,6 +26,7 @@ import type {
   BaseLegalComTrecho,
   ClassificacaoDoItem,
   Concessao,
+  ContaDeUso,
   ContagemPorEstado,
   ContaNaLista,
   EmpresaAtendida,
@@ -121,6 +124,40 @@ export const listarContasDaApi = async (f: {
     total: r.totalItens,
     pagina: r.pagina,
     paginas: Math.max(1, r.totalPaginas),
+  };
+};
+
+// AD2 (uso e custo de IA): a API ordena, pagina e soma. O contrato traz o USD com seis casas (`0.420000`);
+// o protótipo mostra o mínimo de duas.
+const casasDoUsd = (t: string) => {
+  const [inteiro = "0", decimal = ""] = t.split(".");
+  return `${inteiro}.${decimal.replace(/0+$/, "").padEnd(2, "0")}`;
+};
+
+const paraContaDeUso = (c: ListaContasUsoIaDoAdmin["linhas"][number]): ContaDeUso => ({
+  id: c.id,
+  email: c.email,
+  plano: c.plano,
+  origem: c.origem,
+  usoDeIaNoMes: c.usoDeIaNoMes,
+  custoDeIaNoMes: casasDoUsd(c.custoDeIaNoMes),
+  limiteDeGasto: casasDoUsd(c.limiteDeGasto),
+  limiteAtingido: c.limiteAtingido,
+});
+
+export const obterUsoDeIaDaApi = async (f: { pagina: number; ordem: "uso" | "custo" }) => {
+  const [resumo, lista] = await Promise.all([
+    adminUsoDaApi.resumoDoUsoDeIa(),
+    adminUsoDaApi.listarUsoDeIa(f),
+  ]);
+  return {
+    porPlano: resumo.contasPorPlano,
+    contas: {
+      linhas: lista.linhas.map(paraContaDeUso),
+      total: lista.totalItens,
+      pagina: lista.pagina,
+      paginas: Math.max(1, lista.totalPaginas),
+    },
   };
 };
 

@@ -310,6 +310,9 @@ export type ContaDoAdmin = {
   limiteAtingido: boolean;
 };
 
+// Linha do uso de IA (AD2): a API não entrega a data de criação, que só a lista de AD1 mostra.
+export type ContaDeUso = Omit<ContaDoAdmin, "criadaEm">;
+
 // Linha da lista de AD1: o que a API entrega. Uso e limite de gasto de IA são do AD2 e só existem nos
 // protótipos.
 export type ContaNaLista = Pick<ContaDoAdmin, "id" | "email" | "plano" | "origem" | "criadaEm"> &
