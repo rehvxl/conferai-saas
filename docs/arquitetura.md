@@ -58,7 +58,7 @@ flowchart LR
 | `planos` | Plano, Assinatura (Stripe), Conta de teste, limites e consumo | 1 |
 | `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 |
 | `catalogo` | Itens por Empresa atendida, importação de planilha | 1 |
-| `tabelas` | Versões das tabelas, sincronização, diff, consulta | 1 |
+| `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib), sincronização e diff | 1 |
 | `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 |
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 |

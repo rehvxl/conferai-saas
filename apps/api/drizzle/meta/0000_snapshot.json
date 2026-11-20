@@ -1,0 +1,730 @@
+{
+  "id": "196b768f-ee01-4a66-8863-e52d4ba43824",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "tabelas.aliquota_classificacao": {
+      "name": "aliquota_classificacao",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classificacao_codigo": {
+          "name": "classificacao_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tributo": {
+          "name": "tributo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inicio_vigencia": {
+          "name": "inicio_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim_vigencia": {
+          "name": "fim_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "aliquota_classificacao_versao_id_versao_id_fk": {
+          "name": "aliquota_classificacao_versao_id_versao_id_fk",
+          "tableFrom": "aliquota_classificacao",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "aliquota_classificacao_versao_id_classificacao_codigo_tributo_inicio_vigencia_pk": {
+          "name": "aliquota_classificacao_versao_id_classificacao_codigo_tributo_inicio_vigencia_pk",
+          "columns": ["versao_id", "classificacao_codigo", "tributo", "inicio_vigencia"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "aliquota_classificacao_tributo_chk": {
+          "name": "aliquota_classificacao_tributo_chk",
+          "value": "\"tabelas\".\"aliquota_classificacao\".\"tributo\" in ('cbs', 'ibs_estadual', 'ibs_municipal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "tabelas.classificacao_tributaria": {
+      "name": "classificacao_tributaria",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao_busca": {
+          "name": "descricao_busca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "situacao_codigo": {
+          "name": "situacao_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo_aliquota": {
+          "name": "tipo_aliquota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fundamentacao_legal": {
+          "name": "fundamentacao_legal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inicio_vigencia": {
+          "name": "inicio_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim_vigencia": {
+          "name": "fim_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "classificacao_busca_idx": {
+          "name": "classificacao_busca_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"descricao_busca\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "classificacao_codigo_prefix_idx": {
+          "name": "classificacao_codigo_prefix_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"codigo\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "classificacao_tributaria_versao_id_versao_id_fk": {
+          "name": "classificacao_tributaria_versao_id_versao_id_fk",
+          "tableFrom": "classificacao_tributaria",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "classificacao_tributaria_versao_id_codigo_inicio_vigencia_pk": {
+          "name": "classificacao_tributaria_versao_id_codigo_inicio_vigencia_pk",
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.nbs": {
+      "name": "nbs",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao_busca": {
+          "name": "descricao_busca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lc116": {
+          "name": "lc116",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inicio_vigencia": {
+          "name": "inicio_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim_vigencia": {
+          "name": "fim_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fundamentacao_legal_resumo": {
+          "name": "fundamentacao_legal_resumo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "nbs_busca_idx": {
+          "name": "nbs_busca_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"descricao_busca\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "nbs_codigo_prefix_idx": {
+          "name": "nbs_codigo_prefix_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"codigo\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "nbs_versao_id_versao_id_fk": {
+          "name": "nbs_versao_id_versao_id_fk",
+          "tableFrom": "nbs",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "nbs_versao_id_codigo_inicio_vigencia_pk": {
+          "name": "nbs_versao_id_codigo_inicio_vigencia_pk",
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.ncm": {
+      "name": "ncm",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao_busca": {
+          "name": "descricao_busca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inicio_vigencia": {
+          "name": "inicio_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim_vigencia": {
+          "name": "fim_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fundamentacao_legal_resumo": {
+          "name": "fundamentacao_legal_resumo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ncm_busca_idx": {
+          "name": "ncm_busca_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"descricao_busca\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ncm_codigo_prefix_idx": {
+          "name": "ncm_codigo_prefix_idx",
+          "columns": [
+            {
+              "expression": "versao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"codigo\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ncm_versao_id_versao_id_fk": {
+          "name": "ncm_versao_id_versao_id_fk",
+          "tableFrom": "ncm",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ncm_versao_id_codigo_inicio_vigencia_pk": {
+          "name": "ncm_versao_id_codigo_inicio_vigencia_pk",
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.situacao_tributaria": {
+      "name": "situacao_tributaria",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao_busca": {
+          "name": "descricao_busca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inicio_vigencia": {
+          "name": "inicio_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim_vigencia": {
+          "name": "fim_vigencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "situacao_tributaria_versao_id_versao_id_fk": {
+          "name": "situacao_tributaria_versao_id_versao_id_fk",
+          "tableFrom": "situacao_tributaria",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "situacao_tributaria_versao_id_codigo_inicio_vigencia_pk": {
+          "name": "situacao_tributaria_versao_id_codigo_inicio_vigencia_pk",
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.versao": {
+      "name": "versao",
+      "schema": "tabelas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sequencia": {
+          "name": "sequencia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rotulo": {
+          "name": "rotulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_publicacao": {
+          "name": "data_publicacao",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_receita": {
+          "name": "codigo_receita",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tag_origem": {
+          "name": "tag_origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commit_origem": {
+          "name": "commit_origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chave_origem": {
+          "name": "chave_origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente": {
+          "name": "vigente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "retrato_motor": {
+          "name": "retrato_motor",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criada_em": {
+          "name": "criada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "versao_sequencia_idx": {
+          "name": "versao_sequencia_idx",
+          "columns": [
+            {
+              "expression": "sequencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "versao_vigente_idx": {
+          "name": "versao_vigente_idx",
+          "columns": [
+            {
+              "expression": "vigente",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"tabelas\".\"versao\".\"vigente\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "versao_chave_origem_unique": {
+          "name": "versao_chave_origem_unique",
+          "nullsNotDistinct": false,
+          "columns": ["chave_origem"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.vinculo_nbs_classificacao": {
+      "name": "vinculo_nbs_classificacao",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nbs": {
+          "name": "nbs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classificacao_codigo": {
+          "name": "classificacao_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vinculo_nbs_classificacao_versao_id_versao_id_fk": {
+          "name": "vinculo_nbs_classificacao_versao_id_versao_id_fk",
+          "tableFrom": "vinculo_nbs_classificacao",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vinculo_nbs_classificacao_versao_id_nbs_classificacao_codigo_pk": {
+          "name": "vinculo_nbs_classificacao_versao_id_nbs_classificacao_codigo_pk",
+          "columns": ["versao_id", "nbs", "classificacao_codigo"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "tabelas.vinculo_ncm_classificacao": {
+      "name": "vinculo_ncm_classificacao",
+      "schema": "tabelas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ncm": {
+          "name": "ncm",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classificacao_codigo": {
+          "name": "classificacao_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vinculo_ncm_classificacao_versao_id_versao_id_fk": {
+          "name": "vinculo_ncm_classificacao_versao_id_versao_id_fk",
+          "tableFrom": "vinculo_ncm_classificacao",
+          "tableTo": "versao",
+          "schemaTo": "tabelas",
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vinculo_ncm_classificacao_versao_id_ncm_classificacao_codigo_pk": {
+          "name": "vinculo_ncm_classificacao_versao_id_ncm_classificacao_codigo_pk",
+          "columns": ["versao_id", "ncm", "classificacao_codigo"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "tabelas": "tabelas"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

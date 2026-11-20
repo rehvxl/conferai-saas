@@ -6,6 +6,7 @@ import { converterErro, RequisicaoInvalida, RotaNaoEncontrada } from "./erros.ts
 import type { Logger } from "./logs.ts";
 import type { Portas } from "./portas.ts";
 import { registrarSaude } from "./saude.ts";
+import { registrarRotasTabelas } from "./tabelas/rotas.ts";
 
 export type Dependencias = { sql: postgres.Sql; log: Logger; portas: Portas };
 
@@ -44,6 +45,7 @@ export const criarApp = ({ sql, log }: Dependencias) => {
   app.notFound((c) => converterErro(new RotaNaoEncontrada(), c));
 
   registrarSaude(app, sql);
+  registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
     info: { title: "Conferai API", version: "0.0.0" },

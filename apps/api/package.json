@@ -5,12 +5,17 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "tipos": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrar": "tsx --env-file-if-exists=.env scripts/migrar.ts",
+    "db:gerar": "drizzle-kit generate --config drizzle.config.ts",
+    "tabelas:carregar-inicial": "tsx --env-file-if-exists=.env scripts/carregar-tabelas-oficiais.ts"
   },
   "dependencies": {
     "@conferai/contratos": "workspace:*",
+    "@conferai/motor": "workspace:*",
     "@hono/node-server": "2.1.9",
     "@hono/zod-openapi": "1.6.3",
+    "drizzle-orm": "0.45.4",
     "hono": "4.13.19",
     "pino": "10.4.0",
     "postgres": "4.1.1",
@@ -19,6 +24,7 @@
   "devDependencies": {
     "@testcontainers/postgresql": "12.2.2",
     "@types/node": "22.20.5",
+    "drizzle-kit": "0.31.11",
     "tsx": "4.23.15",
     "vitest": "5.1.1"
   }

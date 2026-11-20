@@ -3,6 +3,7 @@ import { Writable } from "node:stream";
 import postgres from "postgres";
 import { inject } from "vitest";
 import { criarApp } from "../../src/app.ts";
+import { aplicarMigracoes } from "../../src/banco/migrar.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
 
@@ -18,6 +19,7 @@ export const criarHarness = async (fakes: Partial<Portas> = {}) => {
   const url = new URL(urlAdmin);
   url.pathname = `/${banco}`;
   const sql = postgres(url.toString());
+  await aplicarMigracoes(sql);
 
   const linhasDeLog: string[] = [];
   const destino = new Writable({

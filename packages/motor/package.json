@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./oraculo/extracao": "./oraculo/extracao.ts"
   },
   "scripts": {
     "tipos": "tsc && tsc -p tsconfig.oraculo.json",
