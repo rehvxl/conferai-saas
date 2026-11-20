@@ -18,7 +18,7 @@ Tradução dos tipos do protótipo: `nova_versao_afeta_itens` → `versao`, `tar
 
 Ficam de fora do #33: o link do aviso de versão para a T6 de impacto (a tela T6 ainda lê dos dados ilustrativos, então a URL com o id real daria 404) e a leitura de **Itens afetados** com as ações **Reabrir** e **Manter confirmada**; marcar um aviso como lido individualmente (o protótipo não tem o controle); paginação além da primeira página (até 100 avisos).
 
-E2e: `apps/web/testes/e2e.avisos.spec.ts`, com `apps/web/playwright.avisos.config.ts` (mesma pilha real, em sequência); fora da config principal de e2e.
+E2e: `apps/web/testes/e2e.avisos.spec.ts`, na pilha real da config principal (`playwright.e2e.config.ts`).
 
 ## Rotas HTTP
 
