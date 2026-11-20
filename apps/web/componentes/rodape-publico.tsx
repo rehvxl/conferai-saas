@@ -30,6 +30,16 @@ export const RodapePublico = () => (
               Cadastro
             </Link>
           </li>
+          <li>
+            <Link href="/termos" className={link}>
+              Termos de uso
+            </Link>
+          </li>
+          <li>
+            <Link href="/privacidade" className={link}>
+              Privacidade
+            </Link>
+          </li>
         </ul>
       </nav>
     </div>

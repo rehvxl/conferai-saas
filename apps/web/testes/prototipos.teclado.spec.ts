@@ -255,7 +255,7 @@ test.describe("formulários", () => {
     await page.getByRole("button", { name: "Excluir Conta" }).click();
     const confirmar = page.getByRole("button", { name: "Excluir a Conta" });
     await expect(confirmar).toBeDisabled();
-    await page.getByLabel(/Digite/).fill("EXCLUIR");
+    await page.getByLabel(/Digite/).fill("excluir minha conta");
     await expect(confirmar).toBeEnabled();
     await page.keyboard.press("Escape");
   });

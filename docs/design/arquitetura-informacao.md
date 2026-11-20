@@ -575,7 +575,7 @@ Aviso ao se aproximar (19; o ponto de corte é suposição [suposição]) e ao a
 | Arquivar Empresa atendida (29) | Reversível em "arquivadas"; sem diálogo. |
 | Reabrir Classificação (50) | Reversível por histórico (nada é sobrescrito). |
 | Revogar chave de API (81) | Confirmação inline com o nome da chave. |
-| Excluir Conta (8) | Tela própria (C4) que lista o que será apagado, avisa da Assinatura ativa e exige digitar a confirmação. |
+| Excluir Conta (8) | Tela própria (C4) que lista o que será apagado, explica que a Assinatura ativa é cancelada no Stripe antes do apagamento e exige digitar a frase de confirmação e a senha (ou reautenticar, para quem entra só com o Google). |
 
 ### 7.6 Exportação
 

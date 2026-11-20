@@ -50,3 +50,11 @@ Nenhum conteúdo exportado vai para log.
 | `apps/api/src/lgpd/orquestrador.ts` | Ordem e agregação |
 | `apps/api/src/lgpd/job-exportacao.ts` | Worker |
 | `packages/contratos/src/lgpd.ts` | Contratos Zod/OpenAPI |
+
+## Telas e páginas do web (issue #38)
+
+- **C3** `/conta/dados` e **C4** `/conta/dados/excluir` (`apps/web/componentes/telas/conta.tsx`) chamam as rotas acima pelo navegador, via `/contas/*` (o `proxy.ts` as encaminha à API com o cookie). Cliente em `apps/web/dominio/lgpd.ts`. A exportação é pedida, acompanhada a cada 1,5 s e baixada por link direto para `/contas/eu/exportacao/{id}/arquivo`.
+- **Excluir Conta** é diálogo de confirmação destrutiva (irreversível): frase `excluir minha conta` e senha, ou, para a Conta só com Google, entrar de novo com o Google quando a sessão tem mais de 15 min (`credencial_necessaria`). O 502 (`falha_ao_cancelar_assinatura`) vira mensagem clara; nada foi apagado e a tentativa se repete na mesma tela.
+- **P3** `/termos` e **P4** `/privacidade`: texto em `apps/web/dominio/legal/` (dado, não JSX), renderizado por `componentes/documento-legal.tsx` em modo Read. A versão mostrada é `TERMOS_USO_VERSAO` / `POLITICA_PRIVACIDADE_VERSAO` (as mesmas variáveis da API, padrão `1`; defina-as no ambiente da web também). Mudou o texto: suba a versão e `VIGENTE_DESDE` em `dominio/legal/versoes.ts`. `[razão social]`, `[CNPJ/CPF]`, `[contato]` e `[foro]` aparecem destacados e precisam ser preenchidos, e o texto passa por advogado antes do lançamento.
+- Rodapé da landing e do painel com os links de Termos e Privacidade.
+- E2e: `apps/web/testes/e2e.lgpd.spec.ts` (o e2e sobe também o worker; o Stripe de mentira recusa o cancelamento sob comando).
