@@ -168,3 +168,42 @@ export const aliquotaClassificacao = esquemaTabelas.table(
     ),
   ],
 );
+
+export const diffVersao = esquemaTabelas.table(
+  "diff_versao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    versaoAnteriorId: uuid("versao_anterior_id").references(() => versao.id, {
+      onDelete: "restrict",
+    }),
+    versaoNovaId: uuid("versao_nova_id")
+      .notNull()
+      .references(() => versao.id, { onDelete: "restrict" }),
+    resumo: jsonb("resumo").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("diff_versao_nova_idx").on(t.versaoNovaId)],
+);
+
+export const alertaOperacional = esquemaTabelas.table(
+  "alerta_operacional",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tipo: text("tipo").notNull(),
+    detalhes: jsonb("detalhes").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("alerta_operacional_tipo_idx").on(t.tipo, t.criadoEm)],
+);
+
+export const sincronizacaoEstado = esquemaTabelas.table(
+  "sincronizacao_estado",
+  {
+    id: integer("id").primaryKey(),
+    ultimaSucessoEm: timestamp("ultima_sucesso_em", { withTimezone: true }),
+    ultimaTentativaEm: timestamp("ultima_tentativa_em", { withTimezone: true }),
+    codigoReceitaConsultado: text("codigo_receita_consultado"),
+    ultimoErro: text("ultimo_erro"),
+  },
+  (t) => [check("sincronizacao_estado_id_chk", sql`${t.id} = 1`)],
+);

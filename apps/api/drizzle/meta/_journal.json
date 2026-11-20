@@ -22,6 +22,13 @@
       "when": 1795147035417,
       "tag": "0002_corpus",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795147624654,
+      "tag": "0003_fila_e_sincronizacao",
+      "breakpoints": true
     }
   ]
 }

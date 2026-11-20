@@ -1,4 +1,5 @@
 import {
+  type DadosConsulta,
   extrairDadosConsulta,
   extrairTabelas,
   metadadosVersaoOficial,
@@ -19,22 +20,26 @@ export type ResultadoCargaInicial =
   | { criada: true; versaoId: string; rotulo: string }
   | { criada: false; versaoId: string; rotulo: string };
 
-export const carregarVersaoOficial = async (
-  sql: postgres.Sql,
-  caminhoDbOficial: string,
-): Promise<ResultadoCargaInicial> => {
-  const meta = metadadosVersaoOficial();
-  const consulta = extrairDadosConsulta(caminhoDbOficial);
-  const chaveOrigem = `rtc:${meta.tagOrigem}:${meta.commitOrigem}:${consulta.versaoBanco}`;
+export type MetadadosGravacaoVersao = {
+  codigoReceita: string;
+  dataPublicacao: string;
+  tagOrigem: string;
+  commitOrigem: string;
+  chaveOrigem: string;
+};
 
+export const gravarVersaoDeConsulta = async (
+  sql: postgres.Sql,
+  consulta: DadosConsulta,
+  retratoMotor: ReturnType<typeof extrairTabelas>,
+  meta: MetadadosGravacaoVersao,
+): Promise<ResultadoCargaInicial> => {
   const [existente] = await sql<{ id: string; rotulo: string }[]>`
-    select id, rotulo from tabelas.versao where chave_origem = ${chaveOrigem}
+    select id, rotulo from tabelas.versao where chave_origem = ${meta.chaveOrigem}
   `;
   if (existente) {
     return { criada: false, versaoId: existente.id, rotulo: existente.rotulo };
   }
-
-  const retratoMotor = extrairTabelas(caminhoDbOficial);
   const [ultima] = await sql<{ sequencia: number | null }[]>`
     select max(sequencia) as sequencia from tabelas.versao
   `;
@@ -97,11 +102,11 @@ export const carregarVersaoOficial = async (
       ) values (
         ${sequencia},
         ${rotulo},
-        ${consulta.dataVersaoBanco},
-        ${consulta.versaoBanco},
+        ${meta.dataPublicacao},
+        ${meta.codigoReceita},
         ${meta.tagOrigem},
         ${meta.commitOrigem},
-        ${chaveOrigem},
+        ${meta.chaveOrigem},
         true,
         ${JSON.stringify(retratoMotor)}
       )
@@ -217,18 +222,20 @@ export const carregarVersaoOficial = async (
       )}
     `;
 
-    await tx`
-      insert into tabelas.vinculo_nbs_classificacao ${tx(
-        consulta.vinculosNbsClassificacao.map((v) => ({
-          versao_id: versaoId,
-          nbs: v.nbs,
-          classificacao_codigo: v.classificacaoCodigo,
-        })),
-        "versao_id",
-        "nbs",
-        "classificacao_codigo",
-      )}
-    `;
+    if (consulta.vinculosNbsClassificacao.length > 0) {
+      await tx`
+        insert into tabelas.vinculo_nbs_classificacao ${tx(
+          consulta.vinculosNbsClassificacao.map((v) => ({
+            versao_id: versaoId,
+            nbs: v.nbs,
+            classificacao_codigo: v.classificacaoCodigo,
+          })),
+          "versao_id",
+          "nbs",
+          "classificacao_codigo",
+        )}
+      `;
+    }
 
     for (let i = 0; i < aliquotas.length; i += LOTE) {
       const parte = aliquotas.slice(i, i + LOTE);
@@ -254,4 +261,21 @@ export const carregarVersaoOficial = async (
   });
 
   return { criada: true, versaoId, rotulo };
+};
+
+export const carregarVersaoOficial = async (
+  sql: postgres.Sql,
+  caminhoDbOficial: string,
+): Promise<ResultadoCargaInicial> => {
+  const metaOraculo = metadadosVersaoOficial();
+  const consulta = extrairDadosConsulta(caminhoDbOficial);
+  const chaveOrigem = `rtc:${metaOraculo.tagOrigem}:${metaOraculo.commitOrigem}:${consulta.versaoBanco}`;
+  const retratoMotor = extrairTabelas(caminhoDbOficial);
+  return gravarVersaoDeConsulta(sql, consulta, retratoMotor, {
+    codigoReceita: consulta.versaoBanco,
+    dataPublicacao: consulta.dataVersaoBanco,
+    tagOrigem: metaOraculo.tagOrigem,
+    commitOrigem: metaOraculo.commitOrigem,
+    chaveOrigem,
+  });
 };

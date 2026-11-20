@@ -83,9 +83,9 @@ Um módulo só fala com outro pela interface pública dele. Serviços externos (
 
 **Sincronização das tabelas** (diária, no worker)
 
-1. Baixa dos endpoints públicos da calculadora online da Receita.
-2. Se mudou, grava nova Versão das tabelas imutável e calcula o diff.
-3. Avisa as Contas com Itens confirmados afetados; alerta o dono se falhar ou se o formato mudar.
+1. Consulta `dados-abertos/versao` e, se a versão mudou, baixa o pacote offline público (`download/url`).
+2. Se mudou, grava nova Versão das tabelas imutável e calcula o diff entre a vigente anterior e a nova.
+3. Registra alerta operacional para o dono em falha ou formato inesperado; nova versão também gera alerta até existir AD3.
 
 ## Infraestrutura
 
