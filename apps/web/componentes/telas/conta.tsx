@@ -3,14 +3,26 @@
 import type { Conta as ContaDaApi } from "@conferai/contratos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { sairDeTodosOsDispositivos } from "../../dominio/contas";
+import {
+  ErroDaApi as ErroDaApiNoNavegador,
+  iniciarGoogle,
+  sairDeTodosOsDispositivos,
+} from "../../dominio/contas";
 import { formatarData, formatarInteiro } from "../../dominio/formatar";
-import type { Assinatura, Conta, EstadoDaAssinatura, Uso } from "../../dominio/tipos";
+import {
+  consultarExportacao,
+  enderecoDoArquivo,
+  excluirConta,
+  FRASE_DE_EXCLUSAO,
+  pedirExportacao,
+} from "../../dominio/lgpd";
+import type { Assinatura, EstadoDaAssinatura, Uso } from "../../dominio/tipos";
 import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
+import { Campo, CampoTexto, MensagemErro } from "../ui/campo";
 import { Definicoes } from "../ui/definicoes";
 import { DialogoConfirmacaoDestrutiva } from "../ui/dialogo-confirmacao";
 import { MedidorUso } from "../ui/medidor-uso";
@@ -435,8 +447,76 @@ export const TelaPlano = ({
 
 // ---- C3 Dados e privacidade --------------------------------------------------------------------
 
-export const TelaDados = ({ conta, estado }: { conta: Conta; estado: string }) => {
-  const [fase, setFase] = useState<"ocioso" | "preparando" | "pronto">("ocioso");
+// Instante ISO da API em data e hora de Brasília, para a validade do link da exportação.
+const dataEHora = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
+type FaseDaExportacao =
+  | { fase: "ocioso" }
+  | { fase: "preparando" }
+  | { fase: "pronto"; id: string; expiraEm: string }
+  | { fase: "falhou"; motivo: string };
+
+// Pede a exportação e acompanha o job até o ZIP ficar pronto (a cada 1,5 s; o link vale 24 h). Fora da
+// integração (protótipo) o arquivo "fica pronto" sozinho, sem chamar a API.
+const useExportacao = (integrado: boolean) => {
+  const [estado, setEstado] = useState<FaseDaExportacao>({ fase: "ocioso" });
+  const [id, setId] = useState<string>();
+  useEffect(() => {
+    if (!id) return;
+    const t = setInterval(async () => {
+      try {
+        const e = await consultarExportacao(id);
+        if (e.status === "pronto") setEstado({ fase: "pronto", id, expiraEm: e.expiraEm });
+        if (e.status === "falhou")
+          setEstado({ fase: "falhou", motivo: "A montagem do arquivo falhou." });
+        if (e.status !== "pendente") setId(undefined);
+      } catch {
+        // Falha de rede no acompanhamento: tenta de novo no próximo intervalo.
+      }
+    }, 1_500);
+    return () => clearInterval(t);
+  }, [id]);
+  const pedir = async () => {
+    setEstado({ fase: "preparando" });
+    if (!integrado) {
+      setTimeout(
+        () => setEstado({ fase: "pronto", id: "exemplo", expiraEm: new Date().toISOString() }),
+        900,
+      );
+      return;
+    }
+    try {
+      setId((await pedirExportacao()).id);
+    } catch (erro) {
+      setEstado({
+        fase: "falhou",
+        motivo:
+          erro instanceof ErroDaApiNoNavegador && erro.status === 403
+            ? "Aceite os termos vigentes para exportar."
+            : "Não foi possível pedir o arquivo.",
+      });
+    }
+  };
+  return { estado, pedir };
+};
+
+export const TelaDados = ({
+  aceitoEm,
+  versoes,
+  integrado = false,
+  estado,
+}: {
+  aceitoEm: string | null;
+  versoes?: { termos: string; politica: string };
+  integrado?: boolean;
+  estado: string;
+}) => {
+  const { estado: exportacao, pedir } = useExportacao(integrado);
   return (
     <RegiaoComEstados
       estado={estado}
@@ -446,24 +526,43 @@ export const TelaDados = ({ conta, estado }: { conta: Conta; estado: string }) =
       <div className="flex flex-col gap-8">
         <Secao titulo="Exportar seus dados">
           <p className="texto-corpo max-w-prose text-grafite">
-            Um arquivo com Empresas atendidas, Itens, Classificações e Simulações, para você não
-            ficar preso ao produto.
+            Um arquivo ZIP com os dados da Conta, das Empresas atendidas, dos Itens, das
+            Classificações com o histórico e das Simulações, em JSON, para você não ficar preso ao
+            produto. O link vale 24 horas.
           </p>
-          {fase === "pronto" && (
-            <Aviso tom="sucesso" titulo="O arquivo está pronto">
-              Em produção, o download começa aqui e o link também chega em Avisos.
+          {exportacao.fase === "pronto" && (
+            <Aviso
+              tom="sucesso"
+              titulo="O arquivo está pronto"
+              acao={
+                integrado ? (
+                  <Botao asChild variante="primario">
+                    <a href={enderecoDoArquivo(exportacao.id)}>Baixar o arquivo (ZIP)</a>
+                  </Botao>
+                ) : undefined
+              }
+            >
+              {integrado
+                ? `O link vale até ${dataEHora(exportacao.expiraEm)}.`
+                : "Em produção, o download começa aqui."}
+            </Aviso>
+          )}
+          {exportacao.fase === "falhou" && (
+            <Aviso tom="erro" titulo={exportacao.motivo}>
+              Nada foi alterado na Conta. Tente de novo em instantes.
             </Aviso>
           )}
           <div>
             <Botao
               variante="secundario"
-              carregando={fase === "preparando"}
-              onClick={() => {
-                setFase("preparando");
-                setTimeout(() => setFase("pronto"), 900);
-              }}
+              carregando={exportacao.fase === "preparando"}
+              onClick={pedir}
             >
-              {fase === "preparando" ? "Preparando o arquivo" : "Exportar meus dados"}
+              {exportacao.fase === "preparando"
+                ? "Preparando o arquivo"
+                : exportacao.fase === "pronto" || exportacao.fase === "falhou"
+                  ? "Exportar de novo"
+                  : "Exportar meus dados"}
             </Botao>
           </div>
         </Secao>
@@ -472,11 +571,19 @@ export const TelaDados = ({ conta, estado }: { conta: Conta; estado: string }) =
             itens={[
               {
                 rotulo: "Termos de uso e Política de privacidade",
-                valor: (
+                valor: aceitoEm ? (
                   <>
                     Aceitos em{" "}
-                    <span className="texto-codigo">{formatarData(conta.aceiteTermosEm)}</span>
+                    <span className="texto-codigo">{formatarData(aceitoEm.slice(0, 10))}</span>
+                    {versoes && (
+                      <>
+                        , versões <span className="texto-codigo">{versoes.termos}</span> e{" "}
+                        <span className="texto-codigo">{versoes.politica}</span>
+                      </>
+                    )}
                   </>
+                ) : (
+                  "Ainda não aceitos"
                 ),
               },
             ]}
@@ -509,17 +616,91 @@ export const TelaDados = ({ conta, estado }: { conta: Conta; estado: string }) =
 
 // ---- C4 Excluir Conta --------------------------------------------------------------------------
 
+type Contagens = { empresas: number; itens: number; classificacoes: number; simulacoes?: number };
+
+// Mensagem do que deu errado, em português, com a ação certa; `null` quando é só a senha em falta.
+const motivoDaFalha = (erro: unknown, comSenha: boolean): ReactNode => {
+  if (!(erro instanceof ErroDaApiNoNavegador)) return "Não foi possível falar com o servidor.";
+  if (erro.status === 502)
+    return (
+      <Aviso tom="erro" titulo="Não foi possível cancelar a Assinatura no Stripe">
+        Nada foi apagado e a Conta continua como estava. Tente de novo em instantes; se persistir,
+        cancele a Assinatura em Plano e uso.
+      </Aviso>
+    );
+  if (erro.codigo === "credenciais_invalidas")
+    return <MensagemErro>A senha não confere. Tente de novo.</MensagemErro>;
+  if (erro.codigo === "credencial_necessaria")
+    return comSenha ? (
+      <MensagemErro>Informe a sua senha para confirmar.</MensagemErro>
+    ) : (
+      <MensagemErro>
+        Para excluir, entre de novo com o Google: a sua última entrada passou de 15 minutos.
+      </MensagemErro>
+    );
+  if (erro.status === 429)
+    return <MensagemErro>Muitas tentativas. Tente de novo em instantes.</MensagemErro>;
+  return <MensagemErro>Não foi possível excluir a Conta. Nada foi apagado.</MensagemErro>;
+};
+
 export const TelaExcluirConta = ({
   contagens,
   assinaturaAtiva,
+  comSenha = true,
+  integrado = false,
   estado,
 }: {
-  contagens: { empresas: number; itens: number; classificacoes: number; simulacoes: number };
+  contagens: Contagens;
   assinaturaAtiva: boolean;
+  // Conta que entra com senha confirma com ela; só com Google, reautentica (até 15 min antes).
+  comSenha?: boolean;
+  integrado?: boolean;
   estado: string;
 }) => {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
+  const [senha, setSenha] = useState("");
+  const [executando, setExecutando] = useState(false);
+  const [erro, setErro] = useState<ReactNode>(null);
+  const [reautenticar, setReautenticar] = useState(false);
+  const [excluida, setExcluida] = useState(false);
+
+  const excluir = async () => {
+    if (!integrado) return router.push("/");
+    setExecutando(true);
+    setErro(null);
+    try {
+      await excluirConta({
+        confirmacao: FRASE_DE_EXCLUSAO,
+        ...(comSenha && senha && { senha }),
+      });
+      setAberto(false);
+      setExcluida(true);
+    } catch (e) {
+      setReautenticar(
+        e instanceof ErroDaApiNoNavegador && e.codigo === "credencial_necessaria" && !comSenha,
+      );
+      setErro(motivoDaFalha(e, comSenha));
+    } finally {
+      setExecutando(false);
+    }
+  };
+
+  if (excluida)
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <Aviso tom="sucesso" titulo="Conta excluída">
+          Apagamos a Conta e todos os dados dela, encerramos as sessões e enviamos um e-mail de
+          confirmação.
+        </Aviso>
+        <div>
+          <Botao asChild variante="secundario">
+            <a href="/">Ir para a página inicial</a>
+          </Botao>
+        </div>
+      </div>
+    );
+
   return (
     <RegiaoComEstados
       estado={estado}
@@ -540,45 +721,106 @@ export const TelaExcluirConta = ({
               Classificações, com o histórico
             </li>
             <li>
-              <span className="texto-numero">{contagens.simulacoes}</span> Simulações
+              {contagens.simulacoes !== undefined && (
+                <>
+                  <span className="texto-numero">{contagens.simulacoes}</span>{" "}
+                </>
+              )}
+              Simulações
             </li>
           </ul>
           <p className="texto-corpo text-grafite">
-            Não há como desfazer. Exporte seus dados antes, em{" "}
+            O apagamento é definitivo: não há como desfazer nem recuperar. Exporte seus dados antes,
+            em{" "}
             <Link href="/conta/dados" className={link}>
               Dados e privacidade
             </Link>
             .
           </p>
         </Secao>
-        {assinaturaAtiva && (
-          <Aviso
-            tom="aviso"
-            titulo="Cancele a Assinatura antes de excluir a Conta"
-            acao={<Botao variante="secundario">Gerenciar Assinatura</Botao>}
-          >
-            A exclusão não cancela a cobrança do Pro. Cancele no portal do assinante e volte aqui.
-          </Aviso>
-        )}
+        <Secao titulo="O que acontece ao excluir">
+          <ol className="texto-corpo flex list-decimal flex-col gap-1 pl-5">
+            <li>
+              {assinaturaAtiva
+                ? "A Assinatura do Pro é cancelada no Stripe, para você não ser cobrado depois."
+                : "Você não tem Assinatura ativa, então não há cobrança a cancelar."}
+            </li>
+            <li>
+              A Conta e todos os dados dela são apagados, e as sessões em todos os dispositivos
+              terminam.
+            </li>
+            <li>Enviamos um e-mail confirmando a exclusão.</li>
+          </ol>
+          {assinaturaAtiva && (
+            <p className="texto-legenda text-grafite">
+              Se o Stripe não responder, nada é apagado e a Assinatura continua como estava.
+            </p>
+          )}
+        </Secao>
         <div>
           <DialogoConfirmacaoDestrutiva
             aberto={aberto}
-            aoMudarAberto={setAberto}
-            gatilho={
-              <Botao variante="secundario" disabled={assinaturaAtiva}>
-                Excluir Conta
-              </Botao>
-            }
+            aoMudarAberto={(a) => {
+              setAberto(a);
+              if (!a) {
+                setSenha("");
+                setErro(null);
+                setReautenticar(false);
+              }
+            }}
+            gatilho={<Botao variante="secundario">Excluir Conta</Botao>}
             titulo="Excluir a Conta e todos os dados"
             descricao="Esta ação apaga tudo e não pode ser desfeita."
             consequencias={[
               `${contagens.empresas} Empresas atendidas e ${formatarInteiro(contagens.itens)} Itens`,
               "Classificações, Simulações e o histórico de cada uma",
               "O aceite dos termos e o acesso à Conta",
+              ...(assinaturaAtiva ? ["A Assinatura do Pro, cancelada no Stripe"] : []),
             ]}
-            digitar="EXCLUIR"
+            digitar={FRASE_DE_EXCLUSAO}
             rotuloConfirmar="Excluir a Conta"
-            aoConfirmar={() => router.push("/")}
+            executando={executando}
+            campos={
+              comSenha ? (
+                <Campo rotulo="Sua senha" ajuda="Confirma que é você.">
+                  {(a) => (
+                    <CampoTexto
+                      {...a}
+                      type="password"
+                      autoComplete="current-password"
+                      value={senha}
+                      onChange={(e) => setSenha(e.target.value)}
+                    />
+                  )}
+                </Campo>
+              ) : (
+                <p className="texto-legenda text-grafite">
+                  Você entra só com o Google. Se a última entrada passou de 15 minutos, o Conferai
+                  pede para entrar de novo antes de excluir.
+                </p>
+              )
+            }
+            erro={
+              erro && (
+                <div className="flex flex-col gap-2">
+                  {erro}
+                  {reautenticar && (
+                    <div>
+                      <Botao
+                        variante="secundario"
+                        onClick={async () => {
+                          const { url } = await iniciarGoogle("/conta/dados/excluir");
+                          window.location.assign(url);
+                        }}
+                      >
+                        Entrar de novo com o Google
+                      </Botao>
+                    </div>
+                  )}
+                </div>
+              )
+            }
+            aoConfirmar={excluir}
           />
         </div>
       </div>
