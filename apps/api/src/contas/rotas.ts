@@ -4,16 +4,24 @@ import {
   ConfirmarEmailSchema,
   ContaSchema,
   EmailSchema,
+  EntrarComGoogleSchema,
   EntrarSchema,
   ProblemaSchema,
+  ProvedoresSchema,
   RedefinirSenhaSchema,
 } from "@conferai/contratos";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { Ambiente } from "../ambiente.ts";
-import { LimiteDeTentativas, TokenInvalido, traduzirErroDoAuth } from "./erros.ts";
+import { BASE_PATH_AUTH } from "./auth.ts";
+import {
+  LimiteDeTentativas,
+  ProvedorIndisponivel,
+  TokenInvalido,
+  traduzirErroDoAuth,
+} from "./erros.ts";
 import { type AcaoLimite, ipDaRequisicao } from "./limite-tentativas.ts";
-import { exigirConta, type SessaoDaConta } from "./sessao.ts";
+import { exigirSessao, type SessaoDaConta } from "./sessao.ts";
 import { registrarAceiteDosTermos, termosPendentes } from "./termos.ts";
 
 const problema = (descricao: string) => ({
@@ -137,6 +145,32 @@ const rotas = {
       401: problema("Sem sessão"),
     },
   }),
+  provedores: createRoute({
+    method: "get",
+    path: "/contas/provedores",
+    tags: ["contas"],
+    summary: "Diz quais formas de entrar com provedor externo estão ligadas",
+    responses: {
+      200: {
+        description: "Provedores disponíveis",
+        content: { "application/json": { schema: ProvedoresSchema } },
+      },
+    },
+  }),
+  entrarComGoogle: createRoute({
+    method: "post",
+    path: "/contas/google",
+    tags: ["contas"],
+    summary: "Inicia o login com Google e devolve a URL do Google para onde a web redireciona",
+    request: { body: json(EntrarComGoogleSchema) },
+    responses: {
+      200: {
+        description: "URL de autorização do Google",
+        content: { "application/json": { schema: z.object({ url: z.string() }) } },
+      },
+      404: problema("Login com Google não configurado"),
+    },
+  }),
   eu: createRoute({
     method: "get",
     path: "/contas/eu",
@@ -153,7 +187,7 @@ const rotas = {
   }),
 };
 
-const paraConta = (u: SessaoDaConta["conta"], contas: Ambiente["Variables"]["contas"]) => ({
+const paraConta = async (u: SessaoDaConta["conta"], contas: Ambiente["Variables"]["contas"]) => ({
   id: u.id,
   nome: u.name,
   email: u.email,
@@ -163,6 +197,7 @@ const paraConta = (u: SessaoDaConta["conta"], contas: Ambiente["Variables"]["con
   termosUsoVersaoAceita: u.termosUsoVersaoAceita ?? null,
   politicaPrivacidadeVersaoAceita: u.politicaPrivacidadeVersaoAceita ?? null,
   termosPendentes: termosPendentes(u, contas.config),
+  entradas: await contas.entradasDe(u.id),
 });
 
 const exigirLimite = async (c: Context<Ambiente>, acao: AcaoLimite, email?: string) => {
@@ -181,9 +216,10 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     in: "cookie",
     name: "conferai.session_token",
   });
-  app.use("/contas/eu", exigirConta);
-  app.use("/contas/aceitar-termos", exigirConta);
-  app.use("/contas/sair-de-todos-os-dispositivos", exigirConta);
+  // Estas rotas servem à Conta que ainda não aceitou os termos (Google): `exigirSessao`, não `exigirConta`.
+  app.use("/contas/eu", exigirSessao);
+  app.use("/contas/aceitar-termos", exigirSessao);
+  app.use("/contas/sair-de-todos-os-dispositivos", exigirSessao);
 
   // Passar `request` faria o Better Auth devolver Response em vez de lançar; o CSRF é de `origem.ts`.
   const chamada = (c: Context<Ambiente>) => ({ headers: c.req.raw.headers });
@@ -225,7 +261,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
       .signInEmail({ ...chamada(c), body: { email, password: senha }, returnHeaders: true })
       .catch(traduzirErroDoAuth);
     repassarCookies(c, headers);
-    return c.json(paraConta(response.user as SessaoDaConta["conta"], c.get("contas")), 200);
+    return c.json(await paraConta(response.user as SessaoDaConta["conta"], c.get("contas")), 200);
   });
 
   app.openapi(rotas.sair, async (c) => {
@@ -265,6 +301,42 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     return c.body(null, 204);
   });
 
+  app.openapi(rotas.provedores, (c) => c.json({ google: c.get("contas").googleAtivo }, 200));
+
+  app.openapi(rotas.entrarComGoogle, async (c) => {
+    const { proximo } = c.req.valid("json");
+    const { urlWeb, googleAtivo } = c.get("contas");
+    if (!googleAtivo) throw new ProvedorIndisponivel();
+    const destino = proximo ?? "/empresas";
+    const { headers, response } = await auth(c)
+      .signInSocial({
+        ...chamada(c),
+        returnHeaders: true,
+        body: {
+          provider: "google",
+          disableRedirect: true,
+          callbackURL: `${urlWeb}${destino}`,
+          // Conta nova passa pelo aceite dos termos (A2) antes de seguir para o destino.
+          newUserCallbackURL: `${urlWeb}/cadastro/termos?proximo=${encodeURIComponent(destino)}`,
+          // O Better Auth acrescenta `?error=<código>`; a tela Entrar mostra o aviso.
+          errorCallbackURL: `${urlWeb}/entrar`,
+        },
+      })
+      .catch(traduzirErroDoAuth);
+    // O cookie de `state` do OAuth tem de voltar ao navegador para o callback validar.
+    repassarCookies(c, headers);
+    if (!response.url) throw new ProvedorIndisponivel();
+    return c.json({ url: response.url }, 200);
+  });
+
+  // O callback do Google é o único endpoint do handler do Better Auth exposto. As demais rotas dele
+  // (cadastro, login, recuperação) ficariam sem contrato, sem limite de tentativas e revelariam se um
+  // e-mail tem Conta.
+  app.get(`${BASE_PATH_AUTH}/callback/google`, (c) => {
+    if (!c.get("contas").googleAtivo) throw new ProvedorIndisponivel();
+    return c.get("contas").auth.handler(c.req.raw);
+  });
+
   app.openapi(rotas.aceitarTermos, async (c) => {
     c.req.valid("json");
     const aceiteEm = await registrarAceiteDosTermos(
@@ -274,7 +346,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     );
     const conta = c.get("conta");
     return c.json(
-      paraConta(
+      await paraConta(
         {
           ...conta,
           termosAceitosEm: aceiteEm,
@@ -288,6 +360,6 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
   });
 
   app.openapi(rotas.eu, async (c) => {
-    return c.json(paraConta(c.get("conta"), c.get("contas")), 200);
+    return c.json(await paraConta(c.get("conta"), c.get("contas")), 200);
   });
 };

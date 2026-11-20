@@ -27,6 +27,8 @@ apps/web/test-results-prototipos/
 apps/web/playwright-report-prototipos/
 apps/web/test-results-e2e/
 apps/web/playwright-report-e2e/
+apps/web/test-results-e2e-acesso/
+apps/web/playwright-report-e2e-acesso/
 
 # Expo (app)
 apps/app/.expo/

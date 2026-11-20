@@ -86,7 +86,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 - Teste verifica **comportamento observável**: resposta HTTP, estado persistido, e-mails e eventos emitidos. Nunca detalhes internos (repositórios, funções privadas, componentes isolados). Refatorar por dentro não deve quebrar teste.
 - **Ponto principal: a API HTTP**, com Postgres real. Fakes só para os serviços externos (IA, Stripe, CNPJ, Receita, e-mail), controlados pelo teste.
 - **Motor**: testes diferenciais contra o JAR oficial no CI (ADR 0001). Divergência falha o build.
-- **Web**: um fluxo ponta a ponta mínimo (cadastro → Empresa atendida → Item → Classificação → Simulação). App (onda 4): login e consulta.
+- **Web**: um fluxo ponta a ponta mínimo (cadastro → Empresa atendida → Item → Classificação → Simulação). O acesso (cadastro, confirmação pelo Mailpit, entrar e sair) já tem o seu, contra a API e o Postgres de verdade (`pnpm --filter @conferai/web e2e`); os testes das telas (axe, teclado, visual) usam uma API de Contas falsa. App (onda 4): login e consulta.
 - Bug corrigido vem com o teste que o reproduz.
 - Avaliação da IA de Classificação roda sob demanda, fora do CI comum.
 

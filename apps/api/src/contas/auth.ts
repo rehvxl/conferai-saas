@@ -22,8 +22,8 @@ export type DependenciasAuth = {
   log: Logger;
   email: Portas["email"];
   config: ConfigContas;
-  // Ponto de extensão do login com Google (#21): `{ google: { clientId, clientSecret } }`.
-  // O callback do provedor sai do handler do Better Auth, que o #21 monta sob `basePath`.
+  // Login com Google: `{ google: { clientId, clientSecret } }`. O callback OAuth é o único trecho do handler
+  // do Better Auth exposto (rotas.ts); o restante da API de contas continua sendo as rotas próprias.
   provedoresSociais?: NonNullable<Parameters<typeof betterAuth>[0]>["socialProviders"];
 };
 
@@ -40,6 +40,8 @@ export const criarAuth = ({ db, log, email, config, provedoresSociais }: Depende
     basePath: BASE_PATH_AUTH,
     secret: config.segredo,
     trustedOrigins: [config.urlWeb],
+    // Erro do callback OAuth sem destino próprio (state inválido, por exemplo) volta à tela Entrar.
+    onAPIError: { errorURL: `${config.urlWeb}/entrar` },
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { conta, sessao, credencial, verificacao },
@@ -93,18 +95,22 @@ export const criarAuth = ({ db, log, email, config, provedoresSociais }: Depende
     databaseHooks: {
       user: {
         create: {
-          // O cadastro por e-mail só chega aqui com `aceiteTermos: true` validado pelo contrato.
-          before: async (conta, ctx) =>
-            ctx?.path === "/sign-up/email"
-              ? {
-                  data: {
-                    ...conta,
-                    termosAceitosEm: new Date(),
-                    termosUsoVersaoAceita: config.termosUsoVersao,
-                    politicaPrivacidadeVersaoAceita: config.politicaPrivacidadeVersao,
-                  },
-                }
-              : undefined,
+          before: async (conta, ctx) => {
+            // O cadastro por e-mail só chega aqui com `aceiteTermos: true` validado pelo contrato.
+            if (ctx?.path === "/sign-up/email")
+              return {
+                data: {
+                  ...conta,
+                  termosAceitosEm: new Date(),
+                  termosUsoVersaoAceita: config.termosUsoVersao,
+                  politicaPrivacidadeVersaoAceita: config.politicaPrivacidadeVersao,
+                },
+              };
+            // Login social só cria Conta com e-mail que o provedor verificou. Sem isso ficaria uma Conta
+            // não confirmada ocupando o e-mail de outra pessoa. Conta nova nasce sem aceite (tela A2).
+            if (ctx?.path?.startsWith("/callback/") && !conta.emailVerified) return false;
+            return undefined;
+          },
         },
       },
     },

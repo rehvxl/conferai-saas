@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useCallback, useMemo, useState } from "react";
+import { sair } from "../../dominio/contas";
 import { formatarInteiro } from "../../dominio/formatar";
 import type { EmpresaAtendida } from "../../dominio/tipos";
 import { Logotipo, Simbolo } from "../logotipo";
@@ -168,6 +169,12 @@ const Interior = ({
   const [atalhosAbertos, setAtalhosAbertos] = useState(false);
   const abrirPaleta = useCallback(() => setPaletaAberta(true), []);
   useAtalhoPaleta(abrirPaleta);
+  // Encerra a sessão deste dispositivo; `refresh` descarta o que o servidor guardou da Conta.
+  const sairDaConta = async () => {
+    await sair().catch(() => undefined);
+    router.push("/entrar");
+    router.refresh();
+  };
 
   const ativa =
     empresas.find((e) => e.id === empresaId) ??
@@ -308,7 +315,7 @@ const Interior = ({
                   ...(donoDoProduto
                     ? [{ rotulo: "Administração", href: "/admin/contas", separador: true }]
                     : []),
-                  { rotulo: "Sair", href: "/entrar", separador: true },
+                  { rotulo: "Sair", aoEscolher: sairDaConta, separador: true },
                 ]}
               />
             </div>
@@ -320,7 +327,7 @@ const Interior = ({
                 gatilho="Menu"
                 itens={[
                   ...itensDoMenuCompacto,
-                  { rotulo: "Sair", href: "/entrar", separador: true },
+                  { rotulo: "Sair", aoEscolher: sairDaConta, separador: true },
                 ]}
               />
             </div>

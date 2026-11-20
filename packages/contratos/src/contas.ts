@@ -34,6 +34,9 @@ export const RedefinirSenhaSchema = z
   .object({ token: Token, novaSenha: Senha })
   .meta({ id: "RedefinirSenha" });
 
+// Formas de entrar ligadas à Conta.
+export const EntradaSchema = z.enum(["senha", "google"]).meta({ id: "Entrada" });
+
 export const AceitarTermosSchema = z
   .object({
     aceiteTermos: z.literal(true).meta({
@@ -57,9 +60,23 @@ export const ContaSchema = z
     termosPendentes: z.boolean().meta({
       description: "Verdadeiro quando a Conta precisa aceitar de novo a versão vigente dos termos.",
     }),
+    entradas: z.array(EntradaSchema),
   })
   .meta({ id: "Conta" });
+
+// Só rota interna da web volta depois do login (nunca URL externa).
+const RotaInterna = z
+  .string()
+  .max(2000)
+  .regex(/^\/(?!\/)/);
+
+export const EntrarComGoogleSchema = z
+  .object({ proximo: RotaInterna.optional() })
+  .meta({ id: "EntrarComGoogle" });
+
+export const ProvedoresSchema = z.object({ google: z.boolean() }).meta({ id: "Provedores" });
 
 export type AceitarTermos = z.infer<typeof AceitarTermosSchema>;
 export type Cadastro = z.infer<typeof CadastroSchema>;
 export type Conta = z.infer<typeof ContaSchema>;
+export type Provedores = z.infer<typeof ProvedoresSchema>;

@@ -21,6 +21,18 @@ Para navegar: `pnpm --filter @conferai/web dev` e abrir `/prototipos`, o índice
 
 Fora do que esta etapa desenhou, por decisão da própria arquitetura de informação: **T7** (Simples Nacional, onda 4), as abas Transição (onda 2) e Auditorias (onda 3, com a marca Pro do D8), C6 (chaves de API, onda 4), AD3 (sincronização, reservada) e o P6. `/termos` e `/privacidade` existem só como marcador: o texto é redigido pelo projeto e passa por revisão jurídica, e não se inventa aqui.
 
+## Acesso e Conta ligados à API (#20 e #21)
+
+As telas A1 a A6 e C1 deixaram de ser protótipo: falam com `/contas/*` (cliente em `dominio/contas.ts`, tipos dos contratos) e não têm mais `?simular=`. O painel exige sessão (`proxy.ts` e a guarda `exigirContaDoPainel`). Diferenças em relação ao desenho aprovado, por exigência do backend:
+
+- **A1** ganhou o campo **Nome** (a Conta tem nome). O estado "Google sem e-mail verificado" mudou de lugar: o retorno do Google cai sempre em **A4** (`/entrar?error=<código>`).
+- **A3** confirma ao abrir o link do e-mail (`?token=`); a confirmação já inicia a sessão, então "E-mail confirmado" oferece "Abrir o painel" em vez de "Entrar". Sem e-mail guardado na aba, o reenvio pergunta o e-mail.
+- **A2** mostra o e-mail real do Google e grava o aceite; "Cancelar" encerra a sessão.
+- **C1**: a seção "Identificação nos PDFs" (nome do escritório e CRC) saiu até a exportação em PDF existir, porque ainda não há onde guardar. Entram o nome, o e-mail e as formas de entrar (senha, Google).
+- O botão do Google só aparece quando a API tem as credenciais.
+
+Os estados de A3, A4 e A6 que a URL determina (`?token=`, `?error=`) estão no manifesto; os que vêm da resposta da API (credenciais erradas, e-mail não confirmado, e-mail de recuperação enviado) são conferidos em `prototipos.acesso.spec.ts`, contra a API falsa (`testes/api-falsa.mjs`).
+
 ## Como ligar o backend sem refazer a interface
 
 1. **Uma porta de dados.** As telas só leem dados por `apps/web/dominio/fonte.ts` (funções assíncronas: `listarEmpresas`, `listarItens`, `obterSimulacao`, `consultarTabela`...). Hoje ela lê `dominio/fixtures.ts` (que reexporta `dominio/ilustrativo/`), marcado "dados ilustrativos". No ticket de integração cada função passa a chamar o cliente tipado gerado dos contratos Zod, com a mesma assinatura, e `fixtures.ts` e `ilustrativo/` saem.

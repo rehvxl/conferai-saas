@@ -14,7 +14,7 @@ export const conta = esquema.table("conta", {
   image: text("image"),
   createdAt: instante("created_at").notNull().defaultNow(),
   updatedAt: instante("updated_at").notNull().defaultNow(),
-  // Nulo só para Conta criada por provedor social (#21 registra o aceite no seu próprio fluxo).
+  // Nulo só para Conta criada pelo Google, até o aceite na tela A2 (`POST /contas/aceitar-termos`).
   termosAceitosEm: instante("termos_aceitos_em"),
   termosUsoVersaoAceita: text("termos_uso_versao_aceita"),
   politicaPrivacidadeVersaoAceita: text("politica_privacidade_versao_aceita"),

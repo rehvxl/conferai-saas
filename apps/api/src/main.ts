@@ -33,6 +33,10 @@ const app = criarApp({
     politicaPrivacidadeVersao: config.POLITICA_PRIVACIDADE_VERSAO,
     proxyConfiavel: config.PROXY_CONFIAVEL,
   },
+  provedoresSociais:
+    config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
+      ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET } }
+      : undefined,
 });
 
 serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {

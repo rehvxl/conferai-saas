@@ -12,6 +12,7 @@ import {
 import {
   type ConfigContas,
   criarContas,
+  type DependenciasAuth,
   exigirOrigemConfiavel,
   registrarContas,
 } from "./contas/index.ts";
@@ -27,6 +28,8 @@ export type Dependencias = {
   log: Logger;
   portas: Portas;
   contas: ConfigContas;
+  // Login com Google: `{ google: { clientId, clientSecret } }`. Sem isso o provedor fica desligado.
+  provedoresSociais?: DependenciasAuth["provedoresSociais"];
   // Preço, segredo do webhook e URL da web; sem isso (ou sem `portas.stripe`) a Assinatura fica indisponível.
   assinaturas?: Pick<ConfigAssinaturas, "precoPro" | "segredoDoWebhook">;
   // Relógio injetável: o mês do consumo e o fim das concessões dependem dele.
@@ -47,6 +50,7 @@ export const criarApp = ({
   agora,
   contarEmpresas = async () => 0,
   limitesTentativas,
+  provedoresSociais,
 }: Dependencias & { limitesTentativas?: LimitesTentativasContas }) => {
   const db = drizzle(sql);
   const contas = criarContas({
@@ -55,6 +59,7 @@ export const criarApp = ({
     email: portas.email,
     config: configContas,
     limitesTentativas,
+    provedoresSociais,
   });
   const assinaturas = criarAssinaturas({
     db,

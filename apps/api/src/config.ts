@@ -30,6 +30,9 @@ const esquema = z
     TERMOS_USO_VERSAO: z.string().min(1).default("1"),
     POLITICA_PRIVACIDADE_VERSAO: z.string().min(1).default("1"),
     PROXY_CONFIAVEL: z.coerce.boolean().default(false),
+    // Login com Google: as duas juntas ligam o provedor; sem elas o botão some da web.
+    GOOGLE_CLIENT_ID: opcional(z.string()),
+    GOOGLE_CLIENT_SECRET: opcional(z.string()),
     // Stripe (Assinatura do Pro): as três juntas ou nenhuma. Sem elas a Assinatura fica indisponível e o botão
     // de assinar fica desabilitado. Só chaves de teste por enquanto (revisão jurídica antes da primeira cobrança).
     STRIPE_SECRET_KEY: opcional(
@@ -41,6 +44,10 @@ const esquema = z
     STRIPE_PRECO_PRO: opcional(z.string().startsWith("price_")),
     // Só para o e2e apontar o Stripe para um servidor local de mentira.
     STRIPE_API_URL: opcional(z.url()),
+  })
+  .refine((c) => !!c.GOOGLE_CLIENT_ID === !!c.GOOGLE_CLIENT_SECRET, {
+    message: "GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET andam juntos: defina as duas ou nenhuma",
+    path: ["GOOGLE_CLIENT_SECRET"],
   })
   .refine(
     (c) =>

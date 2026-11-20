@@ -25,6 +25,18 @@ export class TokenInvalido extends ErroDeDominio {
   readonly titulo = "Link inválido ou expirado";
 }
 
+export class TermosNaoAceitos extends ErroDeDominio {
+  readonly codigo = "termos_nao_aceitos";
+  readonly status = 403;
+  readonly titulo = "Aceite os termos de uso para continuar";
+}
+
+export class ProvedorIndisponivel extends ErroDeDominio {
+  readonly codigo = "provedor_indisponivel";
+  readonly status = 404;
+  readonly titulo = "Esta forma de entrar não está disponível";
+}
+
 export class OrigemNaoConfiavel extends ErroDeDominio {
   readonly codigo = "origem_nao_confiavel";
   readonly status = 403;

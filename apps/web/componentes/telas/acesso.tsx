@@ -2,22 +2,40 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  aceitarTermos,
+  cadastrar,
+  confirmarEmail,
+  ErroDaApi,
+  entrar,
+  esqueciASenha,
+  iniciarGoogle,
+  redefinirSenha,
+  reenviarConfirmacao,
+  sair,
+} from "../../dominio/contas";
+import { rotaInterna } from "../../dominio/rota-interna";
 import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
 import { Campo, CampoTexto, Checkbox } from "../ui/campo";
 
 const emailValido = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const SENHA_MINIMA = 8;
+const CHAVE_EMAIL = "conferai:email-cadastro";
 
-// Só rota interna volta depois do login (arquitetura de informação, 5.1, regra 6).
-const rotaInterna = (p?: string) => (p?.startsWith("/") && !p.startsWith("//") ? p : "/empresas");
-
-const lembrar = (chave: string, valor: string) => {
+const lembrar = (valor: string) => {
   try {
-    sessionStorage.setItem(chave, valor);
+    sessionStorage.setItem(CHAVE_EMAIL, valor);
   } catch {
     // Sem sessionStorage: a próxima tela pede o e-mail de novo.
+  }
+};
+const lembrado = () => {
+  try {
+    return sessionStorage.getItem(CHAVE_EMAIL) ?? "";
+  } catch {
+    return "";
   }
 };
 
@@ -35,6 +53,13 @@ const Separador = ({ children }: { children: ReactNode }) => (
 );
 
 const link = "text-nota underline underline-offset-2 rounded-sm";
+
+// Falha que a tela não sabe localizar num campo (rede, servidor): aviso no topo do formulário.
+const AvisoDeFalha = () => (
+  <Aviso tom="erro" titulo="Não foi possível concluir agora">
+    O servidor não respondeu como esperado. Nada foi alterado; tente de novo em instantes.
+  </Aviso>
+);
 
 const CampoSenha = ({
   rotulo,
@@ -66,43 +91,119 @@ const CampoSenha = ({
   </Campo>
 );
 
-// Entrar com o Google: o botão não leva a marca do Google (sem logo de terceiros no protótipo).
-const BotaoGoogle = ({ aoClicar, rotulo }: { aoClicar: () => void; rotulo: string }) => (
-  <Botao variante="secundario" onClick={aoClicar} className="w-full">
-    {rotulo}
-  </Botao>
-);
+// Entrar com o Google: o botão não leva a marca do Google (sem logo de terceiros no protótipo). Só existe
+// quando a API tem as credenciais do Google (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`).
+const BotaoGoogle = ({ rotulo, proximo }: { rotulo: string; proximo?: string }) => {
+  const [indo, setIndo] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  return (
+    <>
+      {falhou && <AvisoDeFalha />}
+      <Botao
+        variante="secundario"
+        carregando={indo}
+        className="w-full"
+        onClick={async () => {
+          setIndo(true);
+          setFalhou(false);
+          try {
+            window.location.assign((await iniciarGoogle(proximo)).url);
+          } catch {
+            setIndo(false);
+            setFalhou(true);
+          }
+        }}
+      >
+        {rotulo}
+      </Botao>
+    </>
+  );
+};
 
-const AvisoDoGoogle = () => (
-  <Aviso tom="erro" titulo="O Google não verificou este e-mail">
-    Por segurança, não ligamos esse login a nenhuma Conta. Entre com e-mail e senha.
-  </Aviso>
+// O Better Auth devolve a Entrar com `?error=<código>` quando o login com o Google não se completa.
+const AvisoDoGoogle = ({ erro }: { erro: string }) => {
+  if (erro === "access_denied")
+    return (
+      <Aviso tom="info" titulo="Você cancelou a entrada com o Google">
+        Tente de novo ou entre com e-mail e senha.
+      </Aviso>
+    );
+  if (["account_not_linked", "unable_to_create_user", "email_not_verified"].includes(erro))
+    return (
+      <Aviso tom="erro" titulo="Não ligamos o login do Google a nenhuma Conta">
+        O Google não verificou este e-mail, ou a Conta com ele ainda não foi confirmada. Por
+        segurança, não ligamos esse login a nenhuma Conta. Entre com e-mail e senha.
+      </Aviso>
+    );
+  return (
+    <Aviso tom="erro" titulo="Não foi possível entrar com o Google">
+      Tente de novo ou entre com e-mail e senha.
+    </Aviso>
+  );
+};
+
+// Aceite dos termos: o texto com os dois links, igual em A1 e A2.
+const RotuloDoAceite = (
+  <>
+    Li e aceito os{" "}
+    <Link href="/termos" className={link}>
+      Termos de uso
+    </Link>{" "}
+    e a{" "}
+    <Link href="/privacidade" className={link}>
+      Política de privacidade
+    </Link>
+    .
+  </>
 );
 
 // ---- A1 Cadastro -------------------------------------------------------------------------------
 
-export const FormularioCadastro = ({ simulado }: { simulado: string }) => {
+export const FormularioCadastro = ({ google }: { google: boolean }) => {
   const router = useRouter();
+  const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrar, setMostrar] = useState(false);
   const [aceite, setAceite] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const [falhou, setFalhou] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
     const novos: Record<string, string> = {};
+    if (!nome.trim()) novos.nome = "Digite o seu nome.";
     if (!emailValido(email)) novos.email = "Digite um e-mail válido, como nome@escritorio.com.br.";
     if (senha.length < SENHA_MINIMA)
       novos.senha = `A senha tem menos de ${SENHA_MINIMA} caracteres. Use pelo menos ${SENHA_MINIMA}.`;
     if (!aceite)
       novos.aceite = "Aceite os Termos de uso e a Política de privacidade para criar a Conta.";
     setErros(novos);
+    setFalhou(false);
     if (Object.keys(novos).length) return;
     setEnviando(true);
-    lembrar("conferai:email-cadastro", email);
-    router.push("/confirmar-email");
+    try {
+      await cadastrar({ nome, email, senha, aceiteTermos: true });
+      lembrar(email);
+      router.push("/confirmar-email");
+    } catch (erro) {
+      setEnviando(false);
+      // Erro de validação do servidor vai ao campo certo; o resto é falha geral.
+      const doServidor: Record<string, string> = {};
+      if (erro instanceof ErroDaApi)
+        for (const [campo, chave] of [
+          ["nome", "nome"],
+          ["email", "email"],
+          ["senha", "senha"],
+          ["aceiteTermos", "aceite"],
+        ] as const) {
+          const mensagem = erro.campo(campo);
+          if (mensagem) doServidor[chave] = mensagem;
+        }
+      setErros(doServidor);
+      setFalhou(Object.keys(doServidor).length === 0);
+    }
   };
 
   return (
@@ -110,13 +211,24 @@ export const FormularioCadastro = ({ simulado }: { simulado: string }) => {
       <Titulo descricao="Plano Gratuito, sem cartão: 1 Empresa atendida, 20 Classificações e 20 Simulações por mês.">
         Criar Conta
       </Titulo>
-      {simulado === "google-nao-verificado" && <AvisoDoGoogle />}
-      <BotaoGoogle
-        rotulo="Continuar com o Google"
-        aoClicar={() => router.push("/cadastro/termos")}
-      />
-      <Separador>ou use e-mail e senha</Separador>
+      {google && (
+        <>
+          <BotaoGoogle rotulo="Continuar com o Google" />
+          <Separador>ou use e-mail e senha</Separador>
+        </>
+      )}
       <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
+        {falhou && <AvisoDeFalha />}
+        <Campo rotulo="Nome" erro={erros.nome}>
+          {(p) => (
+            <CampoTexto
+              {...p}
+              autoComplete="name"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+            />
+          )}
+        </Campo>
         <Campo rotulo="E-mail" erro={erros.email}>
           {(p) => (
             <CampoTexto
@@ -148,19 +260,7 @@ export const FormularioCadastro = ({ simulado }: { simulado: string }) => {
             checked={aceite}
             onCheckedChange={(v) => setAceite(v === true)}
             aria-describedby="aceite-ajuda"
-            rotulo={
-              <>
-                Li e aceito os{" "}
-                <Link href="/termos" className={link}>
-                  Termos de uso
-                </Link>{" "}
-                e a{" "}
-                <Link href="/privacidade" className={link}>
-                  Política de privacidade
-                </Link>
-                .
-              </>
-            }
+            rotulo={RotuloDoAceite}
           />
           <p id="aceite-ajuda" className="texto-legenda text-grafite">
             A data do aceite fica registrada na sua Conta.
@@ -187,27 +287,38 @@ export const FormularioCadastro = ({ simulado }: { simulado: string }) => {
 
 // ---- A2 Termos após o Google -------------------------------------------------------------------
 
-export const AceiteDosTermos = () => {
+export const AceiteDosTermos = ({ email, proximo }: { email: string; proximo?: string }) => {
   const router = useRouter();
   const [aceite, setAceite] = useState(false);
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
   return (
     <>
-      <Titulo descricao="Falta um passo para usar a Conta criada com o Google.">
+      <Titulo descricao="Falta um passo para usar a Conta: aceitar a versão vigente dos termos.">
         Aceite os termos
       </Titulo>
       <form
         noValidate
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!aceite)
             return setErro("Aceite os Termos de uso e a Política de privacidade para continuar.");
-          router.push("/empresas");
+          setEnviando(true);
+          setFalhou(false);
+          try {
+            await aceitarTermos();
+            router.push(rotaInterna(proximo));
+          } catch {
+            setEnviando(false);
+            setFalhou(true);
+          }
         }}
       >
+        {falhou && <AvisoDeFalha />}
         <Campo rotulo="E-mail do Google" ajuda="Verificado pelo Google.">
-          {(p) => <CampoTexto {...p} readOnly value="contador@exemplo.com.br" />}
+          {(p) => <CampoTexto {...p} readOnly value={email} />}
         </Campo>
         <div className="flex flex-col gap-1">
           <Checkbox
@@ -216,19 +327,7 @@ export const AceiteDosTermos = () => {
               setAceite(v === true);
               setErro("");
             }}
-            rotulo={
-              <>
-                Li e aceito os{" "}
-                <Link href="/termos" className={link}>
-                  Termos de uso
-                </Link>{" "}
-                e a{" "}
-                <Link href="/privacidade" className={link}>
-                  Política de privacidade
-                </Link>
-                .
-              </>
-            }
+            rotulo={RotuloDoAceite}
           />
           {erro && (
             <p role="alert" className="texto-legenda text-erro-texto">
@@ -237,11 +336,18 @@ export const AceiteDosTermos = () => {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Botao variante="primario" type="submit">
+          <Botao variante="primario" type="submit" carregando={enviando}>
             Aceitar e continuar
           </Botao>
-          <Botao asChild variante="secundario">
-            <Link href="/entrar">Cancelar</Link>
+          {/* Sem aceite não há Conta em uso: cancelar encerra a sessão aberta pelo Google. */}
+          <Botao
+            variante="secundario"
+            onClick={async () => {
+              await sair().catch(() => undefined);
+              router.push("/entrar");
+            }}
+          >
+            Cancelar
           </Botao>
         </div>
       </form>
@@ -251,21 +357,64 @@ export const AceiteDosTermos = () => {
 
 // ---- A3 Confirmar e-mail -----------------------------------------------------------------------
 
-export const ConfirmarEmail = ({ simulado }: { simulado: string }) => {
+type FaseDaConfirmacao = "aguardando" | "verificando" | "verificado" | "invalido";
+
+export const ConfirmarEmail = ({ token }: { token?: string }) => {
+  const [fase, setFase] = useState<FaseDaConfirmacao>(token ? "verificando" : "aguardando");
   const [reenviado, setReenviado] = useState(false);
-  if (simulado === "verificado")
+  const [falhou, setFalhou] = useState(false);
+  // E-mail do cadastro, guardado só na aba. Sem ele (outro aparelho, aba nova) a tela o pergunta.
+  const [lembradoNaAba, setLembradoNaAba] = useState<string | undefined>();
+  const [digitado, setDigitado] = useState("");
+  const [erroDoEmail, setErroDoEmail] = useState("");
+  const usado = useRef(false);
+
+  // O token vale uma vez só: o ref impede que o modo estrito do React o consuma duas vezes.
+  useEffect(() => {
+    if (!token || usado.current) return;
+    usado.current = true;
+    confirmarEmail(token).then(
+      () => setFase("verificado"),
+      () => setFase("invalido"),
+    );
+  }, [token]);
+  useEffect(() => setLembradoNaAba(lembrado()), []);
+
+  const reenviar = async () => {
+    const email = lembradoNaAba || digitado;
+    if (!emailValido(email)) return setErroDoEmail("Digite o e-mail usado no cadastro.");
+    setErroDoEmail("");
+    setFalhou(false);
+    try {
+      await reenviarConfirmacao(email);
+      setReenviado(true);
+    } catch {
+      setFalhou(true);
+    }
+  };
+
+  if (fase === "verificando")
+    return (
+      <>
+        <Titulo>Confirmando seu e-mail</Titulo>
+        <p role="status" className="texto-corpo text-grafite">
+          Só um instante.
+        </p>
+      </>
+    );
+  if (fase === "verificado")
     return (
       <>
         <Titulo>E-mail confirmado</Titulo>
         <Aviso tom="sucesso" titulo="Pronto, a Conta está confirmada">
-          Entre para começar no Plano Gratuito.
+          Você já entrou. Comece no Plano Gratuito.
         </Aviso>
         <Botao asChild variante="primario">
-          <Link href="/entrar">Entrar</Link>
+          <Link href="/empresas">Abrir o painel</Link>
         </Botao>
       </>
     );
-  const invalido = simulado === "link-invalido";
+  const invalido = fase === "invalido";
   return (
     <>
       <Titulo
@@ -287,8 +436,23 @@ export const ConfirmarEmail = ({ simulado }: { simulado: string }) => {
           Confira também a caixa de spam. O link anterior deixa de valer.
         </Aviso>
       )}
+      {falhou && <AvisoDeFalha />}
+      {lembradoNaAba === "" && (
+        <Campo rotulo="E-mail" erro={erroDoEmail}>
+          {(p) => (
+            <CampoTexto
+              {...p}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={digitado}
+              onChange={(e) => setDigitado(e.target.value)}
+            />
+          )}
+        </Campo>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Botao variante={invalido ? "primario" : "secundario"} onClick={() => setReenviado(true)}>
+        <Botao variante={invalido ? "primario" : "secundario"} onClick={reenviar}>
           Reenviar e-mail de confirmação
         </Botao>
         <Botao asChild variante="fantasma">
@@ -302,30 +466,54 @@ export const ConfirmarEmail = ({ simulado }: { simulado: string }) => {
 
 // ---- A4 Entrar ---------------------------------------------------------------------------------
 
-export const FormularioEntrar = ({ simulado, proximo }: { simulado: string; proximo?: string }) => {
+export const FormularioEntrar = ({
+  google,
+  erroDoGoogle,
+  proximo,
+}: {
+  google: boolean;
+  // Código `?error=` do retorno do Google, quando a tentativa não se completou.
+  erroDoGoogle?: string;
+  proximo?: string;
+}) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrar, setMostrar] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const [resultado, setResultado] = useState<"credenciais" | "nao-confirmado" | "falha">();
   const [enviando, setEnviando] = useState(false);
   const destino = rotaInterna(proximo);
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
     const novos: Record<string, string> = {};
     if (!emailValido(email)) novos.email = "Digite o e-mail da Conta, como nome@escritorio.com.br.";
     if (!senha) novos.senha = "Digite a senha.";
     setErros(novos);
+    setResultado(undefined);
     if (Object.keys(novos).length) return;
     setEnviando(true);
-    router.push(destino);
+    try {
+      await entrar(email, senha);
+      router.push(destino);
+      router.refresh();
+    } catch (erro) {
+      setEnviando(false);
+      if (erro instanceof ErroDaApi && erro.codigo === "credenciais_invalidas")
+        return setResultado("credenciais");
+      if (erro instanceof ErroDaApi && erro.codigo === "email_nao_confirmado") {
+        lembrar(email);
+        return setResultado("nao-confirmado");
+      }
+      setResultado("falha");
+    }
   };
 
   return (
     <>
       <Titulo>Entrar</Titulo>
-      {simulado === "credenciais" && (
+      {resultado === "credenciais" && (
         // A mensagem não revela se o e-mail existe (arquitetura de informação, 13.1).
         <Aviso tom="erro" titulo="E-mail ou senha incorretos">
           Confira os dados ou{" "}
@@ -335,18 +523,23 @@ export const FormularioEntrar = ({ simulado, proximo }: { simulado: string; prox
           .
         </Aviso>
       )}
-      {simulado === "nao-confirmado" && (
+      {resultado === "nao-confirmado" && (
         <Aviso tom="aviso" titulo="Confirme seu e-mail para entrar">
-          Enviamos um link quando você criou a Conta.{" "}
+          Enviamos um link quando você criou a Conta. Mandamos outro agora.{" "}
           <Link href="/confirmar-email" className={link}>
             Reenviar o e-mail de confirmação
           </Link>
           .
         </Aviso>
       )}
-      {simulado === "google-nao-verificado" && <AvisoDoGoogle />}
-      <BotaoGoogle rotulo="Entrar com o Google" aoClicar={() => router.push(destino)} />
-      <Separador>ou use e-mail e senha</Separador>
+      {resultado === "falha" && <AvisoDeFalha />}
+      {erroDoGoogle && <AvisoDoGoogle erro={erroDoGoogle} />}
+      {google && (
+        <>
+          <BotaoGoogle rotulo="Entrar com o Google" proximo={proximo && destino} />
+          <Separador>ou use e-mail e senha</Separador>
+        </>
+      )}
       <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
         <Campo rotulo="E-mail" erro={erros.email}>
           {(p) => (
@@ -396,6 +589,7 @@ export const FormularioEntrar = ({ simulado, proximo }: { simulado: string; prox
 export const RecuperarSenha = () => {
   const [email, setEmail] = useState("");
   const [erro, setErro] = useState("");
+  const [falhou, setFalhou] = useState(false);
   const [enviada, setEnviada] = useState(false);
   if (enviada)
     return (
@@ -418,13 +612,23 @@ export const RecuperarSenha = () => {
       <form
         noValidate
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          setFalhou(false);
           if (!emailValido(email))
             return setErro("Digite um e-mail válido, como nome@escritorio.com.br.");
-          setEnviada(true);
+          setErro("");
+          try {
+            await esqueciASenha(email);
+            setEnviada(true);
+          } catch (falha) {
+            const doServidor = falha instanceof ErroDaApi ? falha.campo("email") : undefined;
+            if (doServidor) setErro(doServidor);
+            else setFalhou(true);
+          }
         }}
       >
+        {falhou && <AvisoDeFalha />}
         <Campo rotulo="E-mail" erro={erro}>
           {(p) => (
             <CampoTexto
@@ -450,13 +654,15 @@ export const RecuperarSenha = () => {
 
 // ---- A6 Redefinir senha ------------------------------------------------------------------------
 
-export const RedefinirSenha = ({ tokenValido }: { tokenValido: boolean }) => {
+export const RedefinirSenha = ({ token }: { token?: string }) => {
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [mostrar, setMostrar] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [concluida, setConcluida] = useState(false);
-  if (!tokenValido)
+  const [expirou, setExpirou] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  if (!token || expirou)
     return (
       <>
         <Titulo>Este link não vale mais</Titulo>
@@ -486,7 +692,7 @@ export const RedefinirSenha = ({ tokenValido }: { tokenValido: boolean }) => {
       <form
         noValidate
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const novos: Record<string, string> = {};
           if (senha.length < SENHA_MINIMA)
@@ -494,9 +700,21 @@ export const RedefinirSenha = ({ tokenValido }: { tokenValido: boolean }) => {
           if (confirmacao !== senha)
             novos.confirmacao = "As senhas não são iguais. Digite a mesma nos dois campos.";
           setErros(novos);
-          if (!Object.keys(novos).length) setConcluida(true);
+          setFalhou(false);
+          if (Object.keys(novos).length) return;
+          try {
+            await redefinirSenha(token, senha);
+            setConcluida(true);
+          } catch (falha) {
+            if (falha instanceof ErroDaApi && falha.codigo === "token_invalido")
+              return setExpirou(true);
+            const doServidor = falha instanceof ErroDaApi ? falha.campo("novaSenha") : undefined;
+            if (doServidor) setErros({ senha: doServidor });
+            else setFalhou(true);
+          }
         }}
       >
+        {falhou && <AvisoDeFalha />}
         <CampoSenha
           novo
           rotulo="Senha nova"

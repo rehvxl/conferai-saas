@@ -1,15 +1,16 @@
 "use client";
 
+import type { Conta as ContaDaApi } from "@conferai/contratos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { sairDeTodosOsDispositivos } from "../../dominio/contas";
 import { formatarData, formatarInteiro } from "../../dominio/formatar";
 import type { Assinatura, Conta, EstadoDaAssinatura, Uso } from "../../dominio/tipos";
 import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
-import { Campo, CampoTexto } from "../ui/campo";
 import { Definicoes } from "../ui/definicoes";
 import { DialogoConfirmacaoDestrutiva } from "../ui/dialogo-confirmacao";
 import { MedidorUso } from "../ui/medidor-uso";
@@ -40,93 +41,77 @@ const erroDaTela = (volta: string) => ({
 
 // ---- C1 Conta ----------------------------------------------------------------------------------
 
-export const TelaConta = ({ conta, estado }: { conta: Conta; estado: string }) => {
-  const [escritorio, setEscritorio] = useState(conta.nomeEscritorio);
-  const [crc, setCrc] = useState(conta.crc);
-  const [salvo, setSalvo] = useState(false);
+// A identificação nos PDFs (nome do escritório e CRC) do protótipo volta com a exportação em PDF: ainda não
+// há onde guardar esses dados, e salvar de mentira seria pior que não mostrar.
+export const TelaConta = ({
+  conta,
+  googleDisponivel,
+}: {
+  conta: ContaDaApi;
+  googleDisponivel: boolean;
+}) => {
   const [saiu, setSaiu] = useState(false);
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    setSalvo(true);
-  };
+  const [falhou, setFalhou] = useState(false);
+  const ligado = (e: ContaDaApi["entradas"][number]) => conta.entradas.includes(e);
   return (
-    <RegiaoComEstados estado={estado} erro={erroDaTela("/conta")} vazio={erroDaTela("/conta")}>
-      <div className="flex flex-col gap-8">
-        <Secao titulo="Identificação nos PDFs">
-          <p className="texto-corpo max-w-prose text-grafite">
-            O nome do escritório e o CRC saem no cabeçalho dos PDFs que você exporta. O logotipo do
-            escritório entra depois.
-          </p>
-          <form noValidate onSubmit={enviar} className="flex max-w-xl flex-col gap-4">
-            <Campo rotulo="Nome do escritório">
-              {(p) => (
-                <CampoTexto
-                  {...p}
-                  value={escritorio}
-                  onChange={(e) => {
-                    setEscritorio(e.target.value);
-                    setSalvo(false);
-                  }}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="CRC" ajuda="Número de registro no Conselho Regional de Contabilidade.">
-              {(p) => (
-                <CampoTexto
-                  {...p}
-                  className="texto-codigo"
-                  value={crc}
-                  onChange={(e) => {
-                    setCrc(e.target.value);
-                    setSalvo(false);
-                  }}
-                />
-              )}
-            </Campo>
-            {salvo && (
-              <Aviso tom="sucesso" titulo="Dados salvos">
-                Os próximos PDFs já saem com estes dados.
-              </Aviso>
-            )}
-            <div>
-              <Botao variante="primario" type="submit">
-                Salvar
-              </Botao>
-            </div>
-          </form>
-        </Secao>
-        <Secao titulo="Entrada na Conta">
-          <Definicoes
-            itens={[
-              { rotulo: "E-mail", valor: conta.email },
-              ...conta.provedores.map((p) => ({
-                rotulo: p.nome,
-                valor: p.ligado
-                  ? "Ligado a esta Conta"
-                  : "Não ligado. Entrar com o Google usando este e-mail verificado cai nesta mesma Conta.",
-              })),
-            ]}
-          />
-        </Secao>
-        <Secao titulo="Sair em todos os dispositivos">
-          <p className="texto-corpo max-w-prose text-grafite">
-            Encerra a sessão aqui e em qualquer outro aparelho. Use se perder um dispositivo.
-          </p>
-          {saiu && (
-            <Aviso tom="sucesso" titulo="Saímos da Conta em todos os dispositivos">
-              <Link href="/entrar" className={link}>
-                Entrar de novo
-              </Link>
-            </Aviso>
-          )}
-          <div>
-            <Botao variante="secundario" onClick={() => setSaiu(true)}>
-              Sair em todos os dispositivos
-            </Botao>
-          </div>
-        </Secao>
-      </div>
-    </RegiaoComEstados>
+    <div className="flex flex-col gap-8">
+      <Secao titulo="Entrada na Conta">
+        <Definicoes
+          itens={[
+            { rotulo: "Nome", valor: conta.nome },
+            { rotulo: "E-mail", valor: conta.email },
+            {
+              rotulo: "E-mail e senha",
+              valor: ligado("senha") ? "Ligado a esta Conta" : "Não ligado",
+            },
+            ...(googleDisponivel || ligado("google")
+              ? [
+                  {
+                    rotulo: "Google",
+                    valor: ligado("google")
+                      ? "Ligado a esta Conta"
+                      : "Não ligado. Entrar com o Google usando este e-mail verificado cai nesta mesma Conta.",
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Secao>
+      <Secao titulo="Sair em todos os dispositivos">
+        <p className="texto-corpo max-w-prose text-grafite">
+          Encerra a sessão aqui e em qualquer outro aparelho. Use se perder um dispositivo.
+        </p>
+        {saiu && (
+          <Aviso tom="sucesso" titulo="Saímos da Conta em todos os dispositivos">
+            <Link href="/entrar" className={link}>
+              Entrar de novo
+            </Link>
+          </Aviso>
+        )}
+        {falhou && (
+          <Aviso tom="erro" titulo="Não foi possível sair agora">
+            O servidor não respondeu. As sessões não foram encerradas; tente de novo.
+          </Aviso>
+        )}
+        <div>
+          <Botao
+            variante="secundario"
+            onClick={async () => {
+              setFalhou(false);
+              try {
+                await sairDeTodosOsDispositivos();
+                // A sessão desta aba também acabou: a próxima página do painel pede Entrar.
+                setSaiu(true);
+              } catch {
+                setFalhou(true);
+              }
+            }}
+          >
+            Sair em todos os dispositivos
+          </Botao>
+        </div>
+      </Secao>
+    </div>
   );
 };
 

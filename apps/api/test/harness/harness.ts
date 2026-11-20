@@ -8,6 +8,7 @@ import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
 import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
+import { criarGoogleFake, type PerfilGoogle } from "./google-fake.ts";
 import { assinarCorpo, criarStripeFake, PRECO_PRO, SEGREDO_DO_WEBHOOK } from "./stripe-fake.ts";
 
 export const URL_WEB = "http://web.teste";
@@ -53,7 +54,9 @@ export const criarHarness = async (
     semStripe = false,
     contas: contasExtra = {},
     limitesTentativas = LIMITES_TESTE,
+    google = false,
   }: {
+    google?: boolean;
     urlApi?: string;
     agora?: () => Date;
     contarEmpresas?: (contaId: string) => Promise<number>;
@@ -99,7 +102,11 @@ export const criarHarness = async (
     limitesTentativas,
     agora,
     contarEmpresas,
+    provedoresSociais: google
+      ? { google: { clientId: "id-de-teste", clientSecret: "segredo-de-teste" } }
+      : undefined,
   });
+  const googleFake = google ? criarGoogleFake() : undefined;
 
   // Requisição como a web faria: JSON, com a origem confiável e, se houver, o cookie da sessão.
   const requisitar = (caminho: string, init: RequestInit = {}, cookie?: string) => {
@@ -176,9 +183,29 @@ export const criarHarness = async (
     };
   };
 
+  // Percorre o login com Google como o navegador faria, com o Google simulado: inicia, "volta" do Google
+  // com o código do perfil e devolve o redirecionamento do callback (e o cookie da sessão, se houve).
+  const entrarComGoogle = async (perfil: PerfilGoogle, proximo?: string) => {
+    if (!googleFake) throw new Error("harness sem Google: use criarHarness({}, { google: true })");
+    const inicio = await requisitar("/contas/google", json({ proximo }));
+    const { url } = (await inicio.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    const code = googleFake.autorizar(perfil);
+    const callback = await app.request(
+      `/contas/auth/callback/google?code=${code}&state=${encodeURIComponent(state)}`,
+      { headers: { cookie: cookieDe(inicio) } },
+    );
+    return {
+      status: callback.status,
+      destino: callback.headers.get("location") ?? "",
+      cookie: cookieDe(callback),
+    };
+  };
+
   return {
     app,
     sql,
+    entrarComGoogle,
     requisitar,
     stripe,
     enviarWebhook,
@@ -190,7 +217,10 @@ export const criarHarness = async (
     cookieDe,
     json,
     logs: () => linhasDeLog.flatMap((l) => l.split("\n").filter(Boolean)).map((l) => JSON.parse(l)),
-    encerrar: () => sql.end(),
+    encerrar: async () => {
+      googleFake?.restaurar();
+      await sql.end();
+    },
   };
 };
 

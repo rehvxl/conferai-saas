@@ -35,7 +35,7 @@ export const telas: TelaPrototipada[] = [
     id: "A1",
     titulo: "Cadastro",
     rota: "/cadastro",
-    estados: ["completo", "google-nao-verificado"],
+    estados: ["completo"],
     grupo: "Acesso",
   },
   {
@@ -49,14 +49,35 @@ export const telas: TelaPrototipada[] = [
     id: "A3",
     titulo: "Confirmar e-mail",
     rota: "/confirmar-email",
-    estados: ["completo", "verificado", "link-invalido"],
+    estados: ["completo"],
+    grupo: "Acesso",
+  },
+  {
+    id: "A3v",
+    titulo: "Confirmar e-mail, link válido",
+    rota: "/confirmar-email?token=valido",
+    estados: ["completo"],
+    grupo: "Acesso",
+  },
+  {
+    id: "A3i",
+    titulo: "Confirmar e-mail, link inválido",
+    rota: "/confirmar-email?token=expirado",
+    estados: ["completo"],
     grupo: "Acesso",
   },
   {
     id: "A4",
     titulo: "Entrar",
     rota: "/entrar",
-    estados: ["completo", "credenciais", "nao-confirmado", "google-nao-verificado"],
+    estados: ["completo"],
+    grupo: "Acesso",
+  },
+  {
+    id: "A4g",
+    titulo: "Entrar, Google sem e-mail verificado",
+    rota: "/entrar?error=account_not_linked",
+    estados: ["completo"],
     grupo: "Acesso",
   },
   {
@@ -69,8 +90,15 @@ export const telas: TelaPrototipada[] = [
   {
     id: "A6",
     titulo: "Redefinir senha",
-    rota: "/redefinir-senha?token=exemplo",
-    estados: ["completo", "link-invalido"],
+    rota: "/redefinir-senha?token=valido",
+    estados: ["completo"],
+    grupo: "Acesso",
+  },
+  {
+    id: "A6i",
+    titulo: "Redefinir senha, link inválido",
+    rota: "/redefinir-senha",
+    estados: ["completo"],
     grupo: "Acesso",
   },
 
@@ -307,7 +335,7 @@ export const telas: TelaPrototipada[] = [
     id: "C1",
     titulo: "Conta",
     rota: "/conta",
-    estados: ["completo", "carregando", "erro"],
+    estados: ["completo"],
     grupo: "Conta e Plano",
   },
   {

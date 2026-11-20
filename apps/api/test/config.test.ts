@@ -68,4 +68,28 @@ describe("carregarConfig", () => {
   ])("rejeita variável inválida %j", (env) => {
     expect(() => carregarConfig(env)).toThrow();
   });
+
+  describe("login com Google", () => {
+    it("liga com as duas credenciais e trata variável em branco como ausente", () => {
+      const ligado = carregarConfig({
+        ...base,
+        GOOGLE_CLIENT_ID: "id",
+        GOOGLE_CLIENT_SECRET: "segredo",
+      });
+      expect([ligado.GOOGLE_CLIENT_ID, ligado.GOOGLE_CLIENT_SECRET]).toEqual(["id", "segredo"]);
+
+      const desligado = carregarConfig({ ...base, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" });
+      expect([desligado.GOOGLE_CLIENT_ID, desligado.GOOGLE_CLIENT_SECRET]).toEqual([
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it.each([{ GOOGLE_CLIENT_ID: "id" }, { GOOGLE_CLIENT_SECRET: "segredo" }])(
+      "não sobe com só uma das duas credenciais %j",
+      (google) => {
+        expect(() => carregarConfig({ ...base, ...google })).toThrow(/andam juntos/);
+      },
+    );
+  });
 });

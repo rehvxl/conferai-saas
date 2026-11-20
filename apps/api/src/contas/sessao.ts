@@ -3,7 +3,7 @@ import type { Ambiente } from "../ambiente.ts";
 import { RotaNaoEncontrada } from "../erros.ts";
 import { type Auth, type ConfigContas, criarAuth, type DependenciasAuth } from "./auth.ts";
 import { buscarConta, emailsDe, type FiltroDeContas, listarContas } from "./consulta.ts";
-import { NaoAutenticado } from "./erros.ts";
+import { NaoAutenticado, TermosNaoAceitos } from "./erros.ts";
 import {
   type AcaoLimite,
   criarVerificadorDeLimite,
@@ -38,11 +38,21 @@ export const criarContas = (dependencias: DependenciasContas) => {
       ? { contaId: response.user.id, conta: response.user, cookies: saida.getSetCookie() }
       : null;
   };
+  // "senha" e "google" são as formas de entrar ligadas à Conta (a linha `credencial` de cada uma).
+  const entradasDe = async (contaId: string) => {
+    const { internalAdapter } = await auth.$context;
+    const ligadas = (await internalAdapter.findAccounts(contaId)).map((a) => a.providerId);
+    return (["credential", "google"] as const)
+      .filter((p) => ligadas.includes(p))
+      .map((p) => (p === "credential" ? ("senha" as const) : p));
+  };
   const { db, config } = dependencias;
   const administradores = new Set(config.administradores);
   return {
     auth,
     sessaoDe,
+    entradasDe,
+    googleAtivo: !!dependencias.provedoresSociais?.google,
     urlWeb: config.urlWeb,
     config,
     db,
@@ -60,8 +70,9 @@ export type { ConfigContas };
 
 export type Contas = ReturnType<typeof criarContas>;
 
-// O `contaId` de toda consulta vem daqui (sessão), nunca do corpo ou da URL.
-export const exigirConta = createMiddleware<Ambiente>(async (c, next) => {
+// Só identifica a Conta pela sessão. Serve às rotas que a Conta precisa usar antes de aceitar os termos
+// (a própria Conta, o aceite, sair). Todo o resto usa `exigirConta`.
+export const exigirSessao = createMiddleware<Ambiente>(async (c, next) => {
   const sessao = await c.get("contas").sessaoDe(c.req.raw.headers);
   if (!sessao) throw new NaoAutenticado();
   c.set("contaId", sessao.contaId);
@@ -69,6 +80,15 @@ export const exigirConta = createMiddleware<Ambiente>(async (c, next) => {
   await next();
   for (const cookie of sessao.cookies) c.header("set-cookie", cookie, { append: true });
 });
+
+// O `contaId` de toda consulta vem daqui (sessão), nunca do corpo ou da URL. Conta criada pelo Google
+// só passa depois do primeiro aceite dos termos (versão nova pede novo aceite, mas não bloqueia a API).
+export const exigirConta = createMiddleware<Ambiente>((c, next) =>
+  exigirSessao(c, async () => {
+    if (!c.get("conta").termosAceitosEm) throw new TermosNaoAceitos();
+    await next();
+  }),
+);
 
 // Rotas de administração: depois de `exigirConta`; para quem não é o dono, "não encontrado" (6.13).
 export const exigirAdministrador = createMiddleware<Ambiente>(async (c, next) => {

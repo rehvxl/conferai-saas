@@ -9,7 +9,7 @@ Um login único (e-mail e senha, Google ou, a partir da onda 4, Apple) ao qual o
 _Avoid_: Usuário, Escritório, cliente, tenant
 
 **Aceite dos termos**:
-O consentimento explícito da Conta aos termos de uso e à política de privacidade, registrado com a data e a versão de cada documento aceito. Quando a versão vigente muda, a Conta precisa aceitar de novo.
+O consentimento explícito da Conta aos termos de uso e à política de privacidade, registrado com a data e a versão de cada documento aceito. Quando a versão vigente muda, a Conta precisa aceitar de novo. Na Conta criada pelo Google o aceite vem na tela logo depois do primeiro login.
 _Avoid_: Concordância, opt-in
 
 **Plano**:

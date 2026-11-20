@@ -107,6 +107,44 @@ jobs:
             apps/web/playwright-report-e2e
           retention-days: 7
 
+  # Ponta a ponta do acesso (issues #20 e #21): API de verdade sobre Postgres, e-mails no Mailpit e a web pelo
+  # build de produção. Cadastro, confirmação pelo e-mail, entrar, sair, recuperar senha e o login com Google
+  # (redirecionamento ao Google interceptado).
+  e2e-acesso:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: conferai
+          POSTGRES_PASSWORD: conferai
+          POSTGRES_DB: conferai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U conferai" --health-interval 2s --health-timeout 3s
+          --health-retries 15
+      mailpit:
+        image: axllent/mailpit
+        ports: ["1025:1025", "8025:8025"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @conferai/web e2e:acesso
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-acesso-resultados
+          path: |
+            apps/web/test-results-e2e-acesso
+            apps/web/playwright-report-e2e-acesso
+          retention-days: 7
+
   # Protótipo do app (issue #19): exporta o Expo web, roda o axe em toda tela nos dois aparelhos e nos
   # dois temas e os fluxos de toque e teclado (apps/app/scripts/verificar.mjs). Não substitui o Simulador
   # do iOS nem o emulador do Android.

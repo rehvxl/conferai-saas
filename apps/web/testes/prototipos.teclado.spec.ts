@@ -206,9 +206,11 @@ test.describe("formulários", () => {
   test("cadastro valida os campos e exige o aceite dos termos", async ({ page }) => {
     await abrir(page, "/cadastro");
     await page.getByRole("button", { name: "Criar Conta" }).click();
+    await expect(page.getByText("Digite o seu nome")).toBeVisible();
     await expect(page.getByText("Digite um e-mail válido")).toBeVisible();
     await expect(page.getByText(/A senha tem menos de 8 caracteres/)).toBeVisible();
     await expect(page.getByText("Aceite os Termos de uso")).toBeVisible();
+    await page.getByLabel("Nome").fill("Contador Exemplo");
     await page.getByLabel("E-mail").fill("contador@exemplo.com.br");
     await page.getByLabel("Senha", { exact: true }).fill("uma-senha-longa");
     await page.getByRole("checkbox", { name: /Li e aceito/ }).click();
