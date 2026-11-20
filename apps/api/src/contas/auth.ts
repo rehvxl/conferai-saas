@@ -6,7 +6,14 @@ import type { Portas } from "../portas.ts";
 import { emailDeConfirmacao, emailDeRedefinicao } from "./emails.ts";
 import { conta, credencial, sessao, verificacao } from "./schema.ts";
 
-export type ConfigContas = { segredo: string; urlApi: string; urlWeb: string };
+export type ConfigContas = {
+  segredo: string;
+  urlApi: string;
+  urlWeb: string;
+  termosUsoVersao: string;
+  politicaPrivacidadeVersao: string;
+  proxyConfiavel: boolean;
+};
 
 export type DependenciasAuth = {
   db: ReturnType<typeof drizzle>;
@@ -37,7 +44,11 @@ export const criarAuth = ({ db, log, email, config, provedoresSociais }: Depende
     }),
     user: {
       modelName: "conta",
-      additionalFields: { termosAceitosEm: { type: "date", required: false, input: false } },
+      additionalFields: {
+        termosAceitosEm: { type: "date", required: false, input: false },
+        termosUsoVersaoAceita: { type: "string", required: false, input: false },
+        politicaPrivacidadeVersaoAceita: { type: "string", required: false, input: false },
+      },
     },
     session: { modelName: "sessao", expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     account: {
@@ -83,7 +94,14 @@ export const criarAuth = ({ db, log, email, config, provedoresSociais }: Depende
           // O cadastro por e-mail só chega aqui com `aceiteTermos: true` validado pelo contrato.
           before: async (conta, ctx) =>
             ctx?.path === "/sign-up/email"
-              ? { data: { ...conta, termosAceitosEm: new Date() } }
+              ? {
+                  data: {
+                    ...conta,
+                    termosAceitosEm: new Date(),
+                    termosUsoVersaoAceita: config.termosUsoVersao,
+                    politicaPrivacidadeVersaoAceita: config.politicaPrivacidadeVersao,
+                  },
+                }
               : undefined,
         },
       },

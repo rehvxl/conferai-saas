@@ -15,6 +15,9 @@ describe("carregarConfig", () => {
       EMAIL_REMETENTE: "Conferai <nao-responder@conferai.com.br>",
       PORT: 3001,
       LOG_LEVEL: "info",
+      TERMOS_USO_VERSAO: "1",
+      POLITICA_PRIVACIDADE_VERSAO: "1",
+      PROXY_CONFIAVEL: false,
     });
   });
 

@@ -31,6 +31,17 @@ export class OrigemNaoConfiavel extends ErroDeDominio {
   readonly titulo = "Origem da requisição não confiável";
 }
 
+export class LimiteDeTentativas extends ErroDeDominio {
+  readonly codigo = "limite_de_tentativas";
+  readonly status = 429;
+  readonly titulo = "Muitas tentativas; tente de novo em instantes";
+  readonly retryAfterSegundos: number;
+  constructor(retryAfterSegundos: number) {
+    super("limite de tentativas");
+    this.retryAfterSegundos = retryAfterSegundos;
+  }
+}
+
 // Traduz o erro do Better Auth para exceção de domínio; o que não conhecemos segue como erro inesperado (500).
 export const traduzirErroDoAuth = (erro: unknown): never => {
   if (erro instanceof APIError) {

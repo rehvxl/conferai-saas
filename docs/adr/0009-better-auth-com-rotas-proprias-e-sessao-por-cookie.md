@@ -6,9 +6,9 @@ Consequências que valem registrar:
 
 - **CSRF é nosso**: o Better Auth só checa origem quando recebe a `Request`, e passá-la muda o retorno da lib para `Response`. Por isso um middleware global (`exigirOrigemConfiavel`) recusa com 403 qualquer requisição que muda estado, traz cookie e não vem da origem da web.
 - **Sem enumeração de e-mails**: cadastro, reenvio e "esqueci a senha" respondem 202 igual exista a Conta ou não; login errado é sempre `credenciais_invalidas`. E-mails saem em segundo plano para o tempo de resposta também não revelar nada.
-- **Aceite dos termos** é gravado com a data (`termosAceitosEm`) quando o cadastro por e-mail cria a Conta. Conta criada por provedor social nasce sem aceite; o #21 registra o aceite no fluxo dele.
+- **Aceite dos termos** é gravado com a data (`termosAceitosEm`) e a versão vigente de cada documento (`termosUsoVersaoAceita`, `politicaPrivacidadeVersaoAceita`) quando o cadastro por e-mail cria a Conta. Conta criada por provedor social nasce sem aceite; o #21 registra o aceite no fluxo dele. Versão nova exige novo aceite (`POST /contas/aceitar-termos`; `termosPendentes` em `GET /contas/eu`).
 - **Login com Google (#21)** entra como `provedoresSociais` em `criarAuth` e monta o handler do Better Auth sob `basePath` (`/contas/auth`) só para o callback OAuth. A vinculação automática a uma Conta existente só acontece quando o provedor garante o e-mail verificado (`accountLinking` sem provedores confiáveis).
-- **Limite de tentativas** do Better Auth só vale no handler dele, que não usamos; login e redefinição ainda precisam de rate limit próprio (acompanhar em ticket).
+- **Limite de tentativas** do Better Auth só vale no handler dele, que não usamos. Login, cadastro, confirmação e redefinição usam limitador nosso no Postgres (janela deslizante por IP e e-mail), com resposta RFC 9457 `429` e cabeçalho `Retry-After`.
 
 ## Considered Options
 

@@ -14,7 +14,14 @@ const app = criarApp({
   sql,
   log,
   portas: { email: criarEmailSmtp(config.SMTP_URL, config.EMAIL_REMETENTE) },
-  contas: { segredo: config.BETTER_AUTH_SECRET, urlApi: config.API_URL, urlWeb: config.WEB_URL },
+  contas: {
+    segredo: config.BETTER_AUTH_SECRET,
+    urlApi: config.API_URL,
+    urlWeb: config.WEB_URL,
+    termosUsoVersao: config.TERMOS_USO_VERSAO,
+    politicaPrivacidadeVersao: config.POLITICA_PRIVACIDADE_VERSAO,
+    proxyConfiavel: config.PROXY_CONFIAVEL,
+  },
 });
 
 serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {

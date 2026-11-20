@@ -23,8 +23,22 @@ export type Dependencias = {
   contas: ConfigContas;
 };
 
-export const criarApp = ({ sql, log, portas, contas: configContas }: Dependencias) => {
-  const contas = criarContas({ db: drizzle(sql), log, email: portas.email, config: configContas });
+export type LimitesTentativasContas = Parameters<typeof criarContas>[0]["limitesTentativas"];
+
+export const criarApp = ({
+  sql,
+  log,
+  portas,
+  contas: configContas,
+  limitesTentativas,
+}: Dependencias & { limitesTentativas?: LimitesTentativasContas }) => {
+  const contas = criarContas({
+    db: drizzle(sql),
+    log,
+    email: portas.email,
+    config: configContas,
+    limitesTentativas,
+  });
   const app = new OpenAPIHono<Ambiente>({
     defaultHook: (resultado) => {
       if (!resultado.success) {

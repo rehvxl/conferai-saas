@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { inject, vi } from "vitest";
 import { criarApp } from "../../src/app.ts";
 import { aplicarMigracoes } from "../../src/banco/migrar.ts";
+import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
 import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
@@ -27,9 +28,32 @@ const cookieDe = (resposta: Response) =>
 
 // Monta o app real sobre um Postgres de verdade (banco exclusivo do arquivo de teste, com as migrations
 // aplicadas) e fakes das portas externas. Chame no `beforeAll` e feche no `afterAll`.
+const CONFIG_CONTAS_PADRAO = {
+  segredo: "s".repeat(32),
+  termosUsoVersao: "1",
+  politicaPrivacidadeVersao: "1",
+  proxyConfiavel: false,
+};
+
+// A suíte de Conta cria muitas Contas no mesmo IP; não exercitamos o limite a menos que o teste peça.
+const LIMITES_TESTE = Object.fromEntries(
+  Object.entries(LIMITES_PADRAO).map(([acao, limite]) => [acao, { ...limite, maximo: 10_000 }]),
+) as typeof LIMITES_PADRAO;
+
 export const criarHarness = async (
   fakes: Partial<Portas> = {},
-  { urlApi = "http://api.teste" } = {},
+  {
+    urlApi = "http://api.teste",
+    contas: contasExtra = {},
+    limitesTentativas = LIMITES_TESTE,
+  }: {
+    urlApi?: string;
+    contas?: Partial<typeof CONFIG_CONTAS_PADRAO> & {
+      termosUsoVersao?: string;
+      politicaPrivacidadeVersao?: string;
+    };
+    limitesTentativas?: Parameters<typeof criarApp>[0]["limitesTentativas"];
+  } = {},
 ) => {
   const urlAdmin = inject("urlBancoAdmin");
   const admin = postgres(urlAdmin);
@@ -56,7 +80,8 @@ export const criarHarness = async (
     sql,
     log,
     portas: { email: email.porta, ...fakes },
-    contas: { segredo: "s".repeat(32), urlApi, urlWeb: URL_WEB },
+    contas: { ...CONFIG_CONTAS_PADRAO, ...contasExtra, urlApi, urlWeb: URL_WEB },
+    limitesTentativas,
   });
 
   // Requisição como a web faria: JSON, com a origem confiável e, se houver, o cookie da sessão.

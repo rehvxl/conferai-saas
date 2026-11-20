@@ -1,7 +1,13 @@
 import { createMiddleware } from "hono/factory";
 import type { Ambiente } from "../ambiente.ts";
-import { type Auth, criarAuth, type DependenciasAuth } from "./auth.ts";
+import { type Auth, type ConfigContas, criarAuth, type DependenciasAuth } from "./auth.ts";
 import { NaoAutenticado } from "./erros.ts";
+import {
+  type AcaoLimite,
+  criarVerificadorDeLimite,
+  LIMITES_PADRAO,
+  type LimitePorAcao,
+} from "./limite-tentativas.ts";
 
 export type SessaoDaConta = {
   contaId: string;
@@ -10,9 +16,17 @@ export type SessaoDaConta = {
   cookies: string[];
 };
 
+export type DependenciasContas = DependenciasAuth & {
+  limitesTentativas?: Partial<Record<AcaoLimite, LimitePorAcao>>;
+};
+
 // Interface pública do módulo: o resto da API só pergunta quem é a Conta da requisição.
-export const criarContas = (dependencias: DependenciasAuth) => {
+export const criarContas = (dependencias: DependenciasContas) => {
   const auth = criarAuth(dependencias);
+  const verificarLimite = criarVerificadorDeLimite({
+    db: dependencias.db,
+    limites: { ...LIMITES_PADRAO, ...dependencias.limitesTentativas },
+  });
   const sessaoDe = async (headers: Headers): Promise<SessaoDaConta | null> => {
     const { headers: saida, response } = await auth.api.getSession({
       headers,
@@ -22,8 +36,17 @@ export const criarContas = (dependencias: DependenciasAuth) => {
       ? { contaId: response.user.id, conta: response.user, cookies: saida.getSetCookie() }
       : null;
   };
-  return { auth, sessaoDe, urlWeb: dependencias.config.urlWeb };
+  return {
+    auth,
+    sessaoDe,
+    urlWeb: dependencias.config.urlWeb,
+    config: dependencias.config,
+    db: dependencias.db,
+    verificarLimite,
+  };
 };
+
+export type { ConfigContas };
 
 export type Contas = ReturnType<typeof criarContas>;
 

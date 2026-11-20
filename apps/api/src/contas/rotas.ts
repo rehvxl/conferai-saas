@@ -1,4 +1,5 @@
 import {
+  AceitarTermosSchema,
   CadastroSchema,
   ConfirmarEmailSchema,
   ContaSchema,
@@ -10,8 +11,10 @@ import {
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { Ambiente } from "../ambiente.ts";
-import { TokenInvalido, traduzirErroDoAuth } from "./erros.ts";
+import { LimiteDeTentativas, TokenInvalido, traduzirErroDoAuth } from "./erros.ts";
+import { type AcaoLimite, ipDaRequisicao } from "./limite-tentativas.ts";
 import { exigirConta, type SessaoDaConta } from "./sessao.ts";
+import { registrarAceiteDosTermos, termosPendentes } from "./termos.ts";
 
 const problema = (descricao: string) => ({
   description: descricao,
@@ -38,6 +41,7 @@ const rotas = {
         content: { "application/json": { schema: aceito } },
       },
       400: problema("Dados inválidos ou termos não aceitos"),
+      429: problema("Muitas tentativas; tente de novo em instantes"),
     },
   }),
   confirmarEmail: createRoute({
@@ -49,6 +53,7 @@ const rotas = {
     responses: {
       204: { description: "E-mail confirmado e sessão iniciada" },
       400: problema("Token inválido ou expirado"),
+      429: problema("Muitas tentativas; tente de novo em instantes"),
     },
   }),
   reenviarConfirmacao: createRoute({
@@ -59,6 +64,7 @@ const rotas = {
     request: { body: json(EmailSchema) },
     responses: {
       202: { description: "Pedido recebido", content: { "application/json": { schema: aceito } } },
+      429: problema("Muitas tentativas; tente de novo em instantes"),
     },
   }),
   entrar: createRoute({
@@ -74,6 +80,7 @@ const rotas = {
       },
       401: problema("E-mail ou senha incorretos"),
       403: problema("E-mail ainda não confirmado (um novo e-mail é enviado)"),
+      429: problema("Muitas tentativas; tente de novo em instantes"),
     },
   }),
   sair: createRoute({
@@ -99,6 +106,7 @@ const rotas = {
     request: { body: json(EmailSchema) },
     responses: {
       202: { description: "Pedido recebido", content: { "application/json": { schema: aceito } } },
+      429: problema("Muitas tentativas; tente de novo em instantes"),
     },
   }),
   redefinirSenha: createRoute({
@@ -110,6 +118,23 @@ const rotas = {
     responses: {
       204: { description: "Senha redefinida" },
       400: problema("Token inválido ou expirado"),
+      429: problema("Muitas tentativas; tente de novo em instantes"),
+    },
+  }),
+  aceitarTermos: createRoute({
+    method: "post",
+    path: "/contas/aceitar-termos",
+    tags: ["contas"],
+    summary: "Registra o aceite da versão vigente dos termos de uso e da política de privacidade",
+    security: sessaoRequerida,
+    request: { body: json(AceitarTermosSchema) },
+    responses: {
+      200: {
+        description: "Aceite registrado",
+        content: { "application/json": { schema: ContaSchema } },
+      },
+      400: problema("Aceite dos termos é obrigatório"),
+      401: problema("Sem sessão"),
     },
   }),
   eu: createRoute({
@@ -128,13 +153,25 @@ const rotas = {
   }),
 };
 
-const paraConta = (u: SessaoDaConta["conta"]) => ({
+const paraConta = (
+  u: SessaoDaConta["conta"],
+  config: Ambiente["Variables"]["contas"]["config"],
+) => ({
   id: u.id,
   nome: u.name,
   email: u.email,
   emailConfirmado: u.emailVerified,
   termosAceitosEm: u.termosAceitosEm ? new Date(u.termosAceitosEm).toISOString() : null,
+  termosUsoVersaoAceita: u.termosUsoVersaoAceita ?? null,
+  politicaPrivacidadeVersaoAceita: u.politicaPrivacidadeVersaoAceita ?? null,
+  termosPendentes: termosPendentes(u, config),
 });
+
+const exigirLimite = async (c: Context<Ambiente>, acao: AcaoLimite, email?: string) => {
+  const { verificarLimite, config } = c.get("contas");
+  const aguardar = await verificarLimite(acao, ipDaRequisicao(c, config.proxyConfiavel), email);
+  if (aguardar != null) throw new LimiteDeTentativas(aguardar);
+};
 
 const repassarCookies = (c: Context<Ambiente>, headers: Headers) => {
   for (const cookie of headers.getSetCookie()) c.header("set-cookie", cookie, { append: true });
@@ -147,6 +184,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     name: "conferai.session_token",
   });
   app.use("/contas/eu", exigirConta);
+  app.use("/contas/aceitar-termos", exigirConta);
   app.use("/contas/sair-de-todos-os-dispositivos", exigirConta);
 
   // Passar `request` faria o Better Auth devolver Response em vez de lançar; o CSRF é de `origem.ts`.
@@ -155,6 +193,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
 
   app.openapi(rotas.cadastro, async (c) => {
     const { nome, email, senha } = c.req.valid("json");
+    await exigirLimite(c, "cadastro", email);
     await auth(c)
       .signUpEmail({ ...chamada(c), body: { name: nome, email, password: senha } })
       .catch(traduzirErroDoAuth);
@@ -162,6 +201,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
   });
 
   app.openapi(rotas.confirmarEmail, async (c) => {
+    await exigirLimite(c, "confirmar_email");
     const { token } = c.req.valid("json");
     const { headers, response } = await auth(c)
       .verifyEmail({ ...chamada(c), query: { token }, returnHeaders: true })
@@ -173,6 +213,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
 
   app.openapi(rotas.reenviarConfirmacao, async (c) => {
     const { email } = c.req.valid("json");
+    await exigirLimite(c, "reenviar_confirmacao", email);
     await auth(c)
       .sendVerificationEmail({ ...chamada(c), body: { email } })
       .catch(traduzirErroDoAuth);
@@ -181,11 +222,12 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
 
   app.openapi(rotas.entrar, async (c) => {
     const { email, senha } = c.req.valid("json");
+    await exigirLimite(c, "entrar", email);
     const { headers, response } = await auth(c)
       .signInEmail({ ...chamada(c), body: { email, password: senha }, returnHeaders: true })
       .catch(traduzirErroDoAuth);
     repassarCookies(c, headers);
-    return c.json(paraConta(response.user as SessaoDaConta["conta"]), 200);
+    return c.json(paraConta(response.user as SessaoDaConta["conta"], c.get("contas").config), 200);
   });
 
   app.openapi(rotas.sair, async (c) => {
@@ -206,6 +248,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
 
   app.openapi(rotas.esqueciASenha, async (c) => {
     const { email } = c.req.valid("json");
+    await exigirLimite(c, "esqueci_a_senha", email);
     await auth(c)
       .requestPasswordReset({
         ...chamada(c),
@@ -216,6 +259,7 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
   });
 
   app.openapi(rotas.redefinirSenha, async (c) => {
+    await exigirLimite(c, "redefinir_senha");
     const { token, novaSenha } = c.req.valid("json");
     await auth(c)
       .resetPassword({ ...chamada(c), body: { token, newPassword: novaSenha } })
@@ -223,7 +267,29 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     return c.body(null, 204);
   });
 
+  app.openapi(rotas.aceitarTermos, async (c) => {
+    c.req.valid("json");
+    const aceiteEm = await registrarAceiteDosTermos(
+      c.get("contas").db,
+      c.get("contaId"),
+      c.get("contas").config,
+    );
+    const conta = c.get("conta");
+    return c.json(
+      paraConta(
+        {
+          ...conta,
+          termosAceitosEm: aceiteEm,
+          termosUsoVersaoAceita: c.get("contas").config.termosUsoVersao,
+          politicaPrivacidadeVersaoAceita: c.get("contas").config.politicaPrivacidadeVersao,
+        },
+        c.get("contas").config,
+      ),
+      200,
+    );
+  });
+
   app.openapi(rotas.eu, async (c) => {
-    return c.json(paraConta(c.get("conta")), 200);
+    return c.json(paraConta(c.get("conta"), c.get("contas").config), 200);
   });
 };

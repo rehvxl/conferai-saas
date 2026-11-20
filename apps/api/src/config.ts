@@ -9,6 +9,9 @@ const esquema = z.object({
   EMAIL_REMETENTE: z.string().min(1).default("Conferai <nao-responder@conferai.com.br>"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  TERMOS_USO_VERSAO: z.string().min(1).default("1"),
+  POLITICA_PRIVACIDADE_VERSAO: z.string().min(1).default("1"),
+  PROXY_CONFIAVEL: z.coerce.boolean().default(false),
 });
 
 export type Config = z.infer<typeof esquema>;

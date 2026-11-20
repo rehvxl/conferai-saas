@@ -40,18 +40,24 @@ describe("Conta com e-mail e senha", () => {
       expect((await h.entrar(email)).status).toBe(200);
     });
 
-    it("registra o aceite dos termos com a data", async () => {
+    it("registra o aceite dos termos com a data e a versão vigente", async () => {
       const antes = Date.now();
       const conta = await h.criarConta();
 
       const eu = (await (await conta.requisitar("/contas/eu")).json()) as {
         emailConfirmado: boolean;
         termosAceitosEm: string;
+        termosUsoVersaoAceita: string;
+        politicaPrivacidadeVersaoAceita: string;
+        termosPendentes: boolean;
       };
 
       expect(eu.emailConfirmado).toBe(true);
       expect(Date.parse(eu.termosAceitosEm)).toBeGreaterThanOrEqual(antes - 1000);
       expect(Date.parse(eu.termosAceitosEm)).toBeLessThanOrEqual(Date.now());
+      expect(eu.termosUsoVersaoAceita).toBe("1");
+      expect(eu.politicaPrivacidadeVersaoAceita).toBe("1");
+      expect(eu.termosPendentes).toBe(false);
     });
 
     it.each([
@@ -256,6 +262,89 @@ describe("Conta com e-mail e senha", () => {
     });
   });
 
+  describe("limite de tentativas", () => {
+    const LIMITE_ESTREITO = { entrar: { maximo: 3, janelaSegundos: 3600 } };
+    const LIMITE_REDEFINIR = { redefinir_senha: { maximo: 3, janelaSegundos: 3600 } };
+    const LIMITE_ESQUECI = { esqueci_a_senha: { maximo: 3, janelaSegundos: 3600 } };
+
+    it("bloqueia força bruta no login com 429 e Retry-After", async () => {
+      const limite = await criarHarness({}, { limitesTentativas: LIMITE_ESTREITO });
+      const conta = await limite.criarConta();
+
+      for (let i = 0; i < 3; i++) {
+        expect((await limite.entrar(conta.email, "senha-errada")).status).toBe(401);
+      }
+      const bloqueado = await limite.entrar(conta.email, "senha-errada");
+      expect(bloqueado.status).toBe(429);
+      expect(await codigo(bloqueado)).toBe("limite_de_tentativas");
+      expect(bloqueado.headers.get("Retry-After")).toMatch(/^\d+$/);
+      await limite.encerrar();
+    });
+
+    it("bloqueia força bruta na redefinição de senha com 429 e Retry-After", async () => {
+      const limite = await criarHarness({}, { limitesTentativas: LIMITE_REDEFINIR });
+
+      for (let i = 0; i < 3; i++) {
+        expect(
+          (
+            await limite.requisitar(
+              "/contas/redefinir-senha",
+              limite.json({ token: "lixo", novaSenha: "nova-senha-789" }),
+            )
+          ).status,
+        ).toBe(400);
+      }
+      const bloqueado = await limite.requisitar(
+        "/contas/redefinir-senha",
+        limite.json({ token: "lixo", novaSenha: "nova-senha-789" }),
+      );
+      expect(bloqueado.status).toBe(429);
+      expect(bloqueado.headers.get("Retry-After")).toMatch(/^\d+$/);
+      await limite.encerrar();
+    });
+
+    it("não revela existência de e-mail ao atingir o limite em esqueci a senha", async () => {
+      const limite = await criarHarness({}, { limitesTentativas: LIMITE_ESQUECI });
+      const conta = await limite.criarConta();
+      const pedido = (email: string) =>
+        limite.requisitar("/contas/esqueci-a-senha", limite.json({ email }));
+
+      for (let i = 0; i < 3; i++) expect((await pedido(conta.email)).status).toBe(202);
+      const existente = await pedido(conta.email);
+      const inexistente = await pedido("fantasma-limite@exemplo.teste");
+
+      expect(existente.status).toBe(429);
+      expect(inexistente.status).toBe(429);
+      expect(await codigo(existente)).toBe("limite_de_tentativas");
+      expect(await codigo(inexistente)).toBe("limite_de_tentativas");
+      await limite.encerrar();
+    });
+  });
+
+  describe("versão dos termos aceitos", () => {
+    it("exige novo aceite quando a versão vigente muda", async () => {
+      const conta = await h.criarConta();
+      await h.sql`update contas.conta set termos_uso_versao_aceita = '0' where id = ${conta.id}`;
+
+      const pendente = (await (await conta.requisitar("/contas/eu")).json()) as {
+        termosPendentes: boolean;
+      };
+      expect(pendente.termosPendentes).toBe(true);
+
+      const aceite = await conta.requisitar(
+        "/contas/aceitar-termos",
+        h.json({ aceiteTermos: true }),
+      );
+      expect(aceite.status).toBe(200);
+      const corpo = (await aceite.json()) as {
+        termosPendentes: boolean;
+        termosUsoVersaoAceita: string;
+      };
+      expect(corpo.termosPendentes).toBe(false);
+      expect(corpo.termosUsoVersaoAceita).toBe("1");
+    });
+  });
+
   describe("observabilidade e contrato", () => {
     it("não registra e-mail, nome, senha nem token nos logs", async () => {
       const conta = await h.criarConta("sigiloso@exemplo.teste");
@@ -284,6 +373,7 @@ describe("Conta com e-mail e senha", () => {
           "/contas/sair-de-todos-os-dispositivos",
           "/contas/esqueci-a-senha",
           "/contas/redefinir-senha",
+          "/contas/aceitar-termos",
           "/contas/eu",
         ]),
       );

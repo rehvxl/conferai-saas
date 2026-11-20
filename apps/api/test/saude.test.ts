@@ -25,7 +25,14 @@ describe("GET /saude", () => {
       sql: semBanco,
       log: criarLogger("silent"),
       portas: { email: { enviar: async () => {} } },
-      contas: { segredo: "s".repeat(32), urlApi: "http://api.teste", urlWeb: "http://web.teste" },
+      contas: {
+        segredo: "s".repeat(32),
+        urlApi: "http://api.teste",
+        urlWeb: "http://web.teste",
+        termosUsoVersao: "1",
+        politicaPrivacidadeVersao: "1",
+        proxyConfiavel: false,
+      },
     });
 
     const resposta = await app.request("/saude");

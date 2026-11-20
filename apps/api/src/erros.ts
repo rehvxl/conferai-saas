@@ -39,12 +39,16 @@ export const converterErro = (erro: Error, c: Context<Ambiente>) => {
   if (erro instanceof HTTPException && erro.status < 500) erro = new RequisicaoInvalida();
   if (erro instanceof ErroDeDominio) {
     const campos = erro instanceof RequisicaoInvalida ? erro.campos : undefined;
-    return problema(c, {
+    const resposta = problema(c, {
       codigo: erro.codigo,
       title: erro.titulo,
       status: erro.status,
       ...(campos && { campos }),
     });
+    if ("retryAfterSegundos" in erro && typeof erro.retryAfterSegundos === "number") {
+      resposta.headers.set("Retry-After", String(erro.retryAfterSegundos));
+    }
+    return resposta;
   }
   c.get("log").error({ err: erro }, "erro inesperado");
   return problema(c, { codigo: "erro_interno", title: "Erro interno", status: 500 });

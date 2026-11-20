@@ -29,6 +29,13 @@
       "when": 1795147624654,
       "tag": "0003_fila_e_sincronizacao",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795148361474,
+      "tag": "0004_contas_limite_tentativas_termos",
+      "breakpoints": true
     }
   ]
 }

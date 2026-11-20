@@ -16,6 +16,8 @@ export const conta = esquema.table("conta", {
   updatedAt: instante("updated_at").notNull().defaultNow(),
   // Nulo só para Conta criada por provedor social (#21 registra o aceite no seu próprio fluxo).
   termosAceitosEm: instante("termos_aceitos_em"),
+  termosUsoVersaoAceita: text("termos_uso_versao_aceita"),
+  politicaPrivacidadeVersaoAceita: text("politica_privacidade_versao_aceita"),
 });
 
 export const sessao = esquema.table(
@@ -69,4 +71,17 @@ export const verificacao = esquema.table(
     updatedAt: instante("updated_at").notNull().defaultNow(),
   },
   (t) => [index("verificacao_identifier_idx").on(t.identifier)],
+);
+
+// Tentativas de acesso sensíveis (login, cadastro, etc.) para limite por IP e e-mail no Postgres (ADR 0003).
+export const tentativaAcesso = esquema.table(
+  "tentativa_acesso",
+  {
+    id: text("id").primaryKey(),
+    acao: text("acao").notNull(),
+    dimensao: text("dimensao").notNull(),
+    chave: text("chave").notNull(),
+    em: instante("em").notNull().defaultNow(),
+  },
+  (t) => [index("tentativa_acesso_busca_idx").on(t.acao, t.dimensao, t.chave, t.em)],
 );
