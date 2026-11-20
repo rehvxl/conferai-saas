@@ -3,7 +3,7 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource-variable/literata/opsz.css";
 import type { GlobalProvider } from "@ladle/react";
 import { useEffect } from "react";
-import "../app/globals.css";
+import "./catalogo.css";
 
 // O tema do Ladle (claro, escuro, automático) vira o data-tema dos tokens; automático segue o sistema.
 export const Provider: GlobalProvider = ({ children, globalState }) => {

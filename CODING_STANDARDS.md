@@ -37,7 +37,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 
 - Web: Tailwind v4 + shadcn/ui (Radix). App: NativeWind + react-native-reusables. Ver ADR 0006.
 - **Nenhum valor visual solto**: cor, fonte, espaçamento, raio, sombra e duração vêm do pacote `ui-tokens`. Tema claro e escuro sempre.
-- Componente novo nasce no Ladle, com seus estados (vazio, carregando, erro, desabilitado), antes de ser usado numa tela.
+- Componente novo nasce no Ladle, com seus estados (vazio, carregando, erro, desabilitado), antes de ser usado numa tela. O CI confere toda história: axe nos dois temas, teclado e regressão visual por screenshot. Imagem de referência nova ou mudada: `pnpm --filter @conferai/web catalogo:visual atualizar` (Docker, Linux x64) e revise o diff das imagens no PR.
 - Toda tela segue o `DESIGN.md` e um protótipo aprovado. Mudança visual relevante passa pela revisão cruzada (Impeccable ↔ Hallmark) e pela aprovação do Douglas.
 - Acessibilidade WCAG 2.2 AA: contraste, foco visível, navegação por teclado, `prefers-reduced-motion`, rótulos em todo campo.
 - Números, valores e códigos fiscais em fonte com algarismos tabulares e alinhados à direita em tabelas.

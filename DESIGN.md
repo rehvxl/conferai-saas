@@ -330,7 +330,7 @@ Cantos em esquadro, como a moldura do Carimbo: `sm` 2 px (campo, botão, selo), 
 
 ## Components
 
-Esta etapa define o objeto-assinatura e os estados-base. Componentes de interface (botão, campo, tabela, menu) nascem no Ladle com todos os estados na etapa "componentes base" da trilha (ADR 0006); aqui ficam só as regras que eles herdam.
+Os componentes base vivem em `apps/web/componentes/ui` (shadcn/ui sobre Radix, copiados e adaptados aos tokens) e têm histórias com todos os estados, em claro e escuro, no Ladle: `pnpm --filter @conferai/web catalogo`, grupo "Componentes". O CI roda `ladle build`, axe em toda história nos dois temas, testes de teclado e regressão visual por screenshot (`apps/web/testes/`). As decisões desta etapa e os achados da revisão cruzada estão em `docs/design/revisao-cruzada-componentes.md`. O que muda aqui em relação ao texto anterior: o fantasma é o terciário (D2), o destrutivo é magenta de divergência (D3), o hover do primário vai a `grafite` porque `acao.fundo` já é a tinta (D1), a moldura de fora do carimbo é `outline` para não crescer a linha (D4).
 
 ### Bloco de rastreabilidade (assinatura do produto)
 
@@ -340,7 +340,7 @@ O mesmo conteúdo em tela, PDF e planilha (arquitetura de informação, 7.1): **
 - **Duas colunas:** rótulo em `rotulo` e `grafite` à esquerda; valor em `tabela` à direita. Datas, versões e códigos em mono (`codigo`). A base legal em `nota`, sublinhada, e é link para o trecho.
 - **Estado como carimbo:** Confirmada com moldura dupla, ícone e rótulo; Sugerida com moldura simples tracejada, ícone e rótulo. Quem e quando só aparecem na Confirmada.
 - **Mesma forma em PDF:** o filete e as duas colunas vão no cabeçalho ou rodapé de cada página, em tinta sobre papel, com o estado dito em texto (o PDF pode sair em preto e branco).
-- **Prévia:** história "Bloco de rastreabilidade" no Ladle, claro e escuro, com valores ilustrativos. O componente final é de outra etapa.
+- **Componente:** `BlocoRastreabilidade`, história "Rastreabilidade, Bloco" no Ladle, claro e escuro, com valores ilustrativos.
 
 ### Selo de estado
 
@@ -350,8 +350,9 @@ Retângulo de 2 px de raio, `fundo` do estado, ícone e rótulo em `texto` do es
 
 - **Primário:** tinta de fundo, texto `acao.texto`, `rotulo`, 36 px de altura, 2 px de raio, 16 px de espaçamento horizontal. Um por tela.
 - **Secundário:** contorno de 1 px em `borda`, texto em `tinta`, mesma altura.
-- **Terciário:** texto em `nota`, sublinhado.
-- **Estados:** hover escurece o primário um degrau em direção à tinta e preenche o secundário com `realce`; `:active` desloca nada e só aprofunda o preenchimento; desabilitado usa borda tracejada e texto em `grafite`, nunca só opacidade. Transições de 100 ms.
+- **Terciário (fantasma):** texto em `nota`, sublinhado, sem contorno; hover em `realce`.
+- **Destrutivo:** fundo `erro.texto`, texto `papel`, só dentro de confirmação; hover inverte para `erro.fundo`.
+- **Estados:** hover leva o primário a `grafite` (não há degrau mais escuro que a tinta) e preenche o secundário com `realce`; `:active` desloca nada e só aprofunda o preenchimento; desabilitado usa borda tracejada e texto em `grafite`, nunca só opacidade. Transições de 100 ms.
 
 ### Campos
 

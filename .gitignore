@@ -16,5 +16,9 @@ next-env.d.ts
 # Ladle
 apps/web/build/
 
+# Playwright
+apps/web/test-results/
+apps/web/playwright-report/
+
 # Hallmark (capturas e log locais do sloplint)
 .hallmark/

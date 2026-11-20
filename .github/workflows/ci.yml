@@ -20,6 +20,31 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  # Catálogo de componentes (issue #14): `ladle build`, axe em toda história nos dois temas, testes de
+  # teclado e regressão visual por screenshot contra as imagens versionadas em apps/web/testes/referencias
+  # (geradas em Linux x64 por `pnpm --filter @conferai/web catalogo:visual atualizar`).
+  catalogo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @conferai/web catalogo:build
+      - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @conferai/web exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: catalogo-resultados
+          path: |
+            apps/web/test-results
+            apps/web/playwright-report
+          retention-days: 7
+
   # Teste diferencial do motor (ADR 0001): constrói o JAR oficial do commit fixado em
   # packages/motor/oraculo/versao.env, gera a bateria e compara caso a caso com o motor em TypeScript.
   motor-oraculo:

@@ -1,0 +1,13 @@
+@import "../app/globals.css";
+
+/* Só no catálogo: estados que o navegador só mostra com ponteiro ou teclado (hover, active, foco) ficam
+   visíveis numa tela estática por `data-simular="hover active foco"`. Os componentes usam as
+   variantes normais; o comportamento real é conferido nos testes de teclado. */
+@custom-variant hover (&:hover, &[data-simular~="hover"]);
+@custom-variant active (&:active, &[data-simular~="active"]);
+@custom-variant focus-visible (&:focus-visible, &[data-simular~="foco"]);
+
+[data-simular~="foco"] {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
