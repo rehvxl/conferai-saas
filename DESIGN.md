@@ -423,5 +423,5 @@ Decisões da issue #16 (revisão em `docs/design/revisao-cruzada-landing.md`), v
 - As cores derivadas (realce, elevada, divisor e os estados sugerida, a revisar e confirmada) foram escolhidas e testadas em contraste, mas **não** testadas em tabela real, em impressão em preto e branco, com daltonismo simulado (só as candidatas à divergência foram) nem com contadores.
 - A densidade de 36 px e os pisos de 14 e 16 px são propostas, sem teste com usuários.
 - O magenta contra o tijolo foi medido na nota de passagem (ΔE76 e simulação de Machado 2009), não em tela pequena nem em impressão.
-- O formato NativeWind (`@conferai/ui-tokens/nativewind`) não foi exercitado num app: o app é da onda 4 e os nomes das famílias de fonte nativas ainda não existem.
+- O formato NativeWind (`@conferai/ui-tokens/nativewind`) foi exercitado no protótipo `apps/app` (#19), no navegador com Expo web; no iOS e no Android reais, não. Os nomes das famílias de fonte nativas existem (um por peso, registrados com expo-font), mas o desenho nativo (tipo dinâmico, sp, tonal elevation) não foi medido num aparelho.
 - Versão de impressão e PDF: os tokens valem, mas nenhum gabarito de PDF foi desenhado.

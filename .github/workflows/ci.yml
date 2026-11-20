@@ -107,6 +107,22 @@ jobs:
             apps/web/playwright-report-e2e
           retention-days: 7
 
+  # Protótipo do app (issue #19): exporta o Expo web, roda o axe em toda tela nos dois aparelhos e nos
+  # dois temas e os fluxos de toque e teclado (apps/app/scripts/verificar.mjs). Não substitui o Simulador
+  # do iOS nem o emulador do Android.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @conferai/app exec playwright install --with-deps chromium
+      - run: pnpm --filter @conferai/app verificar
+
   # Teste diferencial do motor (ADR 0001): constrói os JAR oficiais dos commits fixados em
   # packages/motor/oraculo/versao.env (regime regular) e oraculo/simples/versao.env (Simples Nacional), gera as
   # baterias e compara caso a caso com o motor em TypeScript.

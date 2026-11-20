@@ -8,7 +8,7 @@ Contexto durável de produto do Conferai. Responde a "para quem, para quê e com
 
 web
 
-O app iOS/Android (Expo) é da onda 4 e fica fora deste registro até a trilha chegar nele; ao entrar, reavaliar a plataforma.
+O painel é `web`. O app iOS e Android (Expo, onda 4) é uma segunda superfície, de plataforma **adaptive**, reavaliada na #19 (`docs/design/app-onda4.md`): estrutura, navegação e interação seguem a HIG no iPhone e o Material 3 no Android, e a marca entra pelo que as plataformas deixam aberto (cor, tipo, forma e conteúdo, vindos de `ui-tokens`). O produto segue registrado como `web` porque o trabalho está no painel; o app é consulta, confirmação de Classificação e Simulação, sem venda de Assinatura.
 
 ## Users
 
@@ -36,7 +36,7 @@ Concorrentes e preços de mercado estão em `docs/research/mercado-e-hostinger.m
 
 ## Operating Context
 
-- Trabalho em desktop, no expediente, em sessões longas e repetitivas (classificar lote, conferir divergências); celular é consulta, não operação (`pesquisa-identidade.md` §3, **inferência a validar com entrevistas**: não há pesquisa brasileira sobre vários monitores, atalhos ou celular).
+- Trabalho em desktop, no expediente, em sessões longas e repetitivas (classificar lote, conferir divergências); celular é consulta e decisão curta (confirmar uma Classificação, simular), não operação em volume (`pesquisa-identidade.md` §3, **inferência a validar com entrevistas**: não há pesquisa brasileira sobre vários monitores, atalhos ou celular).
 - Carteira grande exige **trocar de Empresa atendida** com frequência; a Empresa ativa precisa estar sempre clara.
 - O resultado sai do produto em **PDF** (memória de cálculo, relatório do Simulador, Auditoria) e **planilha** (XLSX/CSV) para o cliente final, e entra por **planilha** e **XML de NF-e/NFS-e** (spec, histórias 32, 62, 68, 70, 77).
 - O motor é o da Receita portado para TypeScript, com oráculo do JAR oficial nos testes (ADR 0001); toda Classificação cita a LC 214/2025, o regulamento ou a tabela.
@@ -98,10 +98,11 @@ O modo diz o que é sucesso do visitante naquela superfície (vocabulário do Im
 | **Painel** (web logado: Empresas atendidas, catálogo, Classificação, Simulação, Auditoria, tabelas, Conta e Plano) | **Operate** | O contador completa a tarefa com poucos gestos. Escaneabilidade, consistência e teclado pesam mais que expressão; a marca vive em detalhes precisos. Direção C. |
 | **Landing e preços** | **Persuade** | O visitante entende o diferencial (o porquê do resultado) e começa no Plano Gratuito. Mostra uma Classificação gerada pelo motor (oráculo do JAR, ADR 0001) e conferida contra a tabela da Versão exibida, em vez de promessa; até o motor existir, a amostra é marcada como exemplo. Direção A. Nenhuma métrica, depoimento ou logo inventados: hoje **não há** nenhum. |
 | **Simulador público limitado** (sem Conta, onda 2) | **Persuade**, com ferramenta interativa **[suposição]** | O visitante experimenta e se cadastra; a ferramenta é a prova. |
+| **App iOS e Android** (consulta de Empresas atendidas, Itens, Classificações, Simulações e tabelas; confirmar Classificação; avisos) | **Operate**, plataforma `adaptive` | O contador consulta e decide no celular com a rastreabilidade à vista, mesmo sem internet na Simulação. Troca de Empresa é a lista, não a paleta; sem lote, sem importação, sem venda de Assinatura. |
 | **Documentação e ajuda** (ajuda do produto, termos de uso e privacidade; documentação da API, onda 4) | **Read** | O leitor entende e volta ao trabalho. Estrutura para compreensão primeiro. |
 | **Documentos exportados** (PDF de memória de cálculo, relatório do Simulador e da Auditoria; planilhas) **[suposição]** | **Read** | O cliente final entende o resultado e confia nele. Direção A (Nota de rodapé); base legal e Versão das tabelas em cada página. |
 
-Fora de escopo até a trilha chegar: app (onda 4, detalhado na #19), e-mails transacionais e painel interno do dono do produto, exceto a administração mínima de Contas, Conta de teste e uso de IA (histórias 20 a 23), que entra nos protótipos da onda 1 (#15).
+Fora de escopo até a trilha chegar: e-mails transacionais e painel interno do dono do produto, exceto a administração mínima de Contas, Conta de teste e uso de IA (histórias 20 a 23), que entra nos protótipos da onda 1 (#15).
 
 ## Anti-referências
 

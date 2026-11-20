@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Conferai",
+    "slug": "conferai",
+    "scheme": "conferai",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": ["expo-router", "expo-font"]
+  }
+}
