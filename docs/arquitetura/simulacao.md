@@ -1,30 +1,35 @@
 # Módulo `simulacao`
 
-Simulação de CBS, IBS e Imposto Seletivo com memória de cálculo, gravada na Empresa atendida ou avulsa na Conta. Código em `apps/api/src/simulacao/`. Índice: [`docs/arquitetura.md`](../arquitetura.md).
+Simulação com memória de cálculo; Simulador da Reforma. Índice: [`docs/arquitetura.md`](../arquitetura.md).
 
 ## Caminho principal
 
-1. O módulo monta a entrada do motor a partir dos Itens do catálogo (Classificação via interface pública de `classificacao`) ou dos Itens avulsos (NCM/NBS, CST e cClassTrib informados).
-2. Carrega o retrato do motor da Versão pedida ou vigente na data do fato gerador (`tabelas.tabelasDoMotor`) e chama `calcularTributos` por Item.
-3. Grava entrada e resultado imutáveis quando a Simulação é criada na Empresa atendida; a avulsa não grava. Refazer cria outra Simulação com `simulacao_original_id` e devolve a comparação com a original.
+1. `simulacao` monta a operação a partir dos Itens e suas Classificações.
+2. Chama o `motor` com a operação e a Versão das tabelas. O motor devolve o resultado, a memória de cálculo e o identificador da versão que usou.
+3. Grava entrada, resultado, memória de cálculo e versão; marca se usou Classificação não confirmada.
 
-## Rotas
+## Exportação (issue #37)
 
-| Rota | Uso |
-| --- | --- |
-| `POST /empresas-atendidas/{empresaId}/simulacoes` | Simula e grava (consome 1 Simulação do Plano) |
-| `GET /empresas-atendidas/{empresaId}/simulacoes` | Lista paginada |
-| `GET /empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}` | Detalhe |
-| `POST /empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}/refazer` | Recalcula com a Versão vigente e compara |
-| `POST /simulacoes/avulsas` | Simula sem gravar (consome 1 Simulação do Plano, Q13) |
+Rotas de leitura, com sessão; o `contaId` vem da sessão e a Simulação é buscada só dentro da Conta (`404` se não existir ou for de outra Conta). Só Simulações **gravadas** numa Empresa atendida exportam (Simulação avulsa não tem arquivo).
 
-Não há rota que altere uma Simulação gravada.
+| Método | Caminho | Resposta |
+|--------|---------|----------|
+| `GET` | `/simulacoes/{simulacaoId}/exportar.pdf` | PDF em papel claro, Literata/Atkinson/JetBrains Mono embutidas, algarismos tabulares nos números |
+| `GET` | `/simulacoes/{simulacaoId}/exportar.xlsx` | Planilha com abas **Itens** e **Memória de cálculo** |
+| `GET` | `/simulacoes/{simulacaoId}/exportar.csv` | Mesmas colunas da aba Itens, UTF-8 com BOM, separador `;` |
 
-## Erros
+Os arquivos são gerados **a partir do que está salvo**; não recalculam tributos.
 
-- Item do catálogo sem Classificação: `409 item_sem_classificacao`.
-- Versão sem retrato do motor: `409 tabelas_do_motor_indisponiveis`.
-- Recusa do motor por Item: `400`/`422` com código do motor e `erros` apontando `#/itens/{indice}`.
-- Limite do mês: `402 limite_do_plano_atingido`.
+### PDF
 
-O campo `classificacaoNaoConfirmada` fica `true` quando algum Item do catálogo entra com Classificação sugerida ou a revisar.
+- Cabeçalho em todas as páginas: nome da Conta (escritório), campo **CRC** reservado (`previsto, não informado` até existir armazenamento), Empresa atendida e data da operação.
+- Corpo: tabela de Itens (CBS, IBS estadual, IBS municipal, IBS, Imposto Seletivo) e totais; depois a memória de cálculo por Item.
+- Rodapé de rastreabilidade em **todas** as páginas (`DESIGN.md`, direção A): Versão das tabelas, data da Simulação, base legal quando houver, aviso se há Classificação não confirmada e a frase de responsabilidade do profissional.
+
+### Planilha
+
+- Cabeçalho com Versão das tabelas, identificação do escritório e da Empresa.
+- Valores monetários como número decimal com 2 casas, a partir das strings publicadas pelo motor (via `decimal.js`).
+- CSV: somente a aba de Itens, com o mesmo cabeçalho textual.
+
+Implementação: `apps/api/src/simulacao/exportacao/` (`pdf.ts`, `planilha.ts`, `contexto.ts`, `fontes.ts`). Caso de uso exposto em `Simulacoes.contextoExportacao`.
