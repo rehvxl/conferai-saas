@@ -58,6 +58,13 @@ const tipoDoCodigo = (codigo: string, padrao: ColunasMapeadas["tipoPadrao"]) => 
       : padrao;
 };
 
+// O Excel guarda o NCM como número e perde o zero à esquerda dos capítulos 01 a 09: 7 dígitos viram 8.
+// A NBS não precisa: todo código começa com 1.
+const completarNcm = (codigo: string) => {
+  const digitos = codigo.replace(/[.\s-]/g, "");
+  return /^\d{7}$/.test(digitos) ? `0${digitos}` : undefined;
+};
+
 const CELULA_MAXIMA = 1000;
 const paraImportacao = (l: Linha): Importacao => ({
   id: l.id,
@@ -145,7 +152,9 @@ export const criarImportacao = ({ db, catalogo, empresasAtendidas }: Dependencia
       dados: z.infer<typeof CadastrarItemSchema>;
     }[] = [];
     for (const { numero, celulas } of dados) {
-      const codigo = celula(celulas, mapa.colunaCodigo);
+      const original = celula(celulas, mapa.colunaCodigo);
+      const completado = completarNcm(original);
+      const codigo = completado ?? original;
       const lida = CadastrarItemSchema.safeParse({
         descricao: celula(celulas, mapa.colunaDescricao),
         tipo: tipoDoCodigo(codigo, mapa.tipoPadrao),
@@ -153,17 +162,22 @@ export const criarImportacao = ({ db, catalogo, empresasAtendidas }: Dependencia
         // Sem coluna de unidade, UN; com coluna, a célula vazia é recusada.
         unidade: mapa.colunaUnidade === undefined ? "UN" : celula(celulas, mapa.colunaUnidade),
       });
-      const guardada = (motivo: string | null): LinhaGuardada => ({
+      const guardada = (
+        situacao: LinhaGuardada["situacao"],
+        motivo: string | null,
+      ): LinhaGuardada => ({
         linha: numero,
-        situacao: motivo === null ? "aceita" : "rejeitada",
+        situacao,
         motivo,
         celulas: celulas.map((c) => c.slice(0, CELULA_MAXIMA)),
       });
       if (!lida.success)
-        guardadas.push(guardada(lida.error.issues[0]?.message ?? "Linha inválida"));
+        guardadas.push(guardada("rejeitada", lida.error.issues[0]?.message ?? "Linha inválida"));
       else {
         validos.push({ posicao: guardadas.length, numero, dados: lida.data });
-        guardadas.push(guardada(null));
+        // Na linha aceita, o motivo é o aviso de que o código foi completado.
+        const aviso = completado ? `NCM completado com zero à esquerda: ${completado}.` : null;
+        guardadas.push(guardada("aceita", aviso));
       }
     }
 

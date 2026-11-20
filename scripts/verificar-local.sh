@@ -437,6 +437,8 @@ else
 fi
 
 if deve_rodar test; then
+  # A suíte da API (simulacao.test.ts) lê o banco do oráculo; num worktree novo ele ainda não existe.
+  garantir_oraculo_e2e || true
   rodar_etapa test pnpm test || true
 else
   marcar_pulada test
