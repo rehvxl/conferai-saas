@@ -8,3 +8,7 @@ node_modules/
 dist/
 .next/
 coverage/
+
+# Next.js
+next-env.d.ts
+*.tsbuildinfo
