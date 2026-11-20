@@ -1,0 +1,14 @@
+{
+  "name": "@conferai/contratos",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "tipos": "tsc"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

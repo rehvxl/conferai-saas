@@ -12,11 +12,14 @@ cp .env.example apps/api/.env
 docker compose up -d   # Postgres (5432) e Mailpit (SMTP 1025, interface em http://localhost:8025)
 pnpm dev               # api em http://localhost:3001 e web em http://localhost:3000
 curl localhost:3001/saude
+curl localhost:3001/openapi.json   # OpenAPI gerado dos contratos
 ```
 
 Verificações (as mesmas do CI): `pnpm tipos`, `pnpm lint` e `pnpm test`. Os testes da API sobem um Postgres próprio via Testcontainers, então precisam do Docker rodando.
 
-Estrutura: `apps/api` (Hono sobre Node), `apps/web` (Next.js) e `packages/` (pacotes compartilhados, ainda vazio).
+Estrutura: `apps/api` (Hono sobre Node), `apps/web` (Next.js) `packages/contratos` (esquemas Zod de entrada e saída, de onde sai o OpenAPI) e `packages/motor` (cálculo da Receita).
+
+Configuração da API (validada na subida; a API não sobe com valor inválido): `DATABASE_URL` (obrigatória), `PORT` (padrão 3001) e `LOG_LEVEL` (padrão `info`). Logs são JSON (pino), com `x-request-id` na resposta e no log; erros saem como `application/problem+json` (RFC 9457).
 
 ## Documentação
 

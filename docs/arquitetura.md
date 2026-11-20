@@ -48,7 +48,7 @@ flowchart LR
 - **api**: única porta de entrada; autenticação (Better Auth), Planos e limites, e todos os módulos do domínio.
 - **worker**: processa a fila de jobs no Postgres (ADR 0003): sincronização das Versões das tabelas, Classificação em lote, Auditoria em massa.
 - **motor**: cálculo de CBS/IBS/IS portado da Receita (ADR 0001); função pura, recebe as tabelas como parâmetro. Testado contra o JAR oficial no CI (`packages/motor/README.md`).
-- **contratos**: esquemas Zod de entrada e saída; geram o OpenAPI e o cliente tipado.
+- **contratos**: esquemas Zod de entrada e saída; geram o OpenAPI (servido em `/openapi.json`) e o cliente tipado.
 
 ## Módulos da API
 

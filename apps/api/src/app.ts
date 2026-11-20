@@ -1,17 +1,52 @@
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { requestId } from "hono/request-id";
 import type postgres from "postgres";
+import type { Ambiente } from "./ambiente.ts";
+import { converterErro, RequisicaoInvalida, RotaNaoEncontrada } from "./erros.ts";
+import type { Logger } from "./logs.ts";
+import type { Portas } from "./portas.ts";
+import { registrarSaude } from "./saude.ts";
 
-export const criarApp = (sql: postgres.Sql) => {
-  const app = new Hono();
+export type Dependencias = { sql: postgres.Sql; log: Logger; portas: Portas };
 
-  app.get("/saude", async (c) => {
-    try {
-      await sql`select 1`;
-      return c.json({ status: "ok", banco: "ok" });
-    } catch (erro) {
-      console.error("falha ao consultar o banco em /saude", erro);
-      return c.json({ status: "erro", banco: "indisponivel" }, 503);
-    }
+export const criarApp = ({ sql, log }: Dependencias) => {
+  const app = new OpenAPIHono<Ambiente>({
+    defaultHook: (resultado) => {
+      if (!resultado.success) {
+        throw new RequisicaoInvalida(
+          resultado.error.issues.map((i) => ({
+            caminho: i.path.join("."),
+            mensagem: i.message,
+          })),
+        );
+      }
+    },
+  });
+
+  app.use(requestId());
+  app.use(async (c, next) => {
+    const inicio = performance.now();
+    c.set("log", log.child({ idRequisicao: c.get("requestId") }));
+    await next();
+    // Rota (padrão), não o caminho: a URL pode carregar dado pessoal.
+    c.get("log").info(
+      {
+        metodo: c.req.method,
+        rota: c.req.routePath,
+        status: c.res.status,
+        duracaoMs: Math.round(performance.now() - inicio),
+      },
+      "requisição",
+    );
+  });
+  app.onError(converterErro);
+  // Retorna em vez de lançar: um throw aqui escaparia do middleware de log.
+  app.notFound((c) => converterErro(new RotaNaoEncontrada(), c));
+
+  registrarSaude(app, sql);
+  app.doc31("/openapi.json", {
+    openapi: "3.1.0",
+    info: { title: "Conferai API", version: "0.0.0" },
   });
 
   return app;

@@ -1,24 +1,19 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarApp } from "../src/app.ts";
+import { criarLogger } from "../src/logs.ts";
+import { criarHarness } from "./harness/harness.ts";
 
 describe("GET /saude", () => {
-  let container: StartedPostgreSqlContainer;
-  let sql: postgres.Sql;
+  let harness: Awaited<ReturnType<typeof criarHarness>>;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17").start();
-    sql = postgres(container.getConnectionUri());
+    harness = await criarHarness();
   });
-
-  afterAll(async () => {
-    await sql.end();
-    await container.stop();
-  });
+  afterAll(() => harness.encerrar());
 
   it("responde 200 confirmando a conexão com o Postgres", async () => {
-    const resposta = await criarApp(sql).request("/saude");
+    const resposta = await harness.app.request("/saude");
 
     expect(resposta.status).toBe(200);
     expect(await resposta.json()).toEqual({ status: "ok", banco: "ok" });
@@ -26,8 +21,9 @@ describe("GET /saude", () => {
 
   it("responde 503 quando o Postgres não está acessível", async () => {
     const semBanco = postgres("postgres://conferai:conferai@127.0.0.1:1/conferai");
+    const app = criarApp({ sql: semBanco, log: criarLogger("silent"), portas: {} });
 
-    const resposta = await criarApp(semBanco).request("/saude");
+    const resposta = await app.request("/saude");
 
     expect(resposta.status).toBe(503);
     await semBanco.end();
