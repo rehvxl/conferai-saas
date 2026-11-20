@@ -121,6 +121,26 @@ export async function simularNaEmpresa(
   }
 }
 
+// S3 → S2: grava na Empresa atendida o resultado da avulsa que o contador viu, sem consumir de novo. Se a
+// API não tem mais a avulsa (expirou ou reiniciou), simula e grava como uma Simulação nova.
+export async function salvarAvulsaNaEmpresa(
+  empresaId: string,
+  simulacaoAvulsaId: string,
+  op: Operacao,
+  linhas: LinhaEnviada[],
+): Promise<Resposta<{ id: string }>> {
+  if (!apiIntegrada()) return { ok: true, id: "s_0005" };
+  try {
+    const s = await api.salvarSimulacaoAvulsa(empresaId, simulacaoAvulsaId);
+    revalidatePath("/", "layout");
+    return { ok: true, id: s.id };
+  } catch (erro) {
+    if (erro instanceof ErroDaApi && erro.status === 404)
+      return simularNaEmpresa(empresaId, op, linhas);
+    return recusa(erro);
+  }
+}
+
 // S3: simula sem gravar (consome uma Simulação do limite do mês).
 export async function simularAvulsa(
   op: Operacao,

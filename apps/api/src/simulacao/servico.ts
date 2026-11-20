@@ -372,6 +372,27 @@ export const criarSimulacao = ({
     };
   };
 
+  // Resultado das Simulações avulsas recentes, para "Salvar na Empresa atendida" gravar o que o contador viu
+  // sem calcular nem consumir o Plano de novo.
+  // shortcut: na memória do processo, por 1 hora e até 1.000; reiniciar a API perde, e a web volta a
+  // calcular (consumindo). Vira tabela se a API tiver mais de uma instância.
+  const avulsasRecentes = new Map<
+    string,
+    { contaId: string; entrada: EntradaSimulacao; resultado: ResultadoSimulacao; em: number }
+  >();
+  const VALIDADE_DA_AVULSA_MS = 60 * 60 * 1000;
+  const guardarAvulsa = (
+    id: string,
+    valor: Omit<Parameters<typeof avulsasRecentes.set>[1], "em">,
+  ) => {
+    const agoraMs = agora().getTime();
+    for (const [k, v] of avulsasRecentes)
+      if (agoraMs - v.em > VALIDADE_DA_AVULSA_MS || avulsasRecentes.size >= 1000)
+        avulsasRecentes.delete(k);
+      else break;
+    avulsasRecentes.set(id, { ...valor, em: agoraMs });
+  };
+
   return {
     async criar(contaId: string, empresaId: string, entrada: EntradaSimulacao) {
       await exigirEscrita(contaId, empresaId);
@@ -387,8 +408,10 @@ export const criarSimulacao = ({
       }
       await planos.registrarConsumo(contaId, "simulacao");
       const resultado = await calcular(contaId, null, entrada);
+      const id = randomUUID();
+      guardarAvulsa(id, { contaId, entrada, resultado });
       return {
-        id: randomUUID(),
+        id,
         empresaId: null,
         numero: 0,
         criadaEm: agora().toISOString(),
@@ -397,6 +420,21 @@ export const criarSimulacao = ({
         entrada,
         resultado,
       } satisfies Simulacao;
+    },
+
+    // Grava na Empresa atendida o resultado de uma Simulação avulsa recente, sem consumir o Plano: o cálculo
+    // já foi contado na avulsa. Uma avulsa salva uma vez; expirada ou de outra Conta é "não encontrada".
+    async salvarAvulsa(contaId: string, empresaId: string, avulsaId: string) {
+      await exigirEscrita(contaId, empresaId);
+      const guardada = avulsasRecentes.get(avulsaId);
+      if (
+        !guardada ||
+        guardada.contaId !== contaId ||
+        agora().getTime() - guardada.em > VALIDADE_DA_AVULSA_MS
+      )
+        throw new SimulacaoNaoEncontrada();
+      avulsasRecentes.delete(avulsaId);
+      return gravar(contaId, empresaId, guardada.entrada, guardada.resultado);
     },
 
     async listar(contaId: string, empresaId: string, f: SimulacoesQuery): Promise<ListaSimulacoes> {

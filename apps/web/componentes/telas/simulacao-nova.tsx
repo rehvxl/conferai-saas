@@ -7,6 +7,7 @@ import {
   type LinhaEnviada,
   type Operacao,
   type Recusa,
+  salvarAvulsaNaEmpresa,
   simularAvulsa,
   simularNaEmpresa,
   versaoDaData,
@@ -591,7 +592,14 @@ export const FormularioDeSimulacao = ({
             hrefBase="/simulacao"
             integrado={integrado}
             sincronizacao={sincronizacao}
-            aoSalvar={(empresaId) => simularNaEmpresa(empresaId, resultado.op, resultado.enviadas)}
+            aoSalvar={(empresaId) =>
+              salvarAvulsaNaEmpresa(
+                empresaId,
+                resultado.simulacao.id,
+                resultado.op,
+                resultado.enviadas,
+              )
+            }
           />
         </div>
       )}

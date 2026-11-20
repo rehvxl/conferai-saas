@@ -246,6 +246,32 @@ describe("Simulação CBS/IBS/IS", () => {
     expect((await enviar(conta, "POST", "/simulacoes/avulsas", entradaBase())).status).toBe(402);
   });
 
+  it("salva a avulsa na Empresa atendida sem consumir de novo, uma vez, só pela própria Conta", async () => {
+    const { conta, empresa } = await contaComEmpresa(false);
+    let ultima: Simulacao | undefined;
+    for (let i = 0; i < 20; i++) {
+      const r = await enviar(conta, "POST", "/simulacoes/avulsas", entradaBase());
+      expect(r.status).toBe(200);
+      ultima = (await r.json()) as Simulacao;
+    }
+    const avulsa = ultima as Simulacao;
+    const salvar = (c: typeof conta, empresaId: string) =>
+      enviar(c, "POST", `/empresas-atendidas/${empresaId}/simulacoes/da-avulsa`, {
+        simulacaoAvulsaId: avulsa.id,
+      });
+
+    const outra = await contaComEmpresa();
+    expect((await salvar(outra.conta, outra.empresa.id)).status).toBe(404);
+
+    // Limite do mês já usado nas 20 avulsas: salvar não é uma Simulação nova.
+    const r = await salvar(conta, empresa.id);
+    expect(r.status).toBe(201);
+    const salva = (await r.json()) as Simulacao;
+    expect(salva).toMatchObject({ salva: true, empresaId: empresa.id });
+    expect(salva.resultado.totais).toEqual(avulsa.resultado.totais);
+    expect((await salvar(conta, empresa.id)).status).toBe(404);
+  });
+
   it("não altera Simulação gravada", async () => {
     const { conta, empresa } = await contaComEmpresa();
     const criar = await enviar(

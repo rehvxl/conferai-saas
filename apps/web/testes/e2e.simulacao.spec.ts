@@ -240,7 +240,7 @@ test("S3: simula avulsa sem gravar e salva numa Empresa atendida", async ({ brow
   );
   expect(lista.totalSalvas).toBe(0);
 
-  // Salvar na Empresa atendida grava a mesma entrada e abre a Simulação gravada.
+  // Salvar na Empresa atendida grava o resultado da avulsa (sem consumir de novo) e abre a Simulação gravada.
   await page.getByRole("button", { name: "Salvar na Empresa atendida" }).click();
   await page.waitForURL(new RegExp(`/empresas/${empresaId}/simulacoes/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Simulação 0001");

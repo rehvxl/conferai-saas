@@ -403,6 +403,13 @@ export const api = {
       {},
       { ...daConta, metodo: "POST", corpo },
     ),
+  salvarSimulacaoAvulsa: (empresaId: string, simulacaoAvulsaId: string) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/da-avulsa`,
+      {},
+      { ...daConta, metodo: "POST", corpo: { simulacaoAvulsaId } },
+    ),
   simularAvulsa: (corpo: EntradaSimulacao) =>
     chamar(SimulacaoSchema, "/simulacoes/avulsas", {}, { ...daConta, metodo: "POST", corpo }),
   refazerSimulacao: (empresaId: string, id: string) =>

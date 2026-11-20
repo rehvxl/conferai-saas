@@ -151,6 +151,44 @@ export const registrarSimulacao = (app: OpenAPIHono<Ambiente>, simulacao: Simula
     async (c) => c.json(await simulacao.avulsa(c.get("contaId"), c.req.valid("json")), 200),
   );
 
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/empresas-atendidas/{empresaId}/simulacoes/da-avulsa",
+      tags,
+      summary:
+        "Salva na Empresa atendida o resultado de uma Simulação avulsa recente, sem consumir o Plano",
+      security: sessaoRequerida,
+      request: {
+        params: DaEmpresa,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({ simulacaoAvulsaId: z.string().min(1).max(100) }),
+            },
+          },
+        },
+      },
+      responses: {
+        201: ok("Simulação gravada", SimulacaoSchema),
+        401: problema("Sem sessão"),
+        404: problema(
+          "A Empresa atendida não existe, ou a Simulação avulsa expirou, já foi salva ou é de outra Conta",
+        ),
+        409: arquivada,
+      },
+    }),
+    async (c) => {
+      const { empresaId } = c.req.valid("param");
+      const s = await simulacao.salvarAvulsa(
+        c.get("contaId"),
+        empresaId,
+        c.req.valid("json").simulacaoAvulsaId,
+      );
+      return c.json(s, 201);
+    },
+  );
+
   const arquivo = (nome: string, tipo: string, corpo: Uint8Array | string) =>
     new Response(corpo, {
       headers: {
