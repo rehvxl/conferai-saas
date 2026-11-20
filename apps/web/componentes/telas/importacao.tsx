@@ -442,7 +442,8 @@ export const ResultadoDaImportacao = ({
         {situacao === "aceitas" ? (
           <p className="texto-corpo max-w-prose text-grafite">
             As <span className="texto-numero">{importacao.aceitas}</span> linhas aceitas já são
-            Itens, sem Classificação.{" "}
+            Itens. Os que a tabela resolve sozinha entram sugeridos pela regra; os demais ficam sem
+            Classificação.{" "}
             <Link href={`/empresas/${empresa.id}/itens?estado=sem-classificacao`} className={link}>
               Ver os Itens sem Classificação
             </Link>

@@ -9,9 +9,22 @@ import {
   mensagemDoCodigoInvalido,
   normalizarCodigoDoItem,
 } from "@conferai/contratos";
-import { and, asc, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
 import type { z } from "zod";
+import type { Classificacoes, DaClassificacao } from "../classificacao/index.ts";
 import { EmpresaAtendidaArquivada, type EmpresasAtendidas } from "../empresas-atendidas/index.ts";
 import { RequisicaoInvalida } from "../erros.ts";
 import { ItemNaoEncontrado } from "./erros.ts";
@@ -26,6 +39,11 @@ type Filtro = z.infer<typeof ItensQuerySchema>;
 export type DependenciasCatalogo = {
   db: Db;
   empresasAtendidas: Pick<EmpresasAtendidas, "obter">;
+  // Função, e não o serviço: o `classificacao` também depende do `catalogo`, e ler os dois ao criá-los é ciclo.
+  classificacao: () => Pick<
+    Classificacoes,
+    "atuais" | "contagensDaConta" | "exigirCodigoLivre" | "reavaliar" | "liberarParaExclusao"
+  >;
 };
 
 const normalizar = (texto: string) =>
@@ -33,30 +51,52 @@ const normalizar = (texto: string) =>
 const escaparLike = (texto: string) =>
   texto.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
 
-// #30: o estado da Classificação passa a vir do módulo `classificacao`; até lá todo Item está sem
-// Classificação. As duas funções abaixo são o único ponto que sabe disso.
-const ESTADO_ATUAL: EstadoDoItem = "sem-classificacao";
-const contagemDe = (total: number): ContagemDeItens => ({
+const contagemDe = (
+  total: number,
+  c: { sugeridas: number; aRevisar: number; confirmadas: number } = {
+    sugeridas: 0,
+    aRevisar: 0,
+    confirmadas: 0,
+  },
+): ContagemDeItens => ({
   todos: total,
-  semClassificacao: total,
-  sugeridas: 0,
-  aRevisar: 0,
-  confirmadas: 0,
+  semClassificacao: total - c.sugeridas - c.confirmadas,
+  ...c,
 });
-// `sugerida` traz também as a revisar (D5).
-const noEstado = (estado: EstadoDoItem | undefined): SQL | undefined =>
-  !estado || estado === ESTADO_ATUAL ? undefined : sql`false`;
 
-const paraItem = (l: Linha): Item => ({
+const contagensDe = (atuais: Map<string, DaClassificacao>) => {
+  const c = { sugeridas: 0, aRevisar: 0, confirmadas: 0 };
+  for (const { estado } of atuais.values()) {
+    if (estado === "confirmada") c.confirmadas++;
+    else {
+      c.sugeridas++;
+      if (estado === "a-revisar") c.aRevisar++;
+    }
+  }
+  return c;
+};
+
+// Ordem do estado: sem Classificação, sugerida, a revisar, confirmada.
+const RANKING: Record<EstadoDoItem, number> = {
+  "sem-classificacao": 0,
+  sugerida: 1,
+  "a-revisar": 2,
+  confirmada: 3,
+};
+
+const paraItem = (l: Linha, atual?: DaClassificacao): Item => ({
   id: l.id,
   empresaId: l.empresaId,
   descricao: l.descricao,
   tipo: l.tipo,
   codigo: l.codigo,
   unidade: l.unidade,
-  estado: ESTADO_ATUAL,
+  estado: atual?.estado ?? "sem-classificacao",
+  classificacao: atual?.resumo ?? null,
   criadoEm: l.criadoEm.toISOString(),
 });
+
+const dadosDe = (l: Linha) => ({ id: l.id, tipo: l.tipo, codigo: l.codigo });
 
 const codigoValido = (tipo: Linha["tipo"], codigo: string | null) => {
   const normalizado = normalizarCodigoDoItem(tipo, codigo);
@@ -68,7 +108,7 @@ const codigoValido = (tipo: Linha["tipo"], codigo: string | null) => {
 // Interface pública do módulo. Toda função recebe o `contaId` da sessão e o põe em todo `where`; a Empresa
 // atendida é conferida pela interface pública de `empresasAtendidas`: de outra Conta é "não encontrada".
 // Descrição de Item nunca vai a log.
-export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) => {
+export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: DependenciasCatalogo) => {
   const daEmpresa = (contaId: string, empresaId: string) =>
     and(eq(item.contaId, contaId), eq(item.empresaId, empresaId));
 
@@ -110,16 +150,41 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
         buscaDescricao: normalizar(dados.descricao),
       })
       .returning();
-    return paraItem(novo as Linha);
+    const criado = novo as Linha;
+    // Com resposta única da tabela, a Classificação nasce sugerida pela regra.
+    await classificacao().reavaliar(contaId, empresaId, dadosDe(criado));
+    return comEstado(contaId, criado);
   };
+
+  const comEstado = async (contaId: string, l: Linha) =>
+    paraItem(l, (await classificacao().atuais(contaId, l.empresaId, l.id)).get(l.id));
 
   const obter = async (contaId: string, empresaId: string, id: string) => {
     await empresasAtendidas.obter(contaId, empresaId);
-    return paraItem(await buscar(contaId, empresaId, id));
+    return comEstado(contaId, await buscar(contaId, empresaId, id));
+  };
+
+  // O que o módulo `classificacao` precisa do Item, sem o estado dele (que vem dele mesmo).
+  const dadosDoItem = async (contaId: string, empresaId: string, id: string) => {
+    await empresasAtendidas.obter(contaId, empresaId);
+    return dadosDe(await buscar(contaId, empresaId, id));
   };
 
   const listar = async (contaId: string, empresaId: string, f: Filtro) => {
     await empresasAtendidas.obter(contaId, empresaId);
+    const atuais = await classificacao().atuais(contaId, empresaId);
+    const idsNoEstado = (e: EstadoDoItem) =>
+      [...atuais]
+        .filter(([, a]) => (e === "sugerida" ? a.estado !== "confirmada" : a.estado === e))
+        .map(([id]) => id);
+    const idsExato = (e: EstadoDoItem) =>
+      [...atuais].filter(([, a]) => a.estado === e).map(([id]) => id);
+    const noEstado = (e: EstadoDoItem | undefined): SQL | undefined =>
+      !e
+        ? undefined
+        : e === "sem-classificacao"
+          ? notInArray(item.id, [...atuais.keys()])
+          : inArray(item.id, idsNoEstado(e));
     const q = f.q ? normalizar(f.q) : "";
     const digitos = f.q?.replace(/[.\s-]/g, "") ?? "";
     const onde = and(
@@ -134,8 +199,13 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
     );
     const sentido = f.ordem.startsWith("-") ? desc : asc;
     const campo = f.ordem.replace("-", "");
-    // Todo Item tem o mesmo estado até a #30: ordenar por estado cai na descrição.
     // Item sem código vai para o fim nos dois sentidos.
+    const posto = sql`case ${sql.join(
+      (["confirmada", "a-revisar", "sugerida"] as const).map(
+        (e) => sql`when ${inArray(item.id, idsExato(e))} then ${RANKING[e]}`,
+      ),
+      sql` `,
+    )} else 0 end`;
     const ordem =
       campo === "codigo"
         ? [
@@ -144,7 +214,9 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
               : sql`${item.codigo} desc nulls last`,
             asc(item.descricao),
           ]
-        : [sentido(item.descricao)];
+        : campo === "estado"
+          ? [sentido(posto), asc(item.descricao)]
+          : [sentido(item.descricao)];
     const [linhas, [filtrados], total] = await Promise.all([
       db
         .select()
@@ -158,14 +230,14 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
     ]);
     const totalItens = filtrados?.total ?? 0;
     return {
-      itens: linhas.map(paraItem),
+      itens: linhas.map((l) => paraItem(l, atuais.get(l.id))),
       paginacao: {
         pagina: f.pagina,
         tamanhoPagina: f.tamanhoPagina,
         totalItens,
         totalPaginas: Math.ceil(totalItens / f.tamanhoPagina),
       },
-      contagens: contagemDe(total),
+      contagens: contagemDe(total, contagensDe(atuais)),
     };
   };
 
@@ -175,6 +247,9 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
     const tipo = dados.tipo ?? atual.tipo;
     // Mudar só o tipo confere o código que já estava gravado contra o tamanho do novo tipo.
     const codigo = codigoValido(tipo, dados.codigo !== undefined ? dados.codigo : atual.codigo);
+    const mudouCodigo = codigo !== atual.codigo || tipo !== atual.tipo;
+    // A Classificação confirmada precisa ser reaberta antes de o NCM ou NBS mudar.
+    if (mudouCodigo) await classificacao().exigirCodigoLivre(contaId, id);
     const [linha] = await db
       .update(item)
       .set({
@@ -189,11 +264,17 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
       })
       .where(and(daEmpresa(contaId, empresaId), eq(item.id, id)))
       .returning();
-    return paraItem(linha as Linha);
+    const editado = linha as Linha;
+    if (mudouCodigo) await classificacao().reavaliar(contaId, empresaId, dadosDe(editado));
+    return comEstado(contaId, editado);
   };
 
+  // Excluir não apaga histórico de Classificação: o Item com decisão de uma Conta (confirmada, corrigida,
+  // reaberta ou revisada) não sai (409); com só a sugestão automática, ela sai junto.
   const excluir = async (contaId: string, empresaId: string, id: string) => {
     await exigirEscrita(contaId, empresaId);
+    await buscar(contaId, empresaId, id);
+    await classificacao().liberarParaExclusao(contaId, id);
     const apagados = await db
       .delete(item)
       .where(and(daEmpresa(contaId, empresaId), eq(item.id, id)))
@@ -245,6 +326,13 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
       for (let i = 0; i < novos.length; i += 1000)
         await tx.insert(item).values(novos.slice(i, i + 1000));
     });
+    // Como no cadastro um a um: com resposta única da tabela a Classificação nasce sugerida pela regra.
+    // shortcut: uma a uma, em sequência; para na primeira vez que o Plano não tem mais vaga (cada Item
+    // depois dele só repetiria a consulta). Lotes grandes pedem job no worker quando a IA entrar.
+    for (const n of novos) {
+      const { semVaga } = await classificacao().reavaliar(contaId, empresaId, dadosDe(n as Linha));
+      if (semVaga) break;
+    }
     return resultado;
   };
 
@@ -255,12 +343,25 @@ export const criarCatalogo = ({ db, empresasAtendidas }: DependenciasCatalogo) =
       .from(item)
       .where(eq(item.contaId, contaId))
       .groupBy(item.empresaId);
+    const classificadas = await classificacao().contagensDaConta(contaId);
     return {
-      empresas: linhas.map((l) => ({ empresaId: l.empresaId, contagens: contagemDe(l.total) })),
+      empresas: linhas.map((l) => ({
+        empresaId: l.empresaId,
+        contagens: contagemDe(l.total, classificadas.get(l.empresaId)),
+      })),
     };
   };
 
-  return { cadastrar, cadastrarEmLote, obter, listar, editar, excluir, contagensDaConta };
+  return {
+    cadastrar,
+    cadastrarEmLote,
+    obter,
+    dadosDoItem,
+    listar,
+    editar,
+    excluir,
+    contagensDaConta,
+  };
 };
 
 export type Catalogo = ReturnType<typeof criarCatalogo>;

@@ -1,5 +1,6 @@
 import { moduloAssinaturas } from "./assinaturas/modulo.ts";
 import { moduloCatalogo } from "./catalogo/modulo.ts";
+import { moduloClassificacao } from "./classificacao/modulo.ts";
 import { moduloContas } from "./contas/modulo.ts";
 import { moduloEmail } from "./email/modulo.ts";
 import { moduloEmpresasAtendidas } from "./empresas-atendidas/modulo.ts";
@@ -15,6 +16,7 @@ import { moduloTabelas } from "./tabelas/modulo.ts";
 export const modulos = [
   moduloAssinaturas,
   moduloCatalogo,
+  moduloClassificacao,
   moduloContas,
   moduloEmail,
   moduloEmpresasAtendidas,

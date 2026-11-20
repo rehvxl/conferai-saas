@@ -2,6 +2,7 @@ import { ControlesPrototipo } from "../../../../../componentes/painel/controles-
 import { TelaItens } from "../../../../../componentes/telas/itens";
 import { apiIntegrada, ErroDaApi } from "../../../../../dominio/api";
 import { listarItens, obterItem } from "../../../../../dominio/fonte";
+import { obterUsoDeClassificacoes } from "../../../../../dominio/fonte-api";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../prototipo/contexto";
 import { inteiro, lista, um } from "../../../../../prototipo/params";
 import { simulado } from "../../../../../prototipo/simulado";
@@ -47,6 +48,7 @@ export default async function Itens({
   const integrada = apiIntegrada();
   let pagina: Awaited<ReturnType<typeof listarItens>> = semItens;
   let itemAberto: Awaited<ReturnType<typeof obterItem>> = null;
+  let uso: Awaited<ReturnType<typeof obterUsoDeClassificacoes>> | undefined;
   let s = integrada
     ? "completo"
     : simulado(
@@ -54,7 +56,7 @@ export default async function Itens({
         estados.map((e) => (typeof e === "string" ? e : e.valor)),
       );
   try {
-    [pagina, itemAberto] = await Promise.all([
+    [pagina, itemAberto, uso] = await Promise.all([
       listarItens(empresaId, {
         q: um(query.q),
         estado: lista(query.estado),
@@ -63,7 +65,9 @@ export default async function Itens({
         pagina: inteiro(query.pagina),
       }),
       um(query.item) ? obterItem(empresaId, um(query.item) as string) : null,
+      integrada ? obterUsoDeClassificacoes() : undefined,
     ]);
+    if (uso?.atingido) s = "limite";
   } catch (erro) {
     // Com a API, a falha dela é o estado de erro da tela; sem ela os dados são locais e não falham.
     if (!(erro instanceof ErroDaApi)) throw erro;
@@ -87,6 +91,7 @@ export default async function Itens({
         itemAberto={itemAberto}
         tabelasDesatualizadas={s === "desatualizadas"}
         integrado={integrada}
+        usoDeClassificacoes={uso}
       />
     </>
   );

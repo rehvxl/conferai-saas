@@ -111,10 +111,18 @@ export const PainelDoItem = ({
             <Botao variante="fantasma" onClick={() => setEditando(true)}>
               Editar Item
             </Botao>
-            <Botao variante="fantasma" onClick={acoes.excluir}>
-              Excluir Item
-            </Botao>
+            {!item.comDecisao && (
+              <Botao variante="fantasma" onClick={acoes.excluir}>
+                Excluir Item
+              </Botao>
+            )}
           </div>
+          {item.comDecisao && (
+            <p className="texto-legenda max-w-prose text-grafite">
+              Este Item não pode ser excluído: a Classificação dele tem histórico de decisões, e o
+              histórico não se apaga. Se a Classificação estiver errada, reabra ou corrija.
+            </p>
+          )}
         </div>
       )}
 
@@ -220,7 +228,7 @@ export const PainelDoItem = ({
             </p>
           )}
           <p className="texto-legenda text-grafite">
-            {c.aRevisar?.motivo.startsWith("A validação")
+            {c.vinculada === false || c.aRevisar?.motivo.startsWith("A validação")
               ? "Checagem contra a Versão: o cClassTrib não foi encontrado para este NCM."
               : "Checagem contra a Versão: o cClassTrib existe para este NCM."}
           </p>
@@ -357,29 +365,19 @@ const FormularioDeCorrecao = ({
   aoSalvar: (c: { cst: string; cClassTrib: string }) => void;
   aoCancelar: () => void;
 }) => {
-  const [cst, setCst] = useState(inicial.cst);
   const [cClassTrib, setCClassTrib] = useState(inicial.cClassTrib);
   const [erro, setErro] = useState<string>();
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(cClassTrib))
       return setErro("O cClassTrib tem 6 dígitos. Confira na tabela.");
-    aoSalvar({ cst, cClassTrib });
+    // O CST é o da tabela para o cClassTrib: a API o define; aqui segue o que já estava.
+    aoSalvar({ cst: inicial.cst, cClassTrib });
   };
   return (
     <form noValidate onSubmit={enviar} className="flex flex-col gap-3">
       <p className="texto-rotulo">Corrigir a Classificação antes de confirmar</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo rotulo="CST">
-          {(p) => (
-            <CampoTexto
-              {...p}
-              className="texto-codigo"
-              value={cst}
-              onChange={(e) => setCst(e.target.value)}
-            />
-          )}
-        </Campo>
         <Campo rotulo="cClassTrib" erro={erro}>
           {(p) => (
             <CampoTexto
@@ -394,6 +392,7 @@ const FormularioDeCorrecao = ({
           )}
         </Campo>
       </div>
+      <p className="texto-legenda text-grafite">O CST vem da tabela, conforme o cClassTrib.</p>
       <div className="flex gap-2">
         <Botao variante="primario" type="submit">
           Salvar correção

@@ -57,3 +57,28 @@ export async function excluirItem(empresaId: string, id: string): Promise<Result
     return falha(erro);
   }
 }
+
+// Atos sobre a Classificação do Item (I1 e I2). Sem `API_URL` a tela segue com a transição ilustrativa no
+// navegador; com ela o ato vai à API, que confere o estado, grava o histórico e consome o limite do Plano.
+export type AtoDaClassificacao = "pedir" | "confirmar" | "reabrir" | "corrigir" | "revisar";
+
+export async function agirNaClassificacao(
+  empresaId: string,
+  id: string,
+  ato: AtoDaClassificacao,
+  cClassTrib?: string,
+): Promise<ResultadoDaAcao> {
+  if (!apiIntegrada()) return { ok: true };
+  try {
+    await api.agirNaClassificacao(
+      empresaId,
+      id,
+      ato === "pedir" ? "" : ato,
+      cClassTrib ? { cClassTrib } : undefined,
+    );
+    atualizarTelas();
+    return { ok: true };
+  } catch (erro) {
+    return falha(erro);
+  }
+}

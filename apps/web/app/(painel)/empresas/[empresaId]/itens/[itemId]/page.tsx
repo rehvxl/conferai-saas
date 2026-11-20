@@ -3,6 +3,7 @@ import { ControlesPrototipo } from "../../../../../../componentes/painel/control
 import { PaginaDoItem } from "../../../../../../componentes/telas/item-pagina";
 import { apiIntegrada } from "../../../../../../dominio/api";
 import { obterItem } from "../../../../../../dominio/fonte";
+import { obterUsoDeClassificacoes } from "../../../../../../dominio/fonte-api";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../../prototipo/contexto";
 import { simulado } from "../../../../../../prototipo/simulado";
 
@@ -33,8 +34,11 @@ export default async function ItemEmPagina({
   const item = await obterItem(empresaId, itemId);
   if (!item) notFound();
   const integrada = apiIntegrada();
+  const uso = integrada ? await obterUsoDeClassificacoes() : undefined;
   const s = integrada
-    ? "completo"
+    ? uso?.atingido
+      ? "limite"
+      : "completo"
     : simulado(
         query,
         estados.map((e) => (typeof e === "string" ? e : e.valor)),
@@ -55,6 +59,7 @@ export default async function ItemEmPagina({
         estado={s}
         tabelasDesatualizadas={s === "desatualizadas"}
         integrado={integrada}
+        usoDeClassificacoes={uso}
       />
     </>
   );

@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { editarItem, excluirItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
+import {
+  type AtoDaClassificacao,
+  agirNaClassificacao,
+  editarItem,
+  excluirItem,
+} from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import {
   type ContagemPorEstado,
   type EmpresaAtendida,
@@ -49,6 +54,7 @@ export const TelaItens = ({
   itemAberto,
   tabelasDesatualizadas,
   integrado,
+  usoDeClassificacoes,
 }: {
   empresa: EmpresaAtendida;
   pagina: {
@@ -63,8 +69,10 @@ export const TelaItens = ({
   versaoVigente: VersaoDasTabelas;
   itemAberto: Item | null;
   tabelasDesatualizadas: boolean;
-  // Com a API: Itens reais (criar, editar e excluir gravam); a Classificação segue ilustrativa até a #30.
+  // Com a API: Itens e Classificações reais (cada ato grava, com histórico e limite do Plano).
   integrado: boolean;
+  // O uso do mês, para o aviso de limite (só com a API).
+  usoDeClassificacoes?: { usadas: number; limite: number; plano: "Gratuito" | "Pro" };
 }) => {
   const router = useRouter();
   const base = `/empresas/${empresa.id}/itens`;
@@ -79,6 +87,7 @@ export const TelaItens = ({
   const [excluido, setExcluido] = useState<{ id: string; descricao: string } | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
+  const [tituloDoErro, setTituloDoErro] = useState("Não foi possível excluir");
   const raiz = useRef<HTMLDivElement>(null);
   const [focoNaLista, setFocoNaLista] = useState(0);
   const exclusao = useExclusaoAdiada({
@@ -92,6 +101,7 @@ export const TelaItens = ({
         const { [id]: _, ...resto } = s;
         return resto;
       });
+      setTituloDoErro("Não foi possível excluir");
       setErroDaAcao(erro);
     },
   });
@@ -156,11 +166,23 @@ export const TelaItens = ({
   };
   const emAndamento = estado === "tarefa" ? { feitos: 31, total: 85 } : tarefa;
 
+  // Com a API o ato vai ao servidor, que revalida as telas; sem ela, a transição ilustrativa no navegador.
+  const agir = async (id: string, ato: AtoDaClassificacao, cClassTrib?: string) => {
+    setErroDaAcao(null);
+    if (ato === "pedir") setPedindo(true);
+    const r = await agirNaClassificacao(empresa.id, id, ato, cClassTrib);
+    setPedindo(false);
+    if (r.ok) return;
+    setTituloDoErro("Não foi possível atualizar a Classificação");
+    setErroDaAcao(r.erro);
+  };
+
   const acoes = (i: Item): AcoesDoItem => ({
-    confirmar: () => registrar(i, confirmar(i)),
-    reabrir: () => registrar(i, reabrir(i)),
-    manter: () => registrar(i, manterConfirmada(i)),
-    corrigir: (c) => registrar(i, corrigir(i, c)),
+    confirmar: () => (integrado ? agir(i.id, "confirmar") : registrar(i, confirmar(i))),
+    reabrir: () => (integrado ? agir(i.id, "reabrir") : registrar(i, reabrir(i))),
+    manter: () => (integrado ? agir(i.id, "revisar") : registrar(i, manterConfirmada(i))),
+    corrigir: (c) =>
+      integrado ? agir(i.id, "corrigir", c.cClassTrib) : registrar(i, corrigir(i, c)),
     editar: async (d) => {
       if (integrado) {
         const r = await editarItem(empresa.id, i.id, {
@@ -180,6 +202,7 @@ export const TelaItens = ({
     },
     excluir: () => {
       setErroDaAcao(null);
+      setTituloDoErro("Não foi possível excluir");
       registrar(i, "excluido");
       exclusao.agendar(i.id);
       setExcluido({ id: i.id, descricao: i.descricao });
@@ -188,6 +211,7 @@ export const TelaItens = ({
       setTimeout(() => setExcluido((e) => (e?.id === i.id ? null : e)), JANELA_DE_DESFAZER_MS);
     },
     pedir: () => {
+      if (integrado) return agir(i.id, "pedir");
       setPedindo(true);
       setTimeout(() => {
         registrar(i, sugerir(i, i.id.endsWith("0") || i.id.endsWith("5") ? "regra" : "ia"));
@@ -211,7 +235,7 @@ export const TelaItens = ({
 
   useAtalho("n", () => router.push(`${base}/novo`));
   useAtalho("i", () => router.push(`${base}/importar`));
-  useAtalho("c", iniciarTarefa, { shift: true });
+  useAtalho("c", iniciarTarefa, { shift: true, habilitado: !integrado });
   useAtalho("e", () => setMenuAberto(true), { shift: true });
 
   const regiao: "carregando" | "vazio" | "vazio-filtro" | "erro" | "completo" =
@@ -460,14 +484,16 @@ export const TelaItens = ({
           >
             Importar planilha <Tecla>i</Tecla>
           </Botao>
-          <Botao
-            variante="secundario"
-            onClick={iniciarTarefa}
-            disabled={limite !== "livre" || !!tarefa || contagens.semClassificacao === 0}
-            aria-keyshortcuts="Shift+C"
-          >
-            Classificar todos os sem Classificação <Tecla>Shift C</Tecla>
-          </Botao>
+          {!integrado && (
+            <Botao
+              variante="secundario"
+              onClick={iniciarTarefa}
+              disabled={limite !== "livre" || !!tarefa || contagens.semClassificacao === 0}
+              aria-keyshortcuts="Shift+C"
+            >
+              Classificar todos os sem Classificação <Tecla>Shift C</Tecla>
+            </Botao>
+          )}
           <MenuSuspenso
             rotulo="Exportar"
             gatilho={
@@ -500,9 +526,9 @@ export const TelaItens = ({
       {limite === "plano" && (
         <AvisoLimitePlano
           recurso="classificacao"
-          usado={20}
-          limite={20}
-          plano="Gratuito"
+          usado={usoDeClassificacoes?.usadas ?? 20}
+          limite={usoDeClassificacoes?.limite ?? 20}
+          plano={usoDeClassificacoes?.plano ?? "Gratuito"}
           acao={verPlano}
         />
       )}
@@ -539,14 +565,8 @@ export const TelaItens = ({
           aoCancelar={() => setTarefa(null)}
         />
       )}
-      {integrado && (
-        <Aviso tom="info" titulo="A Classificação ainda é ilustrativa">
-          Os Itens, a busca e os filtros são reais. O estado, a base legal e as ações de
-          Classificação (sugerir, confirmar, corrigir) não são salvos até a issue #30.
-        </Aviso>
-      )}
       {erroDaAcao && (
-        <Aviso tom="erro" titulo="Não foi possível excluir">
+        <Aviso tom="erro" titulo={tituloDoErro}>
           {erroDaAcao}
         </Aviso>
       )}

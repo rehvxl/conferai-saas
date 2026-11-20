@@ -78,6 +78,13 @@
       "when": 1795193348882,
       "tag": "0010_importacao",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795194039323,
+      "tag": "0011_classificacao",
+      "breakpoints": true
     }
   ]
 }

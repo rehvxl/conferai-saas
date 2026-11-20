@@ -2,23 +2,29 @@
 // de `fonte.ts`, que também é importado por componentes de cliente. Cada função devolve o formato que a tela
 // já consumia dos protótipos.
 import type {
+  AcaoDaClassificacao,
+  Classificacao as ClassificacaoDaApi,
   ContaDoAdmin as ContaDoAdminDaApi,
   ContagemDeItens,
   EmpresaAtendida as EmpresaDaApi,
   Item as ItemDaApi,
   PlanoDaConta,
+  ResumoDaClassificacao,
 } from "@conferai/contratos";
 import { cache } from "react";
 import { mascararCnpj } from "../componentes/ui/cnpj";
 import { api, apiIntegrada, ErroDaApi } from "./api";
 import { conta } from "./fixtures";
-import { dataCivilDe } from "./formatar";
+import { dataCivilDe, formatarData } from "./formatar";
 import type {
   Assinatura,
+  BaseLegalComTrecho,
+  ClassificacaoDoItem,
   Concessao,
   ContagemPorEstado,
   ContaNaLista,
   EmpresaAtendida,
+  EventoDaClassificacao,
   ImportacaoDeItens,
   Item,
   Uso,
@@ -153,7 +159,7 @@ const contagensDaConta = cache(async () => {
   return new Map(empresas.map((c) => [c.empresaId, c.contagens]));
 });
 
-// `afetadosPorVersao` fica em zero até as Classificações existirem (#30).
+// `afetadosPorVersao` fica em zero até o aviso de nova Versão das tabelas (#39).
 const paraEmpresa = (e: EmpresaDaApi, itens: ContagemDeItens = SEM_ITENS): EmpresaAtendida => ({
   id: e.id,
   razaoSocial: e.razaoSocial,
@@ -224,6 +230,18 @@ export const listarEmpresasRecentesDaApi = async (opcional: boolean) => {
     .sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
 };
 
+// Uso de Classificações do mês, para o aviso de limite e o bloqueio de pedir Classificação (7.4).
+export const obterUsoDeClassificacoes = async () => {
+  const p = await api.meuPlano();
+  const u = p.uso.classificacoes;
+  return {
+    usadas: u.usadas,
+    limite: u.limite ?? u.usadas,
+    plano: p.plano === "pro" ? ("Pro" as const) : ("Gratuito" as const),
+    atingido: u.situacao === "atingido",
+  };
+};
+
 // Uso do limite de Empresas atendidas, para o aviso de E1 e E2.
 export const obterUsoDeEmpresas = async () => {
   const p = await api.meuPlano();
@@ -238,15 +256,65 @@ const mascararCodigoDoItem = (tipo: "mercadoria" | "servico", d: string) =>
     ? d.replace(/^(\d)(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3.$4")
     : d.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3");
 
-// Sem Classificação: o estado real, a base legal e o histórico vêm do módulo `classificacao` (#30).
-const paraItem = (i: ItemDaApi): Item => ({
+const rotuloDaAcao = (a: AcaoDaClassificacao, origem: "regra" | "ia") =>
+  ({
+    sugerida: origem === "regra" ? "sugerida por regra" : "sugerida por IA",
+    "a-revisar": "marcada a revisar",
+    corrigida: "corrigida pelo contador",
+    confirmada: "confirmada",
+    reaberta: "reaberta, volta a sugerida",
+    revisada: "revisão registrada, Classificação mantida confirmada",
+  })[a];
+
+// A base legal da regra é a fundamentação da tabela: "LC 214/2025, art. 125" vira norma e dispositivo (o que
+// vem antes e depois da primeira vírgula); "Art. 125", sem norma, fica sob a tabela do cClassTrib que a traz.
+const paraBaseLegal = (texto: string, cClassTrib: string): BaseLegalComTrecho => {
+  const [norma = "", ...resto] = texto.split(",");
+  return {
+    norma: resto.length ? norma.trim() : `Tabela cClassTrib ${cClassTrib}`,
+    dispositivo: resto.length ? resto.join(",").trim() : texto,
+    href: `/tabelas/cclasstrib/${cClassTrib}`,
+    trecho: texto,
+  };
+};
+
+const paraClassificacao = (
+  tipo: "mercadoria" | "servico",
+  r: ResumoDaClassificacao,
+  detalhe?: ClassificacaoDaApi,
+): ClassificacaoDoItem => ({
+  estado: r.estado,
+  origem: r.origem,
+  aRevisar: r.aRevisar ?? undefined,
+  codigos: { ...r.codigos, ncmNbs: mascararCodigoDoItem(tipo, r.codigos.ncmNbs) },
+  versao: { id: r.versao.id, rotulo: r.versao.rotulo, data: formatarData(r.versao.dataPublicacao) },
+  // Só a leitura de um Item traz a base legal; a lista usa só estado, códigos e Versão.
+  baseLegal: detalhe
+    ? paraBaseLegal(detalhe.baseLegal.texto, detalhe.baseLegal.cClassTrib)
+    : paraBaseLegal("", r.codigos.cClassTrib),
+  vinculada: detalhe?.vinculada,
+  confirmadaPor: detalhe?.confirmadaPor ?? undefined,
+  confirmadaEm: detalhe?.confirmadaEm ? dataCivilDe(detalhe.confirmadaEm) : undefined,
+});
+
+const paraHistorico = (d: ClassificacaoDaApi, origem: "regra" | "ia"): EventoDaClassificacao[] =>
+  d.historico.map((e) => ({
+    em: dataCivilDe(e.em),
+    conta: e.conta,
+    acao: rotuloDaAcao(e.acao, origem),
+    versaoId: e.versao.rotulo,
+  }));
+
+const paraItem = (i: ItemDaApi, detalhe?: ClassificacaoDaApi): Item => ({
   id: i.id,
   empresaId: i.empresaId,
   descricao: i.descricao,
   tipo: i.tipo,
   codigoInformado: i.codigo ? mascararCodigoDoItem(i.tipo, i.codigo) : undefined,
   unidade: i.unidade,
-  historico: [],
+  classificacao: i.classificacao ? paraClassificacao(i.tipo, i.classificacao, detalhe) : undefined,
+  comDecisao: i.classificacao?.comDecisao ?? false,
+  historico: detalhe ? paraHistorico(detalhe, detalhe.origem) : [],
 });
 
 const contagemParaTela = (c: ContagemDeItens): ContagemPorEstado => ({
@@ -271,7 +339,7 @@ export const listarItensDaApi = async (
     tamanhoPagina,
   });
   return {
-    linhas: r.itens.map(paraItem),
+    linhas: r.itens.map((i) => paraItem(i)),
     total: r.paginacao.totalItens,
     pagina: r.paginacao.pagina,
     paginas: Math.max(1, r.paginacao.totalPaginas),
@@ -279,8 +347,11 @@ export const listarItensDaApi = async (
   };
 };
 
-export const obterItemDaApi = async (empresaId: string, id: string) =>
-  paraItem(await api.item(empresaId, id));
+// O Item aberto traz a Classificação inteira: base legal, quem confirmou e o histórico.
+export const obterItemDaApi = async (empresaId: string, id: string) => {
+  const item = await api.item(empresaId, id);
+  return paraItem(item, item.classificacao ? await api.classificacao(empresaId, id) : undefined);
+};
 
 // ---- Importação de Itens (I4 e I5) -------------------------------------------------------------
 
@@ -304,7 +375,7 @@ export const obterImportacaoDaApi = async (
     arquivo: r.arquivo,
     lidas: r.lidas,
     aceitas: r.aceitas,
-    // Itens importados nascem sem Classificação.
+    // Sem uso com a API: o estado real de cada Item está na lista de Itens.
     aceitasSemClassificacao: r.aceitas,
     rejeitadas: r.linhas.map((l) => ({
       linha: l.linha,

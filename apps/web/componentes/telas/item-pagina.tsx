@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { editarItem, excluirItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
+import {
+  type AtoDaClassificacao,
+  agirNaClassificacao,
+  editarItem,
+  excluirItem,
+} from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import { formatarData } from "../../dominio/formatar";
 import type { EmpresaAtendida, Item, VersaoDasTabelas } from "../../dominio/tipos";
 import { confirmar, corrigir, manterConfirmada, reabrir, sugerir } from "../../dominio/transicoes";
@@ -29,19 +34,24 @@ export const PaginaDoItem = ({
   estado,
   tabelasDesatualizadas,
   integrado,
+  usoDeClassificacoes,
 }: {
   item: Item;
   empresa: EmpresaAtendida;
   versaoVigente: VersaoDasTabelas;
   estado: string;
   tabelasDesatualizadas: boolean;
-  // Com a API: editar e excluir gravam; a Classificação segue ilustrativa até a #30.
+  // Com a API: editar, excluir e os atos da Classificação gravam (com histórico e limite do Plano).
   integrado: boolean;
+  usoDeClassificacoes?: { usadas: number; limite: number; plano: "Gratuito" | "Pro" };
 }) => {
   const router = useRouter();
-  const [item, setItem] = useState(inicial);
+  const [local, setItem] = useState(inicial);
+  // Com a API o Item vem do servidor, que a tela relê depois de cada ato (a ação revalida as telas).
+  const item = integrado ? inicial : local;
   const [pedindo, setPedindo] = useState(false);
   const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
+  const [tituloDoErro, setTituloDoErro] = useState("Não foi possível excluir");
   const [excluindo, setExcluindo] = useState(false);
   const voltar = `/empresas/${empresa.id}/itens`;
   // Excluir desfaz por alguns segundos, sem diálogo (7.5): a exclusão só vai à API depois da janela.
@@ -52,10 +62,21 @@ export const PaginaDoItem = ({
     },
     aoConcluir: () => router.push(voltar),
     aoFalhar: (_, erro) => {
+      setTituloDoErro("Não foi possível excluir");
       setExcluindo(false);
       setErroDaAcao(erro);
     },
   });
+  // Com a API o ato vai ao servidor, que revalida as telas; sem ela, a transição ilustrativa no navegador.
+  const agir = async (ato: AtoDaClassificacao, cClassTrib?: string) => {
+    setErroDaAcao(null);
+    if (ato === "pedir") setPedindo(true);
+    const r = await agirNaClassificacao(empresa.id, item.id, ato, cClassTrib);
+    setPedindo(false);
+    if (r.ok) return;
+    setTituloDoErro("Não foi possível atualizar a Classificação");
+    setErroDaAcao(r.erro);
+  };
   const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
   return (
     <RegiaoComEstados
@@ -76,9 +97,9 @@ export const PaginaDoItem = ({
         {limite === "plano" && (
           <AvisoLimitePlano
             recurso="classificacao"
-            usado={20}
-            limite={20}
-            plano="Gratuito"
+            usado={usoDeClassificacoes?.usadas ?? 20}
+            limite={usoDeClassificacoes?.limite ?? 20}
+            plano={usoDeClassificacoes?.plano ?? "Gratuito"}
             acao={verPlano}
           />
         )}
@@ -94,14 +115,8 @@ export const PaginaDoItem = ({
         {tabelasDesatualizadas && (
           <AvisoTabelasDesatualizadas ultimaSincronizacao="12/11/2026" versaoId="T-0043" />
         )}
-        {integrado && (
-          <Aviso tom="info" titulo="A Classificação ainda é ilustrativa">
-            O Item é real. O estado, a base legal e as ações de Classificação não são salvos até a
-            issue #30.
-          </Aviso>
-        )}
         {erroDaAcao && (
-          <Aviso tom="erro" titulo="Não foi possível excluir">
+          <Aviso tom="erro" titulo={tituloDoErro}>
             {erroDaAcao}
           </Aviso>
         )}
@@ -134,10 +149,11 @@ export const PaginaDoItem = ({
             pedindo={pedindo}
             erroDaIa={estado === "erro-ia"}
             acoes={{
-              confirmar: () => setItem(confirmar(item)),
-              reabrir: () => setItem(reabrir(item)),
-              manter: () => setItem(manterConfirmada(item)),
-              corrigir: (c) => setItem(corrigir(item, c)),
+              confirmar: () => (integrado ? agir("confirmar") : setItem(confirmar(item))),
+              reabrir: () => (integrado ? agir("reabrir") : setItem(reabrir(item))),
+              manter: () => (integrado ? agir("revisar") : setItem(manterConfirmada(item))),
+              corrigir: (c) =>
+                integrado ? agir("corrigir", c.cClassTrib) : setItem(corrigir(item, c)),
               editar: async (d) => {
                 if (integrado) {
                   const r = await editarItem(empresa.id, item.id, {
@@ -160,6 +176,7 @@ export const PaginaDoItem = ({
                 exclusao.agendar(item.id);
               },
               pedir: () => {
+                if (integrado) return agir("pedir");
                 setPedindo(true);
                 setTimeout(() => {
                   setItem((i) => sugerir(i, "ia"));

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ResumoDaClassificacaoSchema } from "./classificacao.ts";
 import { PaginacaoQuerySchema, PaginaSchema } from "./tabelas.ts";
 
 export const TipoDoItemSchema = z.enum(["mercadoria", "servico"]).meta({
@@ -6,8 +7,7 @@ export const TipoDoItemSchema = z.enum(["mercadoria", "servico"]).meta({
   description: "Mercadoria (NCM, 8 dígitos) ou serviço (NBS, 9 dígitos).",
 });
 
-// Estado da Classificação do Item. "A revisar" é parte das sugeridas (D5). Até a #30 todo Item está sem
-// Classificação.
+// Estado da Classificação do Item. "A revisar" é parte das sugeridas (D5).
 export const EstadoDoItemSchema = z
   .enum(["sem-classificacao", "sugerida", "a-revisar", "confirmada"])
   .meta({ id: "EstadoDoItem" });
@@ -68,6 +68,9 @@ export const ItemSchema = z
     codigo: z.string().nullable().meta({ description: "NCM ou NBS informado, sem máscara." }),
     unidade: z.string(),
     estado: EstadoDoItemSchema,
+    classificacao: ResumoDaClassificacaoSchema.nullable().meta({
+      description: "A Classificação atual; o histórico e a base legal vêm de `/classificacao`.",
+    }),
     criadoEm: z.iso.datetime(),
   })
   .meta({ id: "Item" });
