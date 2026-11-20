@@ -97,7 +97,7 @@ type Opcoes = {
   corpo?: unknown;
 };
 
-const chamar = async <T>(
+export const chamar = async <T>(
   esquema: { parse: (dado: unknown) => T },
   caminho: string,
   consulta: Parametros = {},

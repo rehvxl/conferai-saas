@@ -256,8 +256,9 @@ export type Aviso = {
   texto: string;
   em: string;
   lido: boolean;
-  href: string;
-  acao: string;
+  // Ausentes na API: sem link nem botão até a tela de destino ler da API.
+  href?: string;
+  acao?: string;
 };
 
 // ---- Conta, Plano e administração --------------------------------------------------------------
