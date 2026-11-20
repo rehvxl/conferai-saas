@@ -143,6 +143,35 @@ const chamar = async <T>(
   );
 };
 
+// Arquivo exportado pela API (PDF, planilha, CSV), com a sessão da Conta. `null`: a Simulação não existe ou é de
+// outra Conta.
+export const baixarExportacao = async (simulacaoId: string, formato: "pdf" | "xlsx" | "csv") => {
+  let resposta: Response;
+  try {
+    resposta = await fetch(
+      new URL(
+        `/simulacoes/${encodeURIComponent(simulacaoId)}/exportar.${formato}`,
+        process.env.API_URL ?? "http://localhost:3001",
+      ),
+      {
+        cache: "no-store",
+        headers: { cookie: (await cookies()).toString() },
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+  } catch {
+    throw new ErroDaApi(0, "api_indisponivel");
+  }
+  if (resposta.status === 401) redirect("/entrar");
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw new ErroDaApi(resposta.status, "erro_da_api");
+  return {
+    corpo: await resposta.arrayBuffer(),
+    tipo: resposta.headers.get("content-type") ?? "application/octet-stream",
+    disposicao: resposta.headers.get("content-disposition") ?? "attachment",
+  };
+};
+
 const pegar = <T>(esquema: { parse: (dado: unknown) => T }, caminho: string, consulta?: Consulta) =>
   chamar(esquema, caminho, consulta);
 

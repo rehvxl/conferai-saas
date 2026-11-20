@@ -69,11 +69,13 @@ export const AvisosDoContexto = ({
   );
 };
 
-// Exportar PDF e planilha ainda não existe na API: o menu mostra as opções desabilitadas, com o motivo.
-export const exportacaoIndisponivel: ItemMenu[] = ["PDF", "Planilha"].map((rotulo) => ({
-  rotulo: `${rotulo}, exportação ainda não disponível`,
-  desabilitado: true,
-}));
+// Sem Simulação gravada não há arquivo para baixar (a exportação é do que está salvo).
+export const exportacaoIndisponivel = (motivo: string): ItemMenu[] =>
+  ["PDF", "Planilha", "CSV"].map((rotulo) => ({
+    rotulo: `${rotulo}, ${motivo}`,
+    desabilitado: true,
+  }));
+
 export const dependeDeSugerida = (s: Simulacao) =>
   s.itens.filter((i) => i.estado === "sugerida" || i.estado === "a-revisar");
 

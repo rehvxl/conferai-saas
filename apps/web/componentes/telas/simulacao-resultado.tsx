@@ -183,7 +183,16 @@ export const ResultadoDaSimulacao = ({
               }
               itens={
                 integrado
-                  ? exportacaoIndisponivel
+                  ? avulsa
+                    ? exportacaoIndisponivel("salve a Simulação para exportar")
+                    : [
+                        ["PDF, com o bloco de rastreabilidade em cada página", "pdf"],
+                        ["Planilha, com a memória de cálculo", "xlsx"],
+                        ["CSV, com as colunas da tela", "csv"],
+                      ].map(([rotulo, formato]) => ({
+                        rotulo: rotulo as string,
+                        aoEscolher: () => window.location.assign(`${hrefBase}/exportar/${formato}`),
+                      }))
                   : [
                       {
                         rotulo:

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComo, hidratada, semViolacoes, sql, URL_API, URL_WEB } from "./e2e-apoio";
 import { CNPJS_DA_FONTE } from "./e2e-preparar";
@@ -140,15 +141,32 @@ test("S2, S4: simula a partir de um Item sugerido, com aviso, rastreabilidade e 
   await expect(memoria.getByRole("group", { name: "Rastreabilidade do resultado" })).toBeVisible();
   await semViolacoes(page);
 
-  // Sem Transição nem exportação (ainda sem API): o menu diz o motivo.
+  // A aba Transição (onda 2) ainda não tem dados reais com a API.
   await expect(
     page.getByRole("navigation", { name: "Visões da Simulação" }).getByRole("link"),
   ).toHaveText(["Resultado", "Memória de cálculo"]);
-  await page.getByRole("button", { name: /^Exportar/ }).click();
-  await expect(
-    page.getByRole("menuitem", { name: "PDF, exportação ainda não disponível" }),
-  ).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Escape");
+
+  // Exportar baixa o arquivo gerado pela API, na mesma sessão: o tipo confere com o conteúdo.
+  const baixar = async (item: RegExp) => {
+    await page.getByRole("button", { name: /^Exportar/ }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name: item }).click(),
+    ]);
+    const caminho = await download.path();
+    return { nome: download.suggestedFilename(), bytes: readFileSync(caminho) };
+  };
+  const pdf = await baixar(/^PDF/);
+  expect(pdf.nome).toMatch(/\.pdf$/);
+  expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  const xlsx = await baixar(/^Planilha/);
+  expect(xlsx.nome).toMatch(/\.xlsx$/);
+  expect(xlsx.bytes.subarray(0, 2).toString()).toBe("PK"); // xlsx é um zip
+  const csv = await baixar(/^CSV/);
+  expect(csv.nome).toMatch(/\.csv$/);
+  expect(csv.bytes.toString("utf8")).toContain("Leite integral");
+  // Na mesma página nada mudou.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Simulação 0001");
 
   // Confirmada a Classificação, a nova Simulação sai sem o aviso e a lista mostra as duas.
   await pelaApi(page, `/empresas-atendidas/${empresaId}/itens/${itemId}/classificacao/confirmar`);
@@ -209,6 +227,12 @@ test("S3: simula avulsa sem gravar e salva numa Empresa atendida", async ({ brow
   await expect(bloco).toContainText("1 informada à mão");
   await expect(page.getByRole("row", { name: /CBS, tributo devido/ })).toBeVisible();
   await semViolacoes(page);
+  // A avulsa não tem arquivo: o menu diz que é preciso salvar.
+  await page.getByRole("button", { name: /^Exportar/ }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "PDF, salve a Simulação para exportar" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   // A avulsa não grava: a Empresa atendida segue sem Simulação.
   const lista = await lerDaApi<{ totalSalvas: number }>(
     page,
@@ -405,6 +429,11 @@ test("Simulação de outra Conta é 404 e a avulsa sem sessão vai ao login", as
     await intrusa.page.goto(rota);
     await expect(intrusa.page.getByRole("heading", { name: "Não encontrado" })).toBeVisible();
   }
+  // O arquivo de outra Conta também é 404, não um download.
+  const arquivo = await intrusa.page
+    .context()
+    .request.get(`${URL_WEB}/empresas/${empresaId}/simulacoes/${s.id}/exportar/pdf`);
+  expect(arquivo.status()).toBe(404);
   await anonima.goto("/simulacao");
   await expect(anonima).toHaveURL(/\/entrar/);
 });

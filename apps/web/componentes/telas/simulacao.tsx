@@ -145,7 +145,7 @@ export const ListaDeSimulacoes = ({
             }
             itens={
               integrado
-                ? exportacaoIndisponivel
+                ? exportacaoIndisponivel("a lista não tem arquivo, exporte cada Simulação")
                 : [
                     {
                       rotulo: "Planilha, com as colunas da tela",
