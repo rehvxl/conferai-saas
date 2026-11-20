@@ -33,7 +33,13 @@ import {
   versaoVigente,
   versoes,
 } from "./fixtures";
-import { listarEmpresasDaApi, listarEmpresasRecentesDaApi, obterEmpresaDaApi } from "./fonte-api";
+import {
+  listarEmpresasDaApi,
+  listarEmpresasRecentesDaApi,
+  listarItensDaApi,
+  obterEmpresaDaApi,
+  obterItemDaApi,
+} from "./fonte-api";
 import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
 import {
   type Assinatura,
@@ -180,6 +186,13 @@ export const contarItens = (itens: Item[]): ContagemPorEstado => {
 
 // `estado` combina por "ou" e `a-revisar` é subconjunto de `sugerida` (D5): pedir "sugerida" traz as duas.
 export const listarItens = async (empresaId: string, f: FiltroDeItens) => {
+  // O filtro da tela é uma lista, mas a tela só liga um estado por vez (o `ou` é do protótipo).
+  if (apiIntegrada())
+    return listarItensDaApi(
+      empresaId,
+      { ...f, estado: f.estado?.length === 1 ? f.estado[0] : undefined },
+      TAMANHO_DA_PAGINA,
+    );
   const todos = itensDaEmpresa(empresaId);
   const q = sem((f.q ?? "").trim());
   const estados = f.estado ?? [];
@@ -206,7 +219,9 @@ export const listarItens = async (empresaId: string, f: FiltroDeItens) => {
 };
 
 export const obterItem = async (empresaId: string, itemId: string) =>
-  itensDaEmpresa(empresaId).find((i) => i.id === itemId) ?? null;
+  apiIntegrada()
+    ? obterItemDaApi(empresaId, itemId)
+    : (itensDaEmpresa(empresaId).find((i) => i.id === itemId) ?? null);
 
 export const obterImportacao = async (id: string): Promise<ImportacaoDeItens | null> =>
   importacoes.find((i) => i.id === id) ?? null;

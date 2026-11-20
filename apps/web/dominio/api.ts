@@ -13,6 +13,7 @@ import {
   CClassTribDetalheSchema,
   ClassificacaoSimplesDetalheSchema,
   ContaDoAdminSchema,
+  ContagensDaContaSchema,
   ContaSchema,
   DadosPublicosDoCnpjSchema,
   DiferencasEntreVersoesSchema,
@@ -20,11 +21,13 @@ import {
   EstadoDaSincronizacaoSchema,
   HistoricoDeConcessoesSchema,
   HistoricoDoCodigoSchema,
+  ItemSchema,
   ListaAtividadesSimplesSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaDeContasDoAdminSchema,
   ListaDeEmpresasAtendidasSchema,
+  ListaDeItensSchema,
   ListaNbsSchema,
   ListaNcmSchema,
   ListaVersoesTabelasSchema,
@@ -61,6 +64,8 @@ export class ErroDaApi extends Error {
     readonly titulo = "",
     // Erros do cálculo quando a API recusa uma Simulação (422), um por regra violada.
     readonly erros: NonNullable<Problema["erros"]> = [],
+    // Campos inválidos de um 400, com a mensagem em português.
+    readonly campos: { caminho: string; mensagem: string }[] = [],
   ) {
     super(`API respondeu ${status} (${codigo})`);
   }
@@ -73,7 +78,11 @@ type Parametros = Record<string, string | number | undefined>;
 // escrita). Sem sessão a Conta vai para o login, salvo `"opcional"` (o shell do painel também serve as
 // telas públicas, como as tabelas: sem sessão ele só fica sem os dados da Conta); "não encontrado" numa
 // leitura vira o 404 da página.
-type Opcoes = { sessao?: boolean | "opcional"; metodo?: "GET" | "POST" | "PATCH"; corpo?: unknown };
+type Opcoes = {
+  sessao?: boolean | "opcional";
+  metodo?: "GET" | "POST" | "PATCH" | "DELETE";
+  corpo?: unknown;
+};
 
 const chamar = async <T>(
   esquema: { parse: (dado: unknown) => T },
@@ -113,6 +122,7 @@ const chamar = async <T>(
       problema.success ? problema.data.codigo : "erro_da_api",
       problema.success ? problema.data.title : "",
       problema.success ? problema.data.erros : undefined,
+      problema.success ? problema.data.campos : [],
     );
   }
   return esquema.parse(resposta.status === 204 ? null : await resposta.json());
@@ -134,6 +144,8 @@ type DadosDaEmpresa = {
   uf: string;
   regime: string;
 };
+
+type DadosDoItem = { descricao: string; tipo: string; codigo: string | null; unidade: string };
 
 export const api = {
   versoes: () => pegar(ListaVersoesTabelasSchema, "/tabelas/versoes"),
@@ -228,6 +240,33 @@ export const api = {
       `/empresas-atendidas/${seg(id)}`,
       {},
       { ...daConta, metodo: "PATCH", corpo },
+    ),
+  // Itens do catálogo (I1 a I3) e as contagens por Empresa atendida.
+  contagensDeItens: () => chamar(ContagensDaContaSchema, "/itens/contagens", {}, daConta),
+  itens: (empresaId: string, c: Parametros) =>
+    chamar(ListaDeItensSchema, `/empresas-atendidas/${seg(empresaId)}/itens`, c, daConta),
+  item: (empresaId: string, id: string) =>
+    chamar(ItemSchema, `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`, {}, daConta),
+  cadastrarItem: (empresaId: string, corpo: DadosDoItem) =>
+    chamar(
+      ItemSchema,
+      `/empresas-atendidas/${seg(empresaId)}/itens`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  editarItem: (empresaId: string, id: string, corpo: Partial<DadosDoItem>) =>
+    chamar(
+      ItemSchema,
+      `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
+      {},
+      { ...daConta, metodo: "PATCH", corpo },
+    ),
+  excluirItem: (empresaId: string, id: string) =>
+    chamar(
+      { parse: () => undefined },
+      `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
+      {},
+      { ...daConta, metodo: "DELETE" },
     ),
 };
 

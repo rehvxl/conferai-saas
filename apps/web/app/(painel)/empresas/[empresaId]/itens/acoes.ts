@@ -1,0 +1,59 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { api, apiIntegrada } from "../../../../../dominio/api";
+import { falha, type ResultadoDaAcao } from "../../../../../dominio/resultado-da-acao";
+
+// Escritas de I1 a I3. Com `API_URL` vão à API (que valida o NCM ou NBS, isola por Conta e recusa Empresa
+// arquivada); sem ela os protótipos seguem com dados ilustrativos. Descrição de Item nunca vai a log.
+export type DadosDoItemNoForm = {
+  descricao: string;
+  tipo: string;
+  codigo: string;
+  unidade: string;
+};
+
+const atualizarTelas = () => revalidatePath("/", "layout");
+
+export async function criarItem(
+  empresaId: string,
+  dados: DadosDoItemNoForm,
+): Promise<ResultadoDaAcao<{ id: string }>> {
+  if (!apiIntegrada()) return { ok: true, id: "i_novo" };
+  try {
+    const item = await api.cadastrarItem(empresaId, { ...dados, codigo: dados.codigo || null });
+    atualizarTelas();
+    return { ok: true, id: item.id };
+  } catch (erro) {
+    return falha(erro);
+  }
+}
+
+export async function editarItem(
+  empresaId: string,
+  id: string,
+  dados: Partial<DadosDoItemNoForm>,
+): Promise<ResultadoDaAcao> {
+  if (!apiIntegrada()) return { ok: true };
+  try {
+    await api.editarItem(empresaId, id, {
+      ...dados,
+      ...(dados.codigo !== undefined && { codigo: dados.codigo || null }),
+    });
+    atualizarTelas();
+    return { ok: true };
+  } catch (erro) {
+    return falha(erro);
+  }
+}
+
+export async function excluirItem(empresaId: string, id: string): Promise<ResultadoDaAcao> {
+  if (!apiIntegrada()) return { ok: true };
+  try {
+    await api.excluirItem(empresaId, id);
+    atualizarTelas();
+    return { ok: true };
+  } catch (erro) {
+    return falha(erro);
+  }
+}

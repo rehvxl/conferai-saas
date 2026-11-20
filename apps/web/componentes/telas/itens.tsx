@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { editarItem, excluirItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import {
   type ContagemPorEstado,
   type EmpresaAtendida,
@@ -13,6 +14,7 @@ import {
 import { confirmar, corrigir, manterConfirmada, reabrir, sugerir } from "../../dominio/transicoes";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { type AcoesDoItem, PainelDoItem } from "../itens/painel-do-item";
+import { JANELA_DE_DESFAZER_MS, useExclusaoAdiada } from "../itens/usar-exclusao-adiada";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
 import { useAtalho } from "../painel/atalhos";
 import { RegiaoComEstados } from "../painel/regiao";
@@ -46,6 +48,7 @@ export const TelaItens = ({
   versaoVigente,
   itemAberto,
   tabelasDesatualizadas,
+  integrado,
 }: {
   empresa: EmpresaAtendida;
   pagina: {
@@ -60,6 +63,8 @@ export const TelaItens = ({
   versaoVigente: VersaoDasTabelas;
   itemAberto: Item | null;
   tabelasDesatualizadas: boolean;
+  // Com a API: Itens reais (criar, editar e excluir gravam); a Classificação segue ilustrativa até a #30.
+  integrado: boolean;
 }) => {
   const router = useRouter();
   const base = `/empresas/${empresa.id}/itens`;
@@ -73,6 +78,23 @@ export const TelaItens = ({
   const [menuAberto, setMenuAberto] = useState(false);
   const [excluido, setExcluido] = useState<{ id: string; descricao: string } | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
+  const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const [focoNaLista, setFocoNaLista] = useState(0);
+  const exclusao = useExclusaoAdiada({
+    excluir: async (id) => {
+      const r = await excluirItem(empresa.id, id);
+      return r.ok ? undefined : r.erro;
+    },
+    // A API recusou: o Item volta à lista e a tela diz por quê.
+    aoFalhar: (id, erro) => {
+      setSubst((s) => {
+        const { [id]: _, ...resto } = s;
+        return resto;
+      });
+      setErroDaAcao(erro);
+    },
+  });
 
   const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
   const atual = (id: string, item: Item) => {
@@ -139,18 +161,31 @@ export const TelaItens = ({
     reabrir: () => registrar(i, reabrir(i)),
     manter: () => registrar(i, manterConfirmada(i)),
     corrigir: (c) => registrar(i, corrigir(i, c)),
-    editar: (d) =>
+    editar: async (d) => {
+      if (integrado) {
+        const r = await editarItem(empresa.id, i.id, {
+          descricao: d.descricao,
+          codigo: d.codigoInformado,
+          unidade: d.unidade,
+        });
+        return r.ok ? undefined : r.erro;
+      }
       registrar(i, {
         ...i,
         descricao: d.descricao,
         codigoInformado: d.codigoInformado || undefined,
         unidade: d.unidade,
-      }),
+      });
+      return undefined;
+    },
     excluir: () => {
+      setErroDaAcao(null);
       registrar(i, "excluido");
+      exclusao.agendar(i.id);
       setExcluido({ id: i.id, descricao: i.descricao });
       router.replace(montarUrl(base, params, { item: undefined }));
-      setTimeout(() => setExcluido((e) => (e?.id === i.id ? null : e)), 8000);
+      setFocoNaLista((n) => n + 1);
+      setTimeout(() => setExcluido((e) => (e?.id === i.id ? null : e)), JANELA_DE_DESFAZER_MS);
     },
     pedir: () => {
       setPedindo(true);
@@ -304,11 +339,16 @@ export const TelaItens = ({
           <Botao
             variante="secundario"
             onClick={() => {
-              for (const i of linhas.filter((x) => selecionadas.has(x.id)))
+              setErroDaAcao(null);
+              const marcados = linhas.filter((x) => selecionadas.has(x.id));
+              for (const i of marcados) {
                 registrar(i, "excluido");
-              setExcluido({ id: "varios", descricao: `${selecionadas.size} Itens` });
+                exclusao.agendar(i.id);
+              }
+              setExcluido({ id: "varios", descricao: `${marcados.length} Itens` });
               setSelecionadas(new Set());
-              setTimeout(() => setExcluido(null), 8000);
+              setFocoNaLista((n) => n + 1);
+              setTimeout(() => setExcluido(null), JANELA_DE_DESFAZER_MS);
             }}
           >
             Excluir marcados
@@ -384,8 +424,18 @@ export const TelaItens = ({
     </div>
   );
 
+  // Depois de excluir o foco volta à lista (a linha que o abriu já saiu): na primeira linha, ou em
+  // "Novo Item" se a lista ficou vazia.
+  useEffect(() => {
+    if (!focoNaLista) return;
+    const destino =
+      raiz.current?.querySelector<HTMLElement>("tbody a") ??
+      raiz.current?.querySelector<HTMLElement>('[aria-keyshortcuts="n"]');
+    destino?.focus();
+  }, [focoNaLista]);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={raiz} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="texto-titulo-pagina">Itens</h1>
@@ -489,6 +539,17 @@ export const TelaItens = ({
           aoCancelar={() => setTarefa(null)}
         />
       )}
+      {integrado && (
+        <Aviso tom="info" titulo="A Classificação ainda é ilustrativa">
+          Os Itens, a busca e os filtros são reais. O estado, a base legal e as ações de
+          Classificação (sugerir, confirmar, corrigir) não são salvos até a issue #30.
+        </Aviso>
+      )}
+      {erroDaAcao && (
+        <Aviso tom="erro" titulo="Não foi possível excluir">
+          {erroDaAcao}
+        </Aviso>
+      )}
       {excluido && (
         <Aviso
           tom="sucesso"
@@ -497,6 +558,7 @@ export const TelaItens = ({
             <Botao
               variante="secundario"
               onClick={() => {
+                exclusao.cancelarTodas();
                 setSubst((s) => {
                   const resto = { ...s };
                   for (const k of Object.keys(resto))

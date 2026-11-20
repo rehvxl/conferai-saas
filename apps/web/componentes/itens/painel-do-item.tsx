@@ -22,7 +22,12 @@ export type AcoesDoItem = {
   manter: () => void;
   pedir: () => void;
   corrigir: (codigos: { cst: string; cClassTrib: string }) => void;
-  editar: (dados: { descricao: string; codigoInformado: string; unidade: string }) => void;
+  // Devolve a mensagem de erro quando a API recusa; o formulário só fecha se não houver.
+  editar: (dados: {
+    descricao: string;
+    codigoInformado: string;
+    unidade: string;
+  }) => Promise<string | undefined>;
   excluir: () => void;
 };
 
@@ -87,8 +92,9 @@ export const PainelDoItem = ({
       ) : editando ? (
         <FormularioDeEdicao
           item={item}
-          aoSalvar={(d) => {
-            acoes.editar(d);
+          aoSalvar={async (d) => {
+            const erro = await acoes.editar(d);
+            if (erro) return erro;
             setEditando(false);
           }}
           aoCancelar={() => setEditando(false)}
@@ -406,21 +412,39 @@ const FormularioDeEdicao = ({
   aoCancelar,
 }: {
   item: Item;
-  aoSalvar: (d: { descricao: string; codigoInformado: string; unidade: string }) => void;
+  aoSalvar: (d: {
+    descricao: string;
+    codigoInformado: string;
+    unidade: string;
+  }) => Promise<string | undefined>;
   aoCancelar: () => void;
 }) => {
   const [descricao, setDescricao] = useState(item.descricao);
   const [codigo, setCodigo] = useState(item.codigoInformado ?? "");
   const [unidade, setUnidade] = useState(item.unidade);
   const [erro, setErro] = useState<string>();
+  const [erroDoCodigo, setErroDoCodigo] = useState<string>();
+  const [falhou, setFalhou] = useState<string>();
+  const [salvando, setSalvando] = useState(false);
   return (
     <form
       noValidate
       className="flex flex-col gap-3"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (!descricao.trim()) return setErro("Digite a descrição do Item.");
-        aoSalvar({ descricao: descricao.trim(), codigoInformado: codigo, unidade });
+        const digitos = item.tipo === "servico" ? 9 : 8;
+        const so = codigo.replace(/\D/g, "");
+        if (codigo && so.length !== digitos)
+          return setErroDoCodigo(
+            `O ${item.tipo === "servico" ? "NBS" : "NCM"} tem ${digitos} dígitos. Confira ou deixe em branco.`,
+          );
+        setSalvando(true);
+        setFalhou(
+          (await aoSalvar({ descricao: descricao.trim(), codigoInformado: codigo, unidade })) ||
+            undefined,
+        );
+        setSalvando(false);
       }}
     >
       <Campo rotulo="Descrição" erro={erro}>
@@ -436,13 +460,16 @@ const FormularioDeEdicao = ({
         )}
       </Campo>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo rotulo={item.tipo === "servico" ? "NBS" : "NCM"} opcional>
+        <Campo rotulo={item.tipo === "servico" ? "NBS" : "NCM"} opcional erro={erroDoCodigo}>
           {(p) => (
             <CampoTexto
               {...p}
               className="texto-codigo"
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value)}
+              onChange={(e) => {
+                setCodigo(e.target.value);
+                setErroDoCodigo(undefined);
+              }}
             />
           )}
         </Campo>
@@ -457,8 +484,13 @@ const FormularioDeEdicao = ({
           )}
         </Campo>
       </div>
+      {falhou && (
+        <Aviso tom="erro" titulo="Não foi possível salvar o Item">
+          {falhou}
+        </Aviso>
+      )}
       <div className="flex gap-2">
-        <Botao variante="primario" type="submit">
+        <Botao variante="primario" type="submit" disabled={salvando}>
           Salvar Item
         </Botao>
         <Botao variante="secundario" onClick={aoCancelar}>

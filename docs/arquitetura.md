@@ -57,7 +57,7 @@ flowchart LR
 | `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 | a criar com o módulo |
 | `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 | [`docs/arquitetura/assinaturas.md`](arquitetura/assinaturas.md) |
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 | a criar com o módulo |
-| `catalogo` | Itens por Empresa atendida, importação de planilha | 1 | a criar com o módulo |
+| `catalogo` | Itens por Empresa atendida (criar, editar, excluir, listar por estado da Classificação e buscar); importação de planilha na #29 | 1 | [`docs/arquitetura/catalogo.md`](arquitetura/catalogo.md) |
 | `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 | [`docs/arquitetura/classificacao.md`](arquitetura/classificacao.md) |
 | `contas` | Conta, login (e-mail e senha, Google; Apple na onda 4), aceite dos termos | 1 | [`docs/arquitetura/contas.md`](arquitetura/contas.md) |
 | `email` | Porta de e-mail (SMTP; Mailpit em desenvolvimento) | 1 | a criar com o módulo |

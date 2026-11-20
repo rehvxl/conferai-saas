@@ -183,7 +183,7 @@ export const ClassificacaoAvulsa = ({
               manter: () => {},
               pedir,
               corrigir: () => {},
-              editar: () => {},
+              editar: async () => undefined,
               excluir: () => {},
             }}
             avulsa={{

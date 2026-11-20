@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { limparCnpj } from "../../../componentes/ui/cnpj";
 import { api, apiIntegrada, ErroDaApi } from "../../../dominio/api";
 import { consultarCnpj, type FiltroDeEmpresas, listarEmpresas } from "../../../dominio/fonte";
+import { falha, type ResultadoDaAcao } from "../../../dominio/resultado-da-acao";
 import type { ResultadoConsultaCnpj } from "../../../dominio/tipos";
 
 // Escritas e consulta de E2 e E4. Com `API_URL` vão à API (que decide limite, duplicidade e CNPJ baixado);
@@ -15,21 +16,6 @@ export type DadosDaEmpresaNoForm = {
   municipio: string;
   uf: string;
   regime: string;
-};
-
-export type ResultadoDaAcao<T = object> =
-  | ({ ok: true } & T)
-  | { ok: false; erro: string; codigo?: string };
-
-const falha = (erro: unknown): { ok: false; erro: string; codigo?: string } => {
-  if (erro instanceof ErroDaApi) {
-    return {
-      ok: false,
-      erro: erro.titulo || "Não foi possível falar com o servidor. Nada foi alterado.",
-      codigo: erro.codigo,
-    };
-  }
-  throw erro;
 };
 
 export async function consultarCnpjDaEmpresa(cnpj: string): Promise<ResultadoConsultaCnpj> {
