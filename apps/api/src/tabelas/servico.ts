@@ -1,5 +1,5 @@
 import type { VersaoTabelasResumo } from "@conferai/contratos";
-import type { TabelasSimples } from "@conferai/motor";
+import type { TabelasCbsIbs, TabelasSimples } from "@conferai/motor";
 import type postgres from "postgres";
 import { resolverVersao } from "./versao.ts";
 
@@ -42,6 +42,10 @@ export type Tabelas = {
   tabelasDoSimples(
     opcoes: OpcoesDeVersao,
   ): Promise<{ versao: VersaoTabelasResumo; tabelas: TabelasSimples | null }>;
+  // Tabelas do regime regular (CBS, IBS e Imposto Seletivo) para o motor.
+  tabelasDoMotor(
+    opcoes: OpcoesDeVersao,
+  ): Promise<{ versao: VersaoTabelasResumo; tabelas: TabelasCbsIbs }>;
 };
 
 export const criarTabelas = ({ sql }: { sql: postgres.Sql }): Tabelas => ({
@@ -83,5 +87,14 @@ export const criarTabelas = ({ sql }: { sql: postgres.Sql }): Tabelas => ({
       select retrato_motor -> 'simples' as simples from tabelas.versao where id = ${versao.id}
     `;
     return { versao, tabelas: linha?.simples ?? null };
+  },
+  async tabelasDoMotor(opcoes) {
+    const versao = await resolverVersao(sql, opcoes);
+    const [linha] = await sql<{ retrato_motor: Record<string, unknown> }[]>`
+      select retrato_motor from tabelas.versao where id = ${versao.id}
+    `;
+    const retrato = { ...(linha?.retrato_motor ?? {}) };
+    delete retrato.simples;
+    return { versao, tabelas: retrato as unknown as TabelasCbsIbs };
   },
 });

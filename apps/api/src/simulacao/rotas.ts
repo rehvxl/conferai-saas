@@ -1,0 +1,146 @@
+import {
+  ComparacaoSimulacaoSchema,
+  EntradaSimulacaoSchema,
+  ListaSimulacoesSchema,
+  ProblemaSchema,
+  SimulacaoSchema,
+  SimulacoesQuerySchema,
+} from "@conferai/contratos";
+import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import type { Ambiente } from "../ambiente.ts";
+import { exigirConta } from "../contas/index.ts";
+import type { Simulacoes } from "./servico.ts";
+
+const problema = (descricao: string) => ({
+  description: descricao,
+  content: { "application/problem+json": { schema: ProblemaSchema } },
+});
+const ok = <T extends z.ZodType>(descricao: string, schema: T) => ({
+  description: descricao,
+  content: { "application/json": { schema } },
+});
+const sessaoRequerida = [{ sessao: [] }];
+const tags = ["simulacao"];
+const DaEmpresa = z.object({ empresaId: z.string().min(1) });
+const DaSimulacao = DaEmpresa.extend({ simulacaoId: z.string().min(1) });
+const naoEncontrada = problema("A Empresa atendida ou a Simulação não existe ou é de outra Conta");
+const arquivada = problema("Empresa atendida arquivada é só leitura");
+const itemRecusado = problema("Entrada recusada pelo motor para um ou mais Itens");
+const semClassificacao = problema("Item do catálogo sem Classificação");
+const limite = problema("Limite de Simulações do Plano atingido");
+
+export const registrarSimulacao = (app: OpenAPIHono<Ambiente>, simulacao: Simulacoes) => {
+  app.use("/empresas-atendidas/*/simulacoes", exigirConta);
+  app.use("/empresas-atendidas/*/simulacoes/*", exigirConta);
+  app.use("/simulacoes/avulsas", exigirConta);
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/empresas-atendidas/{empresaId}/simulacoes",
+      tags,
+      summary: "Simula e grava a operação na Empresa atendida",
+      security: sessaoRequerida,
+      request: {
+        params: DaEmpresa,
+        body: { content: { "application/json": { schema: EntradaSimulacaoSchema } } },
+      },
+      responses: {
+        201: ok("Simulação gravada", SimulacaoSchema),
+        400: itemRecusado,
+        401: problema("Sem sessão"),
+        402: limite,
+        404: naoEncontrada,
+        409: arquivada,
+        422: itemRecusado,
+      },
+    }),
+    async (c) => {
+      const { empresaId } = c.req.valid("param");
+      return c.json(await simulacao.criar(c.get("contaId"), empresaId, c.req.valid("json")), 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/empresas-atendidas/{empresaId}/simulacoes",
+      tags,
+      summary: "Lista as Simulações gravadas da Empresa atendida",
+      security: sessaoRequerida,
+      request: { params: DaEmpresa, query: SimulacoesQuerySchema },
+      responses: {
+        200: ok("Lista paginada", ListaSimulacoesSchema),
+        401: problema("Sem sessão"),
+        404: naoEncontrada,
+      },
+    }),
+    async (c) => {
+      const { empresaId } = c.req.valid("param");
+      return c.json(await simulacao.listar(c.get("contaId"), empresaId, c.req.valid("query")), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}",
+      tags,
+      summary: "Detalhe de uma Simulação gravada",
+      security: sessaoRequerida,
+      request: { params: DaSimulacao },
+      responses: {
+        200: ok("Simulação", SimulacaoSchema),
+        401: problema("Sem sessão"),
+        404: naoEncontrada,
+      },
+    }),
+    async (c) => {
+      const { empresaId, simulacaoId } = c.req.valid("param");
+      return c.json(await simulacao.obter(c.get("contaId"), empresaId, simulacaoId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}/refazer",
+      tags,
+      summary: "Refaz a Simulação com a Versão vigente e compara com a original",
+      security: sessaoRequerida,
+      request: { params: DaSimulacao },
+      responses: {
+        201: ok("Simulação refeita e comparação", ComparacaoSimulacaoSchema),
+        401: problema("Sem sessão"),
+        402: limite,
+        404: naoEncontrada,
+        409: arquivada,
+        422: itemRecusado,
+      },
+    }),
+    async (c) => {
+      const { empresaId, simulacaoId } = c.req.valid("param");
+      return c.json(await simulacao.refazer(c.get("contaId"), empresaId, simulacaoId), 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/simulacoes/avulsas",
+      tags,
+      summary: "Simulação avulsa (não grava, consome o limite do Plano)",
+      security: sessaoRequerida,
+      request: { body: { content: { "application/json": { schema: EntradaSimulacaoSchema } } } },
+      responses: {
+        200: ok("Resultado sem gravar", SimulacaoSchema),
+        400: itemRecusado,
+        401: problema("Sem sessão"),
+        402: limite,
+        409: semClassificacao,
+        422: itemRecusado,
+      },
+    }),
+    async (c) => c.json(await simulacao.avulsa(c.get("contaId"), c.req.valid("json")), 200),
+  );
+};
