@@ -269,7 +269,7 @@ const rotuloDaAcao = (a: AcaoDaClassificacao, origem: "regra" | "ia") =>
 
 // A base legal da regra é a fundamentação da tabela: "LC 214/2025, art. 125" vira norma e dispositivo (o que
 // vem antes e depois da primeira vírgula); "Art. 125", sem norma, fica sob a tabela do cClassTrib que a traz.
-const paraBaseLegal = (texto: string, cClassTrib: string): BaseLegalComTrecho => {
+export const paraBaseLegal = (texto: string, cClassTrib: string): BaseLegalComTrecho => {
   const [norma = "", ...resto] = texto.split(",");
   return {
     norma: resto.length ? norma.trim() : `Tabela cClassTrib ${cClassTrib}`,

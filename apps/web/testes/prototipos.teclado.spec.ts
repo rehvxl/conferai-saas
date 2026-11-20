@@ -10,6 +10,9 @@ const abrir = async (page: Page, url: string) => {
   await page.waitForFunction(() =>
     Object.keys(document.querySelector("main") ?? {}).some((k) => k.startsWith("__reactFiber")),
   );
+  // Com `loading.tsx` o React serve o conteúdo num <div hidden id="S:n"> e o move para o lugar: até ele
+  // sumir, os localizadores veriam o conteúdo duas vezes.
+  await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'));
 };
 
 test.describe("paleta Ctrl/⌘ K e troca de Empresa atendida", () => {
@@ -236,6 +239,7 @@ test.describe("formulários", () => {
   }) => {
     await abrir(page, "/simulacao");
     await page.getByLabel("Descrição do Item").fill("Caixa de papelão ondulado");
+    await page.getByLabel("NCM ou NBS").fill("4819.10.00");
     await page.getByLabel("cClassTrib").fill("900001");
     await page.getByLabel(/Valor de/).fill("1000,00");
     await page.getByLabel(/Valor de/).press("ControlOrMeta+Enter");

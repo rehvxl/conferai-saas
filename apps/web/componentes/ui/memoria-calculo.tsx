@@ -8,6 +8,8 @@ export type EtapaCalculo = {
   base: string;
   aliquota: string;
   valor: string;
+  // Fórmula do tratamento, como a tabela a publica (memória de cálculo da API).
+  expressao?: string;
 };
 
 type Props = Parameters<typeof BlocoRastreabilidade>[0];
@@ -54,6 +56,11 @@ export const MemoriaCalculo = ({
               <tr key={e.etapa} className="border-b border-divisor">
                 <th scope="row" className="px-3 py-1.5 text-left font-normal">
                   {e.etapa}
+                  {e.expressao && (
+                    <code className="texto-codigo mt-0.5 block max-w-md break-words text-grafite">
+                      {e.expressao}
+                    </code>
+                  )}
                 </th>
                 <td className="texto-numero px-3 py-1.5 text-right">{e.base}</td>
                 <td className="texto-numero px-3 py-1.5 text-right">{e.aliquota}</td>

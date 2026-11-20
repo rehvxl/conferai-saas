@@ -7,6 +7,7 @@ import type {
   AcaoDoPainelSimulado,
   AutorizarGoogleSimulado,
   ClassificacaoAvulsaEntrada,
+  EntradaSimulacao,
   Problema,
   SimulacaoSimplesEntrada,
 } from "@conferai/contratos";
@@ -15,6 +16,7 @@ import {
   ClassificacaoAvulsaSchema,
   ClassificacaoSchema,
   ClassificacaoSimplesDetalheSchema,
+  ComparacaoSimulacaoSchema,
   ContaDoAdminSchema,
   ContagensDaContaSchema,
   ContaSchema,
@@ -35,6 +37,7 @@ import {
   ListaDeItensSchema,
   ListaNbsSchema,
   ListaNcmSchema,
+  ListaSimulacoesSchema,
   ListaVersoesTabelasSchema,
   NbsDetalheSchema,
   NcmDetalheSchema,
@@ -45,6 +48,7 @@ import {
   RetornoSimuladoSchema,
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
+  SimulacaoSchema,
   SimulacaoSimplesSchema,
   TarefaClassificarTodosSchema,
 } from "@conferai/contratos";
@@ -141,6 +145,35 @@ const chamar = async <T>(
   return esquema.parse(
     resposta.status === 204 ? null : csv ? await resposta.text() : await resposta.json(),
   );
+};
+
+// Arquivo exportado pela API (PDF, planilha, CSV), com a sessão da Conta. `null`: a Simulação não existe ou é de
+// outra Conta.
+export const baixarExportacao = async (simulacaoId: string, formato: "pdf" | "xlsx" | "csv") => {
+  let resposta: Response;
+  try {
+    resposta = await fetch(
+      new URL(
+        `/simulacoes/${encodeURIComponent(simulacaoId)}/exportar.${formato}`,
+        process.env.API_URL ?? "http://localhost:3001",
+      ),
+      {
+        cache: "no-store",
+        headers: { cookie: (await cookies()).toString() },
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+  } catch {
+    throw new ErroDaApi(0, "api_indisponivel");
+  }
+  if (resposta.status === 401) redirect("/entrar");
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw new ErroDaApi(resposta.status, "erro_da_api");
+  return {
+    corpo: await resposta.arrayBuffer(),
+    tipo: resposta.headers.get("content-type") ?? "application/octet-stream",
+    disposicao: resposta.headers.get("content-disposition") ?? "attachment",
+  };
 };
 
 const pegar = <T>(esquema: { parse: (dado: unknown) => T }, caminho: string, consulta?: Consulta) =>
@@ -352,6 +385,32 @@ export const api = {
       `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}/rejeitadas.csv`,
       {},
       daConta,
+    ),
+  // Simulações (S1 a S5): gravadas na Empresa atendida ou avulsas; nenhuma rota altera uma gravada.
+  simulacoes: (empresaId: string, c: Parametros) =>
+    chamar(ListaSimulacoesSchema, `/empresas-atendidas/${seg(empresaId)}/simulacoes`, c, daConta),
+  simulacao: (empresaId: string, id: string) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}`,
+      {},
+      daConta,
+    ),
+  criarSimulacao: (empresaId: string, corpo: EntradaSimulacao) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  simularAvulsa: (corpo: EntradaSimulacao) =>
+    chamar(SimulacaoSchema, "/simulacoes/avulsas", {}, { ...daConta, metodo: "POST", corpo }),
+  refazerSimulacao: (empresaId: string, id: string) =>
+    chamar(
+      ComparacaoSimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}/refazer`,
+      {},
+      { ...daConta, metodo: "POST" },
     ),
 };
 

@@ -210,7 +210,9 @@ export const SimulacaoSchema = z
   .object({
     id: z.string(),
     empresaId: z.string().nullable(),
-    numero: z.number().int().positive(),
+    numero: z.number().int().nonnegative().meta({
+      description: "Sequência por Empresa atendida; 0 na Simulação avulsa, que não é gravada.",
+    }),
     criadaEm: z.iso.datetime(),
     salva: z.boolean(),
     simulacaoOriginalId: z.string().nullable(),
@@ -228,10 +230,15 @@ export const ListaSimulacoesSchema = z
         criadaEm: z.iso.datetime(),
         dataOperacao: z.iso.date(),
         versao: VersaoTabelasResumoSchema,
+        uf: z.string().length(2),
+        totalItens: z.number().int().nonnegative(),
         classificacaoNaoConfirmada: z.boolean(),
         totais: TotaisSimulacaoSchema,
       }),
     ),
+    totalSalvas: z.number().int().nonnegative().meta({
+      description: "Simulações gravadas da Empresa atendida, sem o filtro da busca.",
+    }),
     paginacao: z.object({
       pagina: z.number().int().positive(),
       tamanhoPagina: z.number().int().positive(),
@@ -241,7 +248,14 @@ export const ListaSimulacoesSchema = z
   })
   .meta({ id: "ListaSimulacoes" });
 
-export const SimulacoesQuerySchema = PaginacaoQuerySchema.meta({ id: "SimulacoesQuery" });
+export const SimulacoesQuerySchema = PaginacaoQuerySchema.extend({
+  q: z.string().trim().min(1).max(100).optional().meta({
+    description: "Número da Simulação ou parte da descrição de um Item.",
+  }),
+  desatualizadas: z.enum(["1"]).optional().meta({
+    description: "`1`: só as Simulações de uma Versão das tabelas anterior à vigente.",
+  }),
+}).meta({ id: "SimulacoesQuery" });
 
 export const IdSimulacaoExportacaoSchema = z
   .object({ simulacaoId: z.string().min(1) })

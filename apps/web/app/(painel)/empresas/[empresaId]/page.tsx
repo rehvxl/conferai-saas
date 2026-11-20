@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ControlesPrototipo } from "../../../../componentes/painel/controles-prototipo";
 import { VisaoGeral } from "../../../../componentes/telas/empresa-visao-geral";
+import { apiIntegrada } from "../../../../dominio/api";
 import { listarSimulacoes, listarVersoes, obterEmpresa } from "../../../../dominio/fonte";
+import { contextoDaSimulacao } from "../../../../dominio/simulacao-contexto";
 import { simulado } from "../../../../prototipo/simulado";
 
 export const generateMetadata = async ({
@@ -25,8 +27,16 @@ export default async function VisaoGeralDaEmpresa({
   const query = await searchParams;
   const empresa = await obterEmpresa(empresaId);
   if (!empresa) notFound();
-  const [versoes, lista] = await Promise.all([listarVersoes(), listarSimulacoes(empresaId, {})]);
-  const vigente = versoes.find((v) => v.vigente) ?? (versoes[0] as (typeof versoes)[number]);
+  const [versoes, lista, contexto] = await Promise.all([
+    listarVersoes(),
+    listarSimulacoes(empresaId, {}),
+    // Com a API, "desatualizada" é em relação à Versão vigente real, não à ilustrativa.
+    apiIntegrada() ? contextoDaSimulacao() : undefined,
+  ]);
+  const vigente =
+    contexto?.versaoVigente ??
+    versoes.find((v) => v.vigente) ??
+    (versoes[0] as (typeof versoes)[number]);
   const desatualizadas = lista.linhas.filter((s) => s.versao.id !== vigente.id).length;
   return (
     <>

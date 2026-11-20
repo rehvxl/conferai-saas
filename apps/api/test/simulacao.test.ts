@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { ComparacaoSimulacao, Simulacao } from "@conferai/contratos";
+import type { ComparacaoSimulacao, ListaSimulacoes, Simulacao } from "@conferai/contratos";
 import { calcularTributos } from "@conferai/motor";
 import readXlsxFile from "read-excel-file/node";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -198,6 +198,44 @@ describe("Simulação CBS/IBS/IS", () => {
     const comp = (await refazer.json()) as ComparacaoSimulacao;
     expect(comp.refeita.simulacaoOriginalId).toBe(original.id);
     expect(comp.refeita.resultado.versao.id).toBe(versaoVigente);
+  });
+
+  it("lista com UF e total de Itens, busca por número ou descrição e filtra as desatualizadas", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const caminho = `/empresas-atendidas/${empresa.id}/simulacoes`;
+    const antiga = (await (
+      await enviar(conta, "POST", caminho, {
+        ...entradaBase({ versaoTabelasId: versaoAntiga }),
+        itens: [{ ...entradaBase().itens[0], descricao: "Parafuso de aço" }],
+      })
+    ).json()) as Simulacao;
+    const recente = (await (
+      await enviar(conta, "POST", caminho, {
+        ...entradaBase(),
+        itens: [
+          { ...entradaBase().itens[0], descricao: "Caixa de 100%_" },
+          { ...entradaBase().itens[0], descricao: "Tampa" },
+        ],
+      })
+    ).json()) as Simulacao;
+    const listar = async (consulta: string) =>
+      (await (await enviar(conta, "GET", `${caminho}${consulta}`)).json()) as ListaSimulacoes;
+    const todas = await listar("");
+    expect(todas.totalSalvas).toBe(2);
+    expect(todas.simulacoes.map((s) => [s.uf, s.totalItens])).toEqual([
+      ["SP", 2],
+      ["SP", 1],
+    ]);
+    const porDescricao = await listar("?q=parafuso");
+    expect(porDescricao.simulacoes.map((s) => s.id)).toEqual([antiga.id]);
+    expect(porDescricao.totalSalvas).toBe(2);
+    expect((await listar(`?q=${recente.numero}`)).simulacoes.map((s) => s.id)).toEqual([
+      recente.id,
+    ]);
+    // % e _ da busca valem como texto, não como curinga.
+    expect((await listar("?q=100%25_")).simulacoes).toHaveLength(1);
+    expect((await listar("?q=%25")).simulacoes).toHaveLength(1);
+    expect((await listar("?desatualizadas=1")).simulacoes.map((s) => s.id)).toEqual([antiga.id]);
   });
 
   it("respeita o limite do Plano", async () => {
