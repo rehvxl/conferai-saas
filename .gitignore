@@ -15,3 +15,6 @@ next-env.d.ts
 
 # Ladle
 apps/web/build/
+
+# Hallmark (capturas e log locais do sloplint)
+.hallmark/

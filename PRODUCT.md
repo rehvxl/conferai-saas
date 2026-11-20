@@ -61,7 +61,7 @@ Em ordem de frequência esperada **[suposição]**: nenhuma pesquisa mede a freq
 - Simulação com Item apenas sugerido avisa isso (59); Simples Nacional avisa o que ainda não cobre (93).
 - Acessibilidade WCAG 2.2 AA e algarismos tabulares alinhados à direita em tabelas (`CODING_STANDARDS.md`, Frontend). Tema claro e escuro desde o início (ADR 0006).
 - Português do Brasil, com acentuação correta, em toda a interface (`CODING_STANDARDS.md`, Idioma).
-- Plano Gratuito não pede cartão (história 12). O Pro custa R$ 99 por mês, sem plano anual e sem teste automático no MVP (decisão do Douglas, PR #67); a página de preços espera a definição dos limites do Pro.
+- Plano Gratuito não pede cartão (história 12). O Pro custa R$ 99 por mês, sem plano anual e sem teste automático no MVP (decisão do Douglas, PR #67); os limites do Pro (Empresas atendidas ilimitadas, 1.000 Classificações com IA por mês, Simulações ilimitadas e histórico completo de Versões das tabelas) foram decididos na revisão do PR #75, por delegação do Douglas, e estão na página de preços.
 - Indefinido: o que o Simulador público limita (uso, campos, se mostra base legal e memória de cálculo, o que o cadastro libera), preço do Plano de API (história 89), equipe por Conta, idiomas além do português.
 - Indefinido: uso do verbo "conferir" na copy (vem do nome) frente ao `_Avoid_` "conferência" da Auditoria no `GLOSSARY.md`.
 
@@ -117,7 +117,7 @@ Do que a pesquisa mostrou que o Conferai não quer ser (visuais ficam para o `DE
 
 - Pesquisas versionadas: `docs/design/pesquisa-identidade.md`, `docs/design/pesquisa-nome.md`, `docs/research/mercado-e-hostinger.md`, `docs/research/receita-federal.md`.
 - Números de pesquisa de terceiros (78%, 62%, 68%, 67,3%, 23%) descrevem o público, não provam o produto: são contexto interno; em página pública só entram com fonte e data e nunca como prova do Conferai.
-- **Ausências que o trabalho futuro não pode fabricar:** clientes, depoimentos, logos de clientes, métricas de uso, logo e fotos do Conferai, pessoa ou razão social que assina a página, e-mail de contato, texto dos termos e da privacidade, limites do Plano Pro, preço do Plano de API, entrevistas com contadores (nenhuma foi feita), resultado da avaliação da Classificação com Itens reais (prevista na estratégia de implementação, ainda não rodou).
+- **Ausências que o trabalho futuro não pode fabricar:** clientes, depoimentos, logos de clientes, métricas de uso, logo e fotos do Conferai, pessoa ou razão social que assina a página, e-mail de contato, texto dos termos e da privacidade, preço do Plano de API, entrevistas com contadores (nenhuma foi feita), resultado da avaliação da Classificação com Itens reais (prevista na estratégia de implementação, ainda não rodou).
 - A diferenciação de mercado é **inferência** a partir de páginas públicas de 19/11/2026; preços de concorrentes mudam e parte vem de busca, não da fonte.
 
 ## Accessibility & Inclusion

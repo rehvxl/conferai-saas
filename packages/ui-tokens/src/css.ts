@@ -29,7 +29,10 @@ export const gerarTokensCss = (): string => {
     ...Object.entries(tamanhos).map(
       ([k, v]) => [`--tamanho-${k}`, rem(v * 16)] as [string, string],
     ),
-    ...Object.entries(espaco).map(([k, v]) => [`--espaco-${k}`, rem(v)] as [string, string]),
+    // "0.5" vira "0-5": ponto não é válido em nome de propriedade CSS e o Next recusa o arquivo.
+    ...Object.entries(espaco).map(
+      ([k, v]) => [`--espaco-${k.replace(".", "-")}`, rem(v)] as [string, string],
+    ),
     ...Object.entries(raios).map(([k, v]) => [`--raio-${k}`, `${v}px`] as [string, string]),
     ...Object.entries(movimento.duracao).map(
       ([k, v]) => [`--duracao-${k}`, `${v}ms`] as [string, string],

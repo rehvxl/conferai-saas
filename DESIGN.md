@@ -396,6 +396,16 @@ Movimento serve a estado, não a enfeite. Durações: rápida 100 ms (hover, foc
 - **Don't** animar `width`, `height`, `top` ou `left`, nem usar `transition: all`.
 - **Don't** usar o exemplo de código fiscal do `PRODUCT.md` ("cClassTrib 200034, redução de 60%") em página pública: é ilustrativo e não verificado.
 
+### Páginas públicas (landing e preços)
+
+Decisões da issue #16 (revisão em `docs/design/revisao-cruzada-landing.md`), válidas para as páginas em modo Persuade:
+
+- **Título:** o `h1` usa o display (2,4 rem); o `h2` usa o título de página (1,7 rem), um degrau abaixo, porque o display é o teto da escala.
+- **Controles:** as páginas públicas usam a densidade "confortável" (44 px, `data-densidade="confortavel"` no `body`); o painel segue com 36 px.
+- **Preço:** número em mono tabular no passo 3xl (2,4 rem, peso 500) da escala; é a única exceção à regra de que o número grande é um por tela (a página de preços mostra dois, um por Plano).
+- **Botão no cabeçalho:** secundário; o primário da tela fica no corpo da página.
+- **Amostra do produto:** enquanto o motor não gera Classificação, o bloco de rastreabilidade na landing leva valores de preenchimento e a legenda "Exemplo da forma, com valores de preenchimento." no topo da figura.
+
 ## O que não foi verificado
 
 - As cores derivadas (realce, elevada, divisor e os estados sugerida, a revisar e confirmada) foram escolhidas e testadas em contraste, mas **não** testadas em tabela real, em impressão em preto e branco, com daltonismo simulado (só as candidatas à divergência foram) nem com contadores.

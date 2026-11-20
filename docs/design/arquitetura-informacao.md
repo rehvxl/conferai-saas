@@ -784,7 +784,7 @@ Respostas dadas na aprovação do PR #67 às perguntas da primeira versão. Cada
 
 **Pendências que continuam** (sem decisão do Douglas ainda):
 
-1. Limites do Pro (Empresas atendidas, Classificações e Simulações por mês); aparecem como "a definir".
+1. ~~Limites do Pro~~ (decididos na revisão do PR #75: Empresas atendidas e Simulações ilimitadas, 1.000 Classificações com IA por mês, histórico completo de Versões das tabelas; a página de preços os mostra).
 2. Limites do Simulador público (#17) e detalhe do app (#19).
 3. Critério de "tabelas possivelmente desatualizadas" (7.7): quanto tempo sem sincronização conta.
 4. Política de Itens duplicados e limites de tamanho do arquivo e de linhas na importação (13.3).

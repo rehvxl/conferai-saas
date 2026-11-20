@@ -1,3 +1,112 @@
+/* Hallmark · shape: nota de rodapé (hero com o bloco de rastreabilidade, linhas, estados, declaração, faixa de preços) · genre: editorial · theme: custom (pinned by DESIGN.md, marca Carimbo) · job: sign up · idea: "todo resultado mostra a base legal e a Versão das tabelas que o gerou, e só o contador o confirma" · vibe: "papel quente, tinta, nota de rodapé que confere"
+ * paper: oklch(0.96 0.015 85) · accent: oklch(0.45 0.17 35) · display: Literata · body: Atkinson Hyperlegible Next · hero: Stage, texto nas colunas 1 a 5 e o bloco de rastreabilidade nas colunas 7 a 12 · nav: edge-aligned, logotipo à esquerda e três destinos à direita · footer: mast, logotipo sobre os links · imagery: o produto construído em tamanho real, marcado como exemplo (o motor ainda não gera Classificação) · signature: o carimbo de moldura dupla que separa Confirmada de Sugerida
+ * axes: paper/serif/brick · posture: Stage em / e Banner em /precos · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a landing de SaaS e de documento tem pouca margem de variação dentro do DESIGN.md travado; a variação veio de trocar a ordem (linhas, depois estados em divisão, depois declaração) e de não usar passos, figuras nem foto */
+/* Hallmark · waive 65 · tema pinned by DESIGN.md: o DESIGN.md fixa papel quente, Literata e tijolo (marca Carimbo, direção A aprovada nas issues #9, #11 e #12) · a landing herda o sistema travado do projeto e não escolheu esse tema */
+/* Hallmark · waive 78 · o DESIGN.md é sistema travado e o display de 2,4 rem é o teto da escala (38,4 px) · o título de seção da landing usa o título de página de 1,7 rem, um degrau abaixo do display */
+/* Hallmark · waive 44c · hero: Banner em /precos, título e uma frase com os Planos logo abaixo da dobra de cima · a postura Banner dispensa a dobra cheia e /precos é página utilitária */
+/* Hallmark · dismissed 58 · a janela de /precos reúne duas listas de rótulo e valor, que o contador conta como texto corrido, e passa pouco de 80; a landing foi cortada até ficar abaixo de 80 */
+/* Hallmark · dismissed 77 · /precos é página utilitária em postura Banner, com título, dois Planos, perguntas e fecho: quatro seções bastam para o que ela diz */
 @import "tailwindcss";
 @import "@conferai/ui-tokens/tokens.css";
 @import "@conferai/ui-tokens/tailwind.css";
+
+/* Contêiner único das páginas públicas: centrado e limitado a 1440 px; acima disso só a margem cresce
+   (Floor 44d). Margens de 16, 32 e 64 px nos degraus dos tokens de espaço. */
+.contentor {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--espaco-4);
+}
+
+@media (min-width: 40rem) {
+  .contentor {
+    padding-inline: var(--espaco-8);
+  }
+}
+
+@media (min-width: 64rem) {
+  .contentor {
+    padding-inline: var(--espaco-16);
+  }
+}
+
+/* Corpo e rolagem: o tokens.css já faz isto; repetido aqui porque o Hallmark lê só o CSS da página. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Botões do DESIGN.md: primário em tinta (um por tela), secundário em contorno, terciário em texto
+   sublinhado. Altura de --controle (44 px com data-densidade="confortavel"); só cor transiciona. */
+.botao {
+  display: inline-flex;
+  min-height: var(--controle);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--raio-sm);
+  white-space: nowrap;
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  transition-property: background-color, color;
+  transition-duration: var(--duracao-rapida);
+}
+
+.botao-primario {
+  padding-inline: var(--espaco-4);
+  background-color: var(--cor-acao-fundo);
+  color: var(--cor-acao-texto);
+}
+
+.botao-primario:hover {
+  background-color: var(--cor-grafite);
+}
+
+.botao-primario:active {
+  background-color: var(--cor-tinta);
+}
+
+.botao-secundario {
+  padding-inline: var(--espaco-4);
+  border: 1px solid var(--cor-borda);
+  color: var(--cor-tinta);
+}
+
+.botao-terciario {
+  padding-inline: var(--espaco-1);
+  color: var(--cor-nota);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.botao-secundario:hover,
+.botao-terciario:hover {
+  background-color: var(--cor-realce);
+}
+
+.botao-secundario:active,
+.botao-terciario:active {
+  background-color: var(--cor-painel);
+}
+
+/* Link de pular para o conteúdo: fora da tela, sobre a página quando recebe foco (sem transição). */
+.pular {
+  position: absolute;
+  top: var(--espaco-2);
+  left: var(--espaco-2);
+  z-index: 10;
+  padding: var(--espaco-2) var(--espaco-4);
+  background-color: var(--cor-acao-fundo);
+  color: var(--cor-acao-texto);
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-sm);
+  font-weight: 500;
+  transform: translateY(-300%);
+}
+
+.pular:focus-visible {
+  transform: none;
+}

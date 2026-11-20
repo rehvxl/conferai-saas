@@ -65,6 +65,12 @@ describe("tokens", () => {
     expect(lerArquivo("tailwind.css")).toBe(gerarTailwindCss());
   });
 
+  it("todo nome de propriedade CSS é válido (ponto no nome faz o Next recusar o arquivo)", () => {
+    const nomes = [...gerarTokensCss().matchAll(/^\s*(--[^:\s]+):/gm)].map((m) => m[1]);
+    expect(nomes.length).toBeGreaterThan(50);
+    for (const nome of nomes) expect(nome).toMatch(/^--[a-z0-9-]+$/);
+  });
+
   it("o CSS cobre os dois temas, o forçado e o do sistema, e prefers-reduced-motion", () => {
     const css = gerarTokensCss();
     expect(css).toContain('[data-tema="escuro"]');
