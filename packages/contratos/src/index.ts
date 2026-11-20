@@ -1,3 +1,4 @@
+export * from "./admin-ia.ts";
 export * from "./assinaturas.ts";
 export * from "./catalogo.ts";
 export * from "./classificacao.ts";

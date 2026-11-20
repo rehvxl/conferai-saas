@@ -10,6 +10,17 @@ Sugestão de Classificação tributária por IA (Claude Haiku 5.5 ou simulador l
 
 **Cache.** Hash SHA-256 de `(descrição normalizada, ncm, nbs, versaoTabelasId, versaoPrompt)` em `sugestao_ia.cache_entrada`; sem cache semântico.
 
-**Orçamento.** Soma mensal (fuso `America/Sao_Paulo`) em `sugestao_ia.orcamento_mensal`; limites padrão por Plano no código do módulo. Ao estourar: `orcamento_de_ia_atingido` (402).
+**Orçamento.** Soma mensal (fuso `America/Sao_Paulo`) em `sugestao_ia.orcamento_mensal`; limites padrão por Plano em `configuracao.ts`. Exceção por Conta em `sugestao_ia.evento_orcamento` (só acréscimo): o limite efetivo é o `limite_usd` do evento mais recente quando preenchido; senão o padrão do Plano. Ao estourar: `orcamento_de_ia_atingido` (402).
 
-**Rota.** `POST /sugestoes-ia/classificacao` (sessão, OpenAPI/Zod em `@conferai/contratos`).
+**Administração (AD2).** Só quem passa em `exigirAdministrador` (mesmo 404 das rotas `/admin/*` do `planos`):
+
+| Rota | Papel |
+|---|---|
+| `GET /admin/uso/resumo` | Visão geral do mês: Contas por Plano, total de Classificações, chamadas de IA, custo, taxa de cache e taxa a revisar |
+| `GET /admin/uso/contas` | Lista paginada com uso, custo, limite e situação por Conta (`periodo`, `plano`, `ordem=uso\|custo`) |
+| `GET /admin/uso/contas/{contaId}` | Detalhe da Conta no mês com série diária de chamadas e custo |
+| `PUT /admin/uso/contas/{contaId}/orcamento` | Ajusta o limite mensal em USD ou volta ao padrão (`limiteUsd: null`) |
+
+Contratos: `packages/contratos/src/admin-ia.ts`. LGPD exporta `orcamentoPersonalizado` em `sugestao-ia.json`.
+
+**Rota interna.** `POST /sugestoes-ia/classificacao` (sessão, OpenAPI/Zod em `@conferai/contratos`).
