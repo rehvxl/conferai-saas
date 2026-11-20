@@ -30,6 +30,14 @@ Fora do que esta etapa desenhou, por decisão da própria arquitetura de informa
 5. **O que sai na integração:** a pasta `prototipo/` (`?simular=`, `ControlesPrototipo`, índice `/prototipos`), `dominio/fixtures.ts` com `dominio/ilustrativo/` e os `setTimeout` que fazem as vezes da IA, do worker e do motor. Os estados de região viram `loading.tsx`, `error.tsx`, resultado vazio e o Plano da Conta; os componentes `RegiaoComEstados`, `AvisoLimitePlano` e `AvisoTabelasDesatualizadas` ficam.
 6. **Preferências** (C5) guardam no navegador e aplicam o tema no `html` e a densidade no painel; na integração a escolha fica na Conta e vem no primeiro render, sem piscar.
 
+## Telas ligadas à API (#22)
+
+T1 a T4 (`/tabelas`, `/tabelas/:tabela`, `/tabelas/:tabela/:codigo`, `/tabelas/versoes`) já leem a API real, pelo cliente tipado `apps/web/dominio/api.ts` (cada resposta é validada pelo esquema Zod de `@conferai/contratos`) e pela camada `dominio/tabelas.ts`, que devolve o formato que as telas já consumiam. Sem `?simular=` nem `ControlesPrototipo`: carregando é `app/(painel)/tabelas/loading.tsx`, erro é a API não responder (ou responder fora do contrato), vazio é o resultado vazio, e "possivelmente desatualizadas" vem da idade da Versão vigente (`DIAS_ATE_DESATUALIZADA`, critério provisório até haver sincronização). Estado na URL: `q`, `pagina`, `versao`, `em` (a data resolve para a Versão e vira `versao`, D4). O endereço da API é `API_URL` (padrão `http://localhost:3001`), lido só no servidor do Next.
+
+Ainda ilustrativo, e dito na tela: as tabelas Alíquotas e Fundamentação legal (sem API), T5 e T6 (comparação e impacto, #24), o histórico "Versões em que este código muda" e o estado "Plano Gratuito" (depende da sessão, #20). O CST lista os códigos mas não tem detalhe: o código se repete com vigências diferentes e a API não tem rota de detalhe.
+
+Estas telas saem dos testes de protótipo (`comApi` em `prototipo/rotas.ts`, que rodam sem backend) e têm o e2e `pnpm --filter @conferai/web e2e` (Playwright contra a API real, Postgres de teste e carga inicial; exige Docker ou `E2E_DATABASE_URL`, e o banco oficial do oráculo).
+
 ## Componentes novos em `componentes/ui` (com história no Ladle, grupo "Painel")
 
 `MenuSuspenso`, `NavegacaoAbas` (abas que são rotas), `FiltroEstados`, `Paginacao`, `CabecalhoPagina`, `FaixaTarefa`, `CampoArquivo`, `AreaTexto` (em `campo.tsx`), `Definicoes`, `MedidorUso`, `HistoricoEventos`, `SeloMudanca`, `DialogoAtalhos`. Mudanças em componentes existentes: `BlocoRastreabilidade` aceita `extras` e dispensa base legal, origem e estado quando o resultado tem vários Itens (Simulação); `Tabela` fixa a primeira coluna no celular e só gruda o cabeçalho quando a região rola; `Botao asChild` deixou de quebrar com o ícone de carregando; módulos com estado ganharam `"use client"`.

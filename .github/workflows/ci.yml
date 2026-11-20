@@ -71,6 +71,42 @@ jobs:
             apps/web/playwright-report-prototipos
           retention-days: 7
 
+  # Telas de tabelas ligadas à API (issue #22): `next build`, Postgres de teste (testcontainers), carga inicial da
+  # Versão oficial (banco do oráculo, Java 25), a API e o Next; Playwright confere busca, detalhe, Versões, erro e
+  # axe contra dados reais.
+  e2e-tabelas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # Java 25 é o RTC_JAVA de packages/motor/oraculo/versao.env.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache@v4
+        with:
+          path: packages/motor/.oraculo
+          key: oraculo-${{ hashFiles('packages/motor/oraculo/versao.env', 'packages/motor/oraculo/simples/versao.env') }}
+      - run: pnpm install --frozen-lockfile
+      - run: bash oraculo/construir-jar.sh
+        working-directory: packages/motor
+      - run: pnpm --filter @conferai/web exec next build
+      - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @conferai/web exec playwright test -c playwright.e2e.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-tabelas-resultados
+          path: |
+            apps/web/test-results-e2e
+            apps/web/playwright-report-e2e
+          retention-days: 7
+
   # Teste diferencial do motor (ADR 0001): constrói os JAR oficiais dos commits fixados em
   # packages/motor/oraculo/versao.env (regime regular) e oraculo/simples/versao.env (Simples Nacional), gera as
   # baterias e compara caso a caso com o motor em TypeScript.

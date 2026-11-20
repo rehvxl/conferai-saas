@@ -158,15 +158,34 @@ export type CodigoDaTabela = {
   codigo: string;
   descricao: string;
   vigenteDesde: string;
+  // Fim da vigência, quando existe (a Receita publica 9999-12-31 para "sem fim"; aqui vira ausente).
+  vigenteAte?: string;
   baseLegal?: BaseLegalComTrecho;
+  // Fundamentação legal como a Receita publica (texto), do cClassTrib.
+  fundamentacaoLegal?: string;
   regras: { rotulo: string; valor: string }[];
+  // cClassTrib vinculados a um NCM ou NBS, cada um com a sua fundamentação legal.
+  classificacoes?: {
+    codigo: string;
+    descricao: string;
+    situacaoCodigo: string;
+    fundamentacaoLegal: string;
+    vigenteDesde: string;
+  }[];
   versoesEmQueMuda: string[];
 };
 
-export type VersaoDasTabelas = VersaoTabelas & {
+// A Versão como a API entrega: o que a consulta das tabelas precisa e mais nada.
+export type VersaoListada = VersaoTabelas & {
   // Data civil ISO; `data` (de `VersaoTabelas`) já vem formatada para a tela.
   dataIso: string;
   vigente: boolean;
+  codigoReceita?: string;
+};
+
+// Ainda ilustrativa: os totais de acrescentados/removidos/alterados e o impacto dependem da comparação
+// entre Versões (#24), sem API.
+export type VersaoDasTabelas = VersaoListada & {
   resumo: { acrescentados: number; removidos: number; alterados: number };
   itensConfirmadosAfetados: number;
   empresasAfetadas: number;

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { NomeTabela, VersaoDasTabelas } from "../../dominio/tipos";
+import type { NomeTabela, VersaoListada } from "../../dominio/tipos";
+import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso, AvisoTabelasDesatualizadas } from "../ui/aviso";
 import { Botao } from "../ui/botao";
+import { nomeDaVersao } from "../ui/selo-versao-tabelas";
 
 export const link = "text-nota underline underline-offset-2 rounded-sm";
 export const nomes: Record<NomeTabela, string> = {
@@ -40,6 +42,50 @@ export const AvisoDoGratuito = () => (
   </Aviso>
 );
 
-export const Desatualizadas = ({ versao }: { versao: VersaoDasTabelas }) => (
-  <AvisoTabelasDesatualizadas ultimaSincronizacao="12/11/2026" versaoId={versao.id} />
+// `desde`: data da última sincronização. Nas telas ainda ilustrativas (T5, T6) fica a data fixa dos dados
+// de exemplo; nas ligadas à API é a data de publicação da Versão vigente (ainda não há sincronização).
+export const Desatualizadas = ({
+  versao,
+  desde = "12/11/2026",
+}: {
+  versao: VersaoListada;
+  desde?: string;
+}) => <AvisoTabelasDesatualizadas ultimaSincronizacao={desde} versaoId={nomeDaVersao(versao)} />;
+
+// Erro de uma consulta à API: a tela some com os dados e diz o que houve, com a ação de repetir.
+export const RegiaoDeErro = ({ titulo, href }: { titulo: string; href: string }) => (
+  <RegiaoComEstados
+    estado="erro"
+    erro={{
+      titulo,
+      descricao: "O servidor não respondeu. Nada foi alterado.",
+      acao: { rotulo: "Tentar de novo", href },
+    }}
+    vazio={semEstado}
+  >
+    {null}
+  </RegiaoComEstados>
+);
+
+// Tabela ou parte da tela que ainda não tem API: os dados são de exemplo e a tela diz isso.
+export const AvisoIlustrativo = ({ children }: { children: ReactNode }) => (
+  <Aviso tom="aviso" titulo="Dados ilustrativos">
+    {children}
+  </Aviso>
+);
+
+// Nenhuma Versão guardada: a carga inicial ainda não rodou.
+export const RegiaoSemVersao = () => (
+  <RegiaoComEstados
+    estado="vazio"
+    vazio={{
+      titulo: "As tabelas ainda não foram carregadas",
+      descricao:
+        "A carga inicial das tabelas oficiais ainda não terminou. Volte em alguns minutos.",
+      acao: { rotulo: "Verificar de novo", href: "/tabelas" },
+    }}
+    erro={semEstado}
+  >
+    {null}
+  </RegiaoComEstados>
 );

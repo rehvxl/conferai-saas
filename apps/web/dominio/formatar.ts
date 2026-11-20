@@ -31,3 +31,15 @@ export const diferencaDecimal = (depois: string, antes: string) => {
     sentido: d === 0n ? 0 : d > 0n ? 1 : -1,
   } as const;
 };
+
+// Código fiscal como a pessoa o lê: NCM 0101.21.00 e NBS 1.0101.10.00. A API e a URL guardam só os
+// dígitos; outros comprimentos (capítulos, posições) e as demais tabelas ficam como vêm.
+export const formatarCodigo = (tabela: string, codigo: string) => {
+  if (tabela === "ncm" && /^\d{8}$/.test(codigo)) {
+    return `${codigo.slice(0, 4)}.${codigo.slice(4, 6)}.${codigo.slice(6)}`;
+  }
+  if (tabela === "nbs" && /^\d{9}$/.test(codigo)) {
+    return `${codigo[0]}.${codigo.slice(1, 5)}.${codigo.slice(5, 7)}.${codigo.slice(7)}`;
+  }
+  return codigo;
+};

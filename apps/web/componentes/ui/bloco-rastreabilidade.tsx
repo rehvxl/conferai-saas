@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { type BaseLegal, LinkBaseLegal } from "./citacao-base-legal";
 import { cn } from "./cn";
 import { type EstadoClassificacao, type Origem, SeloEstado } from "./selo-estado";
-import type { VersaoTabelas } from "./selo-versao-tabelas";
+import { nomeDaVersao, type VersaoTabelas } from "./selo-versao-tabelas";
 
 const origemPorExtenso = { regra: "Regra da tabela", ia: "IA" } as const;
 
@@ -42,7 +42,7 @@ export const BlocoRastreabilidade = ({
     <dl className="texto-tabela grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
       <dt className="texto-rotulo text-grafite">Versão das tabelas</dt>
       <dd className="texto-codigo">
-        {versao.id}, {versao.data}
+        {nomeDaVersao(versao)}, {versao.data}
       </dd>
       {baseLegal && (
         <>

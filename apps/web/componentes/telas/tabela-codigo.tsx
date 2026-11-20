@@ -1,46 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { formatarData } from "../../dominio/formatar";
-import type { CodigoDaTabela, VersaoDasTabelas } from "../../dominio/tipos";
+import { formatarCodigo, formatarData } from "../../dominio/formatar";
+import type { CodigoDaTabela, VersaoListada } from "../../dominio/tipos";
 import { montarUrl } from "../../prototipo/params";
 import { RegiaoComEstados } from "../painel/regiao";
 import { BlocoRastreabilidade } from "../ui/bloco-rastreabilidade";
 import { CitacaoBaseLegal } from "../ui/citacao-base-legal";
 import { Definicoes } from "../ui/definicoes";
+import { nomeDaVersao } from "../ui/selo-versao-tabelas";
 import { type Coluna, TabelaDensa } from "../ui/tabela";
 
-import { AvisoDoGratuito, Desatualizadas, link, nomes, Secao, semEstado } from "./tabelas-comum";
+import { AvisoIlustrativo, Desatualizadas, link, nomes, Secao, semEstado } from "./tabelas-comum";
 
 // ---- T3 Detalhe de um código -------------------------------------------------------------------
 
 export const DetalheDoCodigo = ({
   codigo,
   versao,
-  estado,
+  desatualizada,
+  ilustrativo,
 }: {
   codigo: CodigoDaTabela;
-  versao: VersaoDasTabelas;
-  estado: string;
-}) => (
-  <RegiaoComEstados
-    estado={estado === "carregando" || estado === "erro" ? estado : "completo"}
-    carregando={{ titulo: "Carregando o código", linhas: 5 }}
-    erro={{
-      titulo: "Não foi possível carregar o código",
-      descricao: "O servidor não respondeu.",
-      acao: {
-        rotulo: "Tentar de novo",
-        href: `/tabelas/${codigo.tabela}/${encodeURIComponent(codigo.codigo)}`,
-      },
-    }}
-    vazio={semEstado}
-  >
+  versao: VersaoListada;
+  desatualizada: boolean;
+  // Tabela sem API ainda: o código é de exemplo.
+  ilustrativo: boolean;
+}) => {
+  const urlDaTabela = `/tabelas/${codigo.tabela}`;
+  const classificacoes = codigo.classificacoes ?? [];
+  return (
     <div className="flex max-w-3xl flex-col gap-6">
-      {estado === "desatualizadas" && <Desatualizadas versao={versao} />}
+      {desatualizada && <Desatualizadas versao={versao} desde={versao.data} />}
+      {ilustrativo && (
+        <AvisoIlustrativo>
+          A tabela {nomes[codigo.tabela]} ainda não tem API: este código é de exemplo.
+        </AvisoIlustrativo>
+      )}
       <div className="flex flex-col gap-1">
         <h1 className="texto-titulo-pagina">
-          {nomes[codigo.tabela]} <span className="texto-codigo">{codigo.codigo}</span>
+          {nomes[codigo.tabela]}{" "}
+          <span className="texto-codigo">{formatarCodigo(codigo.tabela, codigo.codigo)}</span>
         </h1>
         <p className="texto-corpo text-grafite">{codigo.descricao}</p>
       </div>
@@ -52,6 +52,17 @@ export const DetalheDoCodigo = ({
             rotulo: "Vigente desde",
             valor: <span className="texto-codigo">{formatarData(codigo.vigenteDesde)}</span>,
           },
+          ...(codigo.vigenteAte
+            ? [
+                {
+                  rotulo: "Vigente até",
+                  valor: <span className="texto-codigo">{formatarData(codigo.vigenteAte)}</span>,
+                },
+              ]
+            : []),
+          ...(codigo.fundamentacaoLegal
+            ? [{ rotulo: "Fundamentação legal", valor: codigo.fundamentacaoLegal }]
+            : []),
         ]}
       />
       {codigo.baseLegal && <CitacaoBaseLegal {...codigo.baseLegal} />}
@@ -65,110 +76,133 @@ export const DetalheDoCodigo = ({
           />
         </Secao>
       )}
+      {classificacoes.length > 0 && (
+        <Secao titulo="Classificações tributárias vinculadas">
+          <TabelaDensa
+            rotulo="cClassTrib vinculados"
+            colunas={
+              [
+                {
+                  id: "cclasstrib",
+                  titulo: "cClassTrib",
+                  tipo: "codigo",
+                  celula: (c) => (
+                    <Link
+                      href={montarUrl(
+                        `/tabelas/cclasstrib/${encodeURIComponent(c.codigo)}`,
+                        {},
+                        { versao: versao.id },
+                      )}
+                      className={link}
+                    >
+                      {c.codigo}
+                    </Link>
+                  ),
+                },
+                { id: "cst", titulo: "CST", tipo: "codigo", celula: (c) => c.situacaoCodigo },
+                { id: "descricao", titulo: "Descrição", celula: (c) => c.descricao },
+                {
+                  id: "fundamentacao",
+                  titulo: "Fundamentação legal",
+                  celula: (c) => c.fundamentacaoLegal,
+                },
+                {
+                  id: "desde",
+                  titulo: "Vigente desde",
+                  tipo: "codigo",
+                  celula: (c) => formatarData(c.vigenteDesde),
+                },
+              ] satisfies Coluna<(typeof classificacoes)[number]>[]
+            }
+            linhas={classificacoes}
+            idDa={(c) => `${c.codigo}-${c.vigenteDesde}`}
+            rotuloDaLinha={(c) => c.codigo}
+            alturaMaxima="max-h-none"
+          />
+        </Secao>
+      )}
       <Secao titulo="Versões em que este código muda">
-        {codigo.versoesEmQueMuda.length === 0 ? (
-          <p className="texto-corpo text-grafite">Este código não mudou nas Versões guardadas.</p>
-        ) : (
+        {ilustrativo ? (
           <ul>
             {codigo.versoesEmQueMuda.map((v) => (
-              <li key={v} className="border-b border-divisor py-2">
-                <Link
-                  href={montarUrl(
-                    `/tabelas/${codigo.tabela}/${encodeURIComponent(codigo.codigo)}`,
-                    {},
-                    { versao: v },
-                  )}
-                  className={`${link} texto-codigo`}
-                >
-                  {v}
-                </Link>
+              <li key={v} className="border-b border-divisor py-2 texto-codigo">
+                {v}
               </li>
             ))}
           </ul>
+        ) : (
+          <p className="texto-corpo text-grafite">
+            O histórico por código chega com a comparação entre Versões (#24).
+          </p>
         )}
       </Secao>
       <p className="texto-corpo">
-        <Link href={`/tabelas/${codigo.tabela}?versao=${versao.id}`} className={link}>
+        <Link href={`${urlDaTabela}?versao=${versao.id}`} className={link}>
           Voltar para a tabela {nomes[codigo.tabela]}
         </Link>
       </p>
     </div>
-  </RegiaoComEstados>
-);
+  );
+};
 
 // ---- T4 Versões das tabelas --------------------------------------------------------------------
 
 export const ListaDeVersoes = ({
   versoes,
-  estado,
+  desatualizada,
 }: {
-  versoes: VersaoDasTabelas[];
-  estado: string;
+  // Vazia quando a carga inicial ainda não criou a primeira Versão.
+  versoes: VersaoListada[];
+  desatualizada: boolean;
 }) => {
-  const gratuito = estado === "limite";
-  const visiveis = gratuito ? versoes.filter((v) => v.vigente) : versoes;
-  const ordenadas = [...versoes].sort((a, b) => a.dataIso.localeCompare(b.dataIso));
-  const anterior = (v: VersaoDasTabelas) =>
-    ordenadas[ordenadas.findIndex((x) => x.id === v.id) - 1];
-  const ok = estado === "completo" || estado === "limite" || estado === "desatualizadas";
-  const colunas: Coluna<VersaoDasTabelas>[] = [
-    { id: "versao", titulo: "Versão", tipo: "codigo", celula: (v) => v.id },
-    { id: "data", titulo: "Data", tipo: "codigo", celula: (v) => v.data },
-    { id: "situacao", titulo: "Situação", celula: (v) => (v.vigente ? "Vigente" : "Anterior") },
+  const colunas: Coluna<VersaoListada>[] = [
+    { id: "versao", titulo: "Versão", tipo: "codigo", celula: (v) => nomeDaVersao(v) },
+    { id: "data", titulo: "Publicada em", tipo: "codigo", celula: (v) => v.data },
     {
-      id: "acrescentados",
-      titulo: "Acrescentados",
-      tipo: "numero",
-      celula: (v) => v.resumo.acrescentados,
+      id: "receita",
+      titulo: "Código da Receita",
+      tipo: "codigo",
+      celula: (v) => v.codigoReceita ?? "",
     },
-    { id: "removidos", titulo: "Removidos", tipo: "numero", celula: (v) => v.resumo.removidos },
-    { id: "alterados", titulo: "Alterados", tipo: "numero", celula: (v) => v.resumo.alterados },
+    { id: "situacao", titulo: "Situação", celula: (v) => (v.vigente ? "Vigente" : "Anterior") },
     {
       id: "acoes",
       titulo: "Ações",
       celula: (v) => (
-        <span className="flex flex-wrap gap-x-3">
-          {anterior(v) && (
-            <Link
-              href={`/tabelas/versoes/comparar?de=${anterior(v)?.id}&para=${v.id}`}
-              className={link}
-            >
-              Comparar com a anterior
-            </Link>
-          )}
-          <Link href={`/tabelas/versoes/${v.id}/impacto`} className={link}>
-            Ver impacto
-          </Link>
-        </span>
+        <Link href={montarUrl("/tabelas", {}, { versao: v.id })} className={link}>
+          Consultar as tabelas desta Versão
+        </Link>
       ),
     },
   ];
   return (
     <div className="flex flex-col gap-4">
-      {estado === "desatualizadas" && <Desatualizadas versao={versoes[0] as VersaoDasTabelas} />}
-      {gratuito && <AvisoDoGratuito />}
+      {desatualizada && versoes[0] && (
+        <Desatualizadas versao={versoes[0]} desde={versoes[0].data} />
+      )}
+      <p className="texto-corpo">
+        <Link href="/tabelas/versoes/comparar" className={link}>
+          Comparar Versões e ver o impacto nos Itens
+        </Link>{" "}
+        <span className="texto-legenda text-grafite">(protótipo com dados ilustrativos, #24)</span>
+      </p>
       <TabelaDensa
         rotulo="Versões das tabelas"
         colunas={colunas}
-        linhas={ok ? visiveis : []}
+        linhas={versoes}
         idDa={(v) => v.id}
-        rotuloDaLinha={(v) => `Versão ${v.id}`}
+        rotuloDaLinha={(v) => nomeDaVersao(v)}
         alturaMaxima="max-h-none"
         regiao={
-          ok ? undefined : (
+          versoes.length > 0 ? undefined : (
             <RegiaoComEstados
-              estado={estado}
-              carregando={{ titulo: "Carregando as Versões", linhas: 4 }}
+              estado="vazio"
               vazio={{
                 titulo: "Nenhuma Versão das tabelas guardada ainda",
                 descricao: "A carga inicial das tabelas oficiais cria a primeira Versão.",
                 acao: { rotulo: "Verificar de novo", href: "/tabelas/versoes" },
               }}
-              erro={{
-                titulo: "Não foi possível carregar as Versões",
-                descricao: "O servidor não respondeu. Nada foi alterado.",
-                acao: { rotulo: "Tentar de novo", href: "/tabelas/versoes" },
-              }}
+              erro={semEstado}
             >
               {null}
             </RegiaoComEstados>

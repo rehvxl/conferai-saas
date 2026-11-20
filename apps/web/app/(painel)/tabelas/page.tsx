@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
-import { ControlesPrototipo } from "../../../componentes/painel/controles-prototipo";
 import { IndiceDeTabelas } from "../../../componentes/telas/tabelas";
+import { RegiaoDeErro } from "../../../componentes/telas/tabelas-comum";
 import { CabecalhoPagina } from "../../../componentes/ui/cabecalho-pagina";
-import { listarTabelas, listarVersoes } from "../../../dominio/fonte";
-import { simulado } from "../../../prototipo/simulado";
-import { versaoVigenteDe } from "../../../prototipo/tabelas";
+import { listarTabelas } from "../../../dominio/fonte";
+import {
+  hoje,
+  listarVersoes,
+  possivelmenteDesatualizada,
+  temApi,
+  tentar,
+  totaisDasTabelas,
+  versaoDaUrl,
+  versaoVigenteDe,
+} from "../../../dominio/tabelas";
+import { um } from "../../../prototipo/params";
 
 export const metadata: Metadata = { title: "Tabelas" };
 
@@ -14,30 +23,34 @@ export default async function Tabelas({
   searchParams: Promise<Record<string, string>>;
 }) {
   const query = await searchParams;
-  const [tabelas, versoes] = await Promise.all([listarTabelas(), listarVersoes()]);
+  const versaoId = versaoDaUrl(um(query.versao));
+  const consulta = await tentar(async () => {
+    const versoes = await listarVersoes();
+    const vigente = versaoVigenteDe(versoes);
+    // Versão pedida que não existe é ignorada e vale a vigente (5.1, regra 3).
+    const versao = versoes.find((v) => v.id === versaoId) ?? vigente;
+    return { vigente, versao, totais: versao ? await totaisDasTabelas(versao.id) : undefined };
+  });
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
-      <ControlesPrototipo
-        base="/tabelas"
-        params={query}
-        estados={[
-          "completo",
-          "carregando",
-          "vazio",
-          "erro",
-          { valor: "limite", rotulo: "Plano Gratuito" },
-          "desatualizadas",
-        ]}
-      />
       <CabecalhoPagina
         titulo="Tabelas oficiais"
         descricao="NCM, NBS, CST, cClassTrib, alíquotas e fundamentação legal, em Versões datadas."
       />
-      <IndiceDeTabelas
-        tabelas={tabelas}
-        vigente={versaoVigenteDe(versoes)}
-        estado={simulado(query)}
-      />
+      {consulta.ok ? (
+        <IndiceDeTabelas
+          tabelas={(await listarTabelas()).map((t) => ({
+            ...t,
+            total: temApi(t.id) && consulta.valor.totais ? consulta.valor.totais[t.id] : t.total,
+            ilustrativa: !temApi(t.id),
+          }))}
+          vigente={consulta.valor.versao}
+          versaoNaUrl={consulta.valor.versao?.id === versaoId ? versaoId : undefined}
+          desatualizada={possivelmenteDesatualizada(consulta.valor.vigente, hoje())}
+        />
+      ) : (
+        <RegiaoDeErro titulo="Não foi possível carregar as tabelas" href="/tabelas" />
+      )}
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { telas, urlDoEstado } from "../prototipo/rotas";
+import { telas as todasAsTelas, urlDoEstado } from "../prototipo/rotas";
+
+// Telas ligadas à API (`comApi`) têm o e2e próprio, com backend.
+const telas = todasAsTelas.filter((t) => !t.comApi);
 
 // axe com as regras WCAG 2.0, 2.1 e 2.2 de nível A e AA em toda tela e estado dos protótipos, nos dois
 // temas, em 1280 (desktop) e 390 px (celular). A lista de telas vem do manifesto: tela nova entra em

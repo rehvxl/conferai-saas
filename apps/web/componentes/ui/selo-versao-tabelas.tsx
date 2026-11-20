@@ -1,7 +1,10 @@
 import { cn } from "./cn";
 import { IconeARevisar } from "./icones";
 
-export type VersaoTabelas = { id: string; data: string };
+// `rotulo` é o nome que a pessoa lê quando o `id` é um identificador técnico (o UUID da Versão real).
+export type VersaoTabelas = { id: string; data: string; rotulo?: string };
+
+export const nomeDaVersao = (v: VersaoTabelas) => v.rotulo ?? v.id;
 
 // Identificador em mono, com a data. Quando possivelmente desatualizada, o limite é dito em texto,
 // com ícone, colado ao dado (princípio 4).
@@ -17,7 +20,7 @@ export const SeloVersaoTabelas = ({
   <span className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
     <span className="texto-codigo inline-flex items-center gap-2 rounded-sm border border-borda px-2 py-0.5 text-tinta">
       <span className="texto-rotulo text-grafite">Versão das tabelas</span>
-      {versao.id}, {versao.data}
+      {nomeDaVersao(versao)}, {versao.data}
     </span>
     {desatualizada && (
       <span className="texto-rotulo inline-flex items-center gap-1 text-aviso-texto">

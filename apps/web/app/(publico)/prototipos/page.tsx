@@ -42,6 +42,11 @@ export default function Indice() {
                   >
                     {t.id}, {t.titulo}
                   </Link>
+                  {t.comApi && (
+                    <span className="texto-legenda text-grafite">
+                      ligada à API, sem estado simulado
+                    </span>
+                  )}
                   <span className="texto-legenda flex flex-wrap gap-x-3 text-grafite">
                     {t.estados
                       .filter((e) => e !== "completo")

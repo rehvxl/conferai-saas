@@ -7,6 +7,9 @@ export type TelaPrototipada = {
   rota: string;
   // Estados simulados; "completo" é a rota sem `simular`.
   estados: string[];
+  // Ligada à API real (sem `?simular=`): precisa do backend, então os testes de protótipo (sem backend) a
+  // pulam e o e2e (`playwright.e2e.config.ts`) a confere contra a API com Postgres e carga inicial.
+  comApi?: true;
   grupo:
     | "Acesso"
     | "Empresas atendidas"
@@ -228,21 +231,24 @@ export const telas: TelaPrototipada[] = [
     id: "T1",
     titulo: "Consulta de tabelas",
     rota: "/tabelas",
-    estados: [...regioes.filter((e) => e !== "limite"), "limite"],
+    estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
     id: "T2",
     titulo: "Tabela cClassTrib",
     rota: "/tabelas/cclasstrib",
-    estados: regioes,
+    estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
     id: "T2b",
     titulo: "Tabela, consulta por data",
-    rota: "/tabelas/cclasstrib?em=2026-10-15",
+    rota: "/tabelas/cclasstrib?em=2026-11-15",
     estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
@@ -250,20 +256,23 @@ export const telas: TelaPrototipada[] = [
     titulo: "Tabela, data fora do intervalo",
     rota: "/tabelas/cclasstrib?em=2026-01-15",
     estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
     id: "T3",
     titulo: "Detalhe de um código",
-    rota: "/tabelas/cclasstrib/900004?versao=T-0042",
-    estados: lerERepetir,
+    rota: "/tabelas/cclasstrib/200003",
+    estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
     id: "T4",
     titulo: "Versões das tabelas",
     rota: "/tabelas/versoes",
-    estados: regioes,
+    estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {

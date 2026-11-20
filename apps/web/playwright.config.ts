@@ -5,8 +5,9 @@ import { defineConfig } from "@playwright/test";
 // `scripts/visual-docker.sh`); em outro sistema o texto sai com serrilhado diferente.
 export default defineConfig({
   testDir: "testes",
-  // Os protótipos das telas têm configuração própria: playwright.prototipos.config.ts.
-  testIgnore: "**/prototipos.*.spec.ts",
+  // Os protótipos das telas e o e2e das telas ligadas à API têm configuração própria
+  // (playwright.prototipos.config.ts, playwright.e2e.config.ts).
+  testIgnore: ["**/prototipos.*.spec.ts", "**/e2e.*.spec.ts"],
   snapshotPathTemplate: "{testDir}/referencias/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
