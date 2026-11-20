@@ -18,6 +18,7 @@ export const moduloClassificacao = definirModulo({
       planos: servicos.planos,
       empresasAtendidas: servicos.empresasAtendidas,
       contas: servicos.contas,
+      sugestaoIa: () => servicos.sugestaoIa,
       agora,
     }),
   rotas: (app) => registrarClassificacao(app),

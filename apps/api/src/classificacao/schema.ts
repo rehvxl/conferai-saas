@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgSchema,
   text,
   timestamp,
@@ -54,6 +55,11 @@ export const registro = esquema.table(
       .references(() => versao.id, { onDelete: "restrict" }),
     versaoRotulo: text("versao_rotulo").notNull(),
     versaoData: date("versao_data", { mode: "string" }).notNull(),
+    // Metadados da sugestão por IA; nulos quando a origem é a regra da tabela.
+    justificativaIa: text("justificativa_ia"),
+    confiancaIa: numeric("confianca_ia", { precision: 4, scale: 3 }),
+    modeloIa: text("modelo_ia"),
+    versaoPrompt: text("versao_prompt"),
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

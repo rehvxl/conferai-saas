@@ -61,15 +61,17 @@ const rotas = {
     method: "post",
     path: base,
     tags,
-    summary: "Pede a Classificação do Item: sugerida pela regra quando a tabela tem resposta única",
+    summary:
+      "Pede a Classificação do Item: regra da tabela ou sugestão por IA quando não há resposta única",
     security: sessaoRequerida,
     request: { params: DoItem },
     responses: {
       201: ok("Classificação sugerida", ClassificacaoSchema),
       401: problema("Sem sessão"),
-      402: problema("Limite de Classificações do Plano atingido"),
+      402: problema("Limite de Classificações do Plano ou orçamento mensal de IA atingido"),
       404: naoEncontrado,
-      409: problema("Item sem código, já classificado, sem resposta única ou Empresa arquivada"),
+      409: problema("Item sem código, já classificado ou Empresa arquivada"),
+      422: problema("A sugestão por IA escolheu cClassTrib inexistente na Versão"),
     },
   }),
   confirmar: ato(

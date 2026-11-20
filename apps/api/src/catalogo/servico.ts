@@ -96,7 +96,13 @@ const paraItem = (l: Linha, atual?: DaClassificacao): Item => ({
   criadoEm: l.criadoEm.toISOString(),
 });
 
-const dadosDe = (l: Linha) => ({ id: l.id, tipo: l.tipo, codigo: l.codigo });
+const dadosDe = (l: Linha) => ({
+  id: l.id,
+  tipo: l.tipo,
+  codigo: l.codigo,
+  descricao: l.descricao,
+  unidade: l.unidade,
+});
 
 const codigoValido = (tipo: Linha["tipo"], codigo: string | null) => {
   const normalizado = normalizarCodigoDoItem(tipo, codigo);

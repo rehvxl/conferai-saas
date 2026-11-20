@@ -295,6 +295,8 @@ const paraClassificacao = (
   vinculada: detalhe?.vinculada,
   confirmadaPor: detalhe?.confirmadaPor ?? undefined,
   confirmadaEm: detalhe?.confirmadaEm ? dataCivilDe(detalhe.confirmadaEm) : undefined,
+  justificativa: detalhe?.justificativa,
+  confianca: detalhe?.confianca,
 });
 
 const paraHistorico = (d: ClassificacaoDaApi, origem: "regra" | "ia"): EventoDaClassificacao[] =>

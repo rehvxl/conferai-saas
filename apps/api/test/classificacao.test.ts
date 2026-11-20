@@ -7,6 +7,9 @@ import type {
   Problema,
 } from "@conferai/contratos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { inicioDoMes } from "../src/periodo.ts";
+import { ORCAMENTO_IA_USD_MENSAL } from "../src/sugestao-ia/configuracao.ts";
+import { VERSAO_PROMPT } from "../src/sugestao-ia/prompt.ts";
 import { gerarCnpj } from "./harness/cnpj-fake.ts";
 import { type ContaDeTeste, criarHarness, EMAIL_DO_DONO, type Harness } from "./harness/harness.ts";
 import { verificarIsolamentoEntreContas } from "./harness/isolamento.ts";
@@ -127,6 +130,12 @@ const itemDe = async (conta: ContaDeTeste, empresaId: string, itemId: string) =>
   ).json()) as Item;
 const planoDe = async (conta: ContaDeTeste) =>
   (await (await conta.requisitar("/contas/eu/plano")).json()) as PlanoDaConta;
+const chamadasIa = async (contaId: string) =>
+  (
+    await h.sql<{ n: number }[]>`
+      select count(*)::int as n from sugestao_ia.chamada where conta_id = ${contaId}
+    `
+  )[0]?.n ?? 0;
 
 beforeAll(async () => {
   h = await criarHarness();
@@ -187,18 +196,14 @@ describe("Classificação pela regra", () => {
     }
   });
 
-  it("pedir a Classificação de um Item sem resposta única explica por quê", async () => {
+  it("pedir sem NCM ou NBS recusa com explicação", async () => {
     const { conta, empresa } = await contaComEmpresa();
-    const ambiguo = await criarItem(conta, empresa.id, { codigo: NCM_AMBIGUO });
     const semCodigo = await criarItem(conta, empresa.id, { codigo: null });
 
-    const a = await enviar(conta, "POST", caminho(empresa.id, ambiguo.id));
-    const b = await enviar(conta, "POST", caminho(empresa.id, semCodigo.id));
+    const r = await enviar(conta, "POST", caminho(empresa.id, semCodigo.id));
 
-    expect(a.status).toBe(409);
-    expect((await problema(a)).codigo).toBe("sem_resposta_unica_da_tabela");
-    expect(b.status).toBe(409);
-    expect((await problema(b)).codigo).toBe("item_sem_codigo");
+    expect(r.status).toBe(409);
+    expect((await problema(r)).codigo).toBe("item_sem_codigo");
   });
 
   it("pedir classifica o Item que ficou sem Classificação, uma única vez", async () => {
@@ -235,6 +240,85 @@ describe("Classificação pela regra", () => {
     expect(extra.estado).toBe("sem-classificacao");
     expect(r.status).toBe(402);
     expect((await problema(r)).codigo).toBe("limite_do_plano_atingido");
+  });
+});
+
+describe("Classificação com IA", () => {
+  const registroIa = async (itemId: string) =>
+    (
+      await h.sql<
+        {
+          origem: string;
+          modelo_ia: string | null;
+          versao_prompt: string | null;
+          versao_id: string;
+          a_revisar_motivo: string | null;
+        }[]
+      >`
+        select origem, modelo_ia, versao_prompt, versao_id::text, a_revisar_motivo
+        from classificacao.registro where item_id = ${itemId} order by id desc limit 1
+      `
+    )[0];
+
+  it("pedir com NCM ambíguo gera sugestão por IA e consome o Plano", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const antes = (await planoDe(conta)).uso.classificacoes.usadas;
+    const ambiguo = await criarItem(conta, empresa.id, { codigo: NCM_AMBIGUO });
+
+    const r = await enviar(conta, "POST", caminho(empresa.id, ambiguo.id));
+    const c = (await r.json()) as Classificacao;
+
+    expect(r.status).toBe(201);
+    expect(c.origem).toBe("ia");
+    expect(c.estado).toBe("sugerida");
+    expect(c.justificativa).toEqual(expect.any(String));
+    expect(c.modelo).toEqual(expect.stringContaining("simulado"));
+    expect(c.versaoPrompt).toBe(VERSAO_PROMPT);
+    expect((await planoDe(conta)).uso.classificacoes.usadas).toBe(antes + 1);
+    const linha = await registroIa(ambiguo.id);
+    expect(linha?.origem).toBe("ia");
+    expect(linha?.modelo_ia).toEqual(expect.stringContaining("simulado"));
+    expect(linha?.versao_prompt).toBe(VERSAO_PROMPT);
+    expect(linha?.versao_id).toBe(versao1);
+    expect(c.historico[0]?.conta).toBe("IA");
+  });
+
+  it("validação da IA marca a revisar quando a base legal não está no contexto", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const ambiguo = await criarItem(conta, empresa.id, {
+      codigo: NCM_AMBIGUO,
+      descricao: "Refrigerante",
+    });
+
+    const r = await enviar(conta, "POST", caminho(empresa.id, ambiguo.id));
+    const c = (await r.json()) as Classificacao;
+    const item = await itemDe(conta, empresa.id, ambiguo.id);
+
+    expect(r.status).toBe(201);
+    expect(c.aRevisar).not.toBeNull();
+    expect(item.estado).toBe("a-revisar");
+    expect((await registroIa(ambiguo.id))?.a_revisar_motivo).toEqual(expect.any(String));
+  });
+
+  it("orçamento de IA estourado deixa o Item sem Classificação e responde 402", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const ambiguo = await criarItem(conta, empresa.id, {
+      codigo: NCM_AMBIGUO,
+      descricao: "Suco sem resposta única na tabela",
+    });
+    const periodo = inicioDoMes(new Date());
+    await h.sql`
+      insert into sugestao_ia.orcamento_mensal (conta_id, periodo, custo_usd)
+      values (${conta.id}, ${periodo}, ${String(ORCAMENTO_IA_USD_MENSAL.pro)})
+      on conflict (conta_id, periodo) do update set custo_usd = ${String(ORCAMENTO_IA_USD_MENSAL.pro)}
+    `;
+
+    const r = await enviar(conta, "POST", caminho(empresa.id, ambiguo.id));
+
+    expect(r.status).toBe(402);
+    expect((await problema(r)).codigo).toBe("orcamento_de_ia_atingido");
+    expect((await itemDe(conta, empresa.id, ambiguo.id)).estado).toBe("sem-classificacao");
+    expect(await registroIa(ambiguo.id)).toBeUndefined();
   });
 });
 
@@ -288,6 +372,17 @@ describe("Itens importados de planilha", () => {
     const caixa = itens.find((i) => i.descricao === "Caixa") as Item;
     expect(caixa.classificacao?.origem).toBe("regra");
     expect((await obter(conta, empresa.id, caixa.id)).historico).toHaveLength(1);
+  });
+
+  it("não chama a IA na importação quando a tabela não tem resposta única", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const antes = await chamadasIa(conta.id);
+
+    await importar(conta, empresa.id, [["Bebida ambígua", NCM_AMBIGUO, "UN"]]);
+
+    const itens = await listarTodos(conta, empresa.id);
+    expect(itens.find((i) => i.descricao === "Bebida ambígua")?.estado).toBe("sem-classificacao");
+    expect(await chamadasIa(conta.id)).toBe(antes);
   });
 
   it("consomem o limite do Plano, e o que passa dele entra sem Classificação sem falhar a importação", async () => {

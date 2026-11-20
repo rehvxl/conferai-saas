@@ -32,6 +32,10 @@ export const VersaoDaClassificacaoSchema = z
   })
   .meta({ id: "VersaoDaClassificacao" });
 
+export const ConfiancaDaClassificacaoSchema = z
+  .enum(["alta", "média", "baixa"])
+  .meta({ id: "ConfiancaDaClassificacao" });
+
 export const ResumoDaClassificacaoSchema = z
   .object({
     estado: EstadoDaClassificacaoSchema,
@@ -71,6 +75,18 @@ export const ClassificacaoSchema = ResumoDaClassificacaoSchema.extend({
   vinculada: z.boolean().meta({
     description: "O cClassTrib existe para este NCM ou NBS na Versão das tabelas (checagem).",
   }),
+  justificativa: z
+    .string()
+    .optional()
+    .meta({ description: "Justificativa da sugestão por IA; ausente quando a origem é a regra." }),
+  confianca: ConfiancaDaClassificacaoSchema.optional().meta({
+    description: "Confiança da sugestão por IA; ausente quando a origem é a regra.",
+  }),
+  modelo: z.string().optional().meta({ description: "Modelo de IA usado na sugestão." }),
+  versaoPrompt: z
+    .string()
+    .optional()
+    .meta({ description: "Versão do prefixo fixo do prompt de IA." }),
   confirmadaPor: z.string().nullable(),
   confirmadaEm: z.iso.datetime().nullable(),
   historico: z.array(EventoDaClassificacaoSchema),
@@ -86,6 +102,7 @@ export const CorrigirClassificacaoSchema = z
   .meta({ id: "CorrigirClassificacao" });
 
 export type VersaoDaClassificacao = z.infer<typeof VersaoDaClassificacaoSchema>;
+export type ConfiancaDaClassificacao = z.infer<typeof ConfiancaDaClassificacaoSchema>;
 export type OrigemDaClassificacao = z.infer<typeof OrigemDaClassificacaoSchema>;
 export type AcaoDaClassificacao = z.infer<typeof AcaoDaClassificacaoSchema>;
 export type ResumoDaClassificacao = z.infer<typeof ResumoDaClassificacaoSchema>;
