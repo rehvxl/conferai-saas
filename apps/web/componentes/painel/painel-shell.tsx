@@ -316,6 +316,22 @@ const Interior = ({
       <main id="conteudo" className="flex min-w-0 flex-1 flex-col">
         {children}
       </main>
+      <footer className="border-t border-divisor px-4 py-2 xl:px-8 print:hidden">
+        <nav aria-label="Rodapé">
+          <ul className="flex flex-wrap gap-x-6">
+            <li>
+              <Link href="/termos" className={link}>
+                Termos de uso
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacidade" className={link}>
+                Política de privacidade
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      </footer>
       <PaletaComandos
         aberta={paletaAberta}
         aoMudarAberta={setPaletaAberta}

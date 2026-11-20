@@ -1,23 +1,13 @@
 import type { Metadata } from "next";
-import { CabecalhoPublico } from "../../../componentes/cabecalho-publico";
-import { RodapePublico } from "../../../componentes/rodape-publico";
+import { PaginaLegal } from "../../../componentes/documento-legal";
+import { termosDeUso } from "../../../dominio/legal/termos-de-uso";
+import { versaoDosTermos } from "../../../dominio/legal/versoes";
 
 export const metadata: Metadata = { title: "Termos de uso" };
 
-// Marca o lugar da tela P3/P4 (modo Read). O texto é redigido pelo projeto e passa por revisão jurídica
-// antes da primeira cobrança real (spec, issue #1): não se inventa aqui.
+// A versão vem da mesma variável de ambiente da API, lida a cada requisição, não no build.
+export const dynamic = "force-dynamic";
+
 export default function Pagina() {
-  return (
-    <>
-      <CabecalhoPublico />
-      <main id="conteudo" className="contentor flex max-w-3xl flex-col gap-4 py-16">
-        <h1 className="texto-display">Termos de uso</h1>
-        <p className="texto-corpo">
-          O texto dos Termos de uso ainda está em redação e passa por revisão jurídica antes da
-          primeira cobrança. Ele será publicado aqui, e o aceite no cadastro registra a data.
-        </p>
-      </main>
-      <RodapePublico />
-    </>
-  );
+  return <PaginaLegal documento={termosDeUso} versao={versaoDosTermos()} />;
 }
