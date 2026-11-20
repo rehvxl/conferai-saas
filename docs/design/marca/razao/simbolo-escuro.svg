@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!-- bloco cheio de raio 22 com o c da marca e o duplo traço de total; c a 1,1x da grade do logotipo -->
+  <rect width="200" height="200" rx="22" style="fill:#86C2A9"/>
+  <path transform="translate(58 -36) scale(1.1)" d="M57.8 79.6 A28 43 0 1 0 57.8 140.4" fill="none" stroke-width="19" style="stroke:#111A1D"/>
+  <rect x="52" y="160" width="96" height="8" style="fill:#111A1D"/>
+  <rect x="52" y="176" width="96" height="8" style="fill:#111A1D"/>
+</svg>

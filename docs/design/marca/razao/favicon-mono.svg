@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!-- versão para 16 e 32 px: traço do c 22, duplo traço de 12 com vão de 8 -->
+  <rect width="200" height="200" rx="28" style="fill:#000000"/>
+  <path transform="translate(60 -27.5) scale(1.05)" d="M57.8 79.6 A28 43 0 1 0 57.8 140.4" fill="none" stroke-width="21" style="stroke:#FFFFFF"/>
+  <rect x="48" y="150" width="104" height="12" style="fill:#FFFFFF"/>
+  <rect x="48" y="170" width="104" height="12" style="fill:#FFFFFF"/>
+</svg>

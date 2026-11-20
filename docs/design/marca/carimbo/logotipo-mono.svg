@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 706 160" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!--
+    Grade: altura-x 100 (y 60 a 160), ascendente até y 10, traço de 16 com pontas retas (butt), sem serifa.
+    Cada letra nasce na origem (0,0) de um grupo e é deslocada por translate; círculos têm raio de eixo 42
+    (raio externo 50). A única cor de destaque é o ponto do i: o "ai" fica destacado sem separar a palavra.
+  -->
+  <g fill="none" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" style="stroke:#000000">
+    <path transform="translate(0 0)"   d="M81.2 81.9 A42 42 0 1 0 81.2 138.1"/>
+    <circle transform="translate(104 0)" cx="50" cy="110" r="42"/>
+    <path transform="translate(222 0)" d="M8 60 V160 M8 102 A34 34 0 0 1 76 102 V160"/>
+    <path transform="translate(316 0)" d="M30 160 V50 A32 32 0 0 1 62 18 H72 M4 68 H56"/>
+    <path transform="translate(384 0)" d="M8 110 H92 A42 42 0 1 0 81.2 138.1"/>
+    <path transform="translate(500 0)" d="M8 60 V160 M8 104 A36 36 0 0 1 44 68 H54"/>
+    <g transform="translate(568 0)"><circle cx="50" cy="110" r="42"/><path d="M92 60 V160"/></g>
+    <path transform="translate(684 0)" d="M8 60 V160"/>
+  </g>
+  <circle cx="692" cy="26" r="11" style="fill:#000000"/>
+</svg>

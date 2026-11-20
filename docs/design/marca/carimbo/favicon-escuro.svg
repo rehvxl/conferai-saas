@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!-- grade de 16 px para cair no pixel: filete de 2 em cheio, c de eixo 4 e traço 2, centrado em 8 para a borda esquerda cair no pixel -->
+  <rect x="1" y="1" width="14" height="14" fill="none" stroke-width="2" style="stroke:#F08A6C"/>
+  <path d="M10.97 5.32 A4 4 0 1 0 10.97 10.68" fill="none" stroke-width="2" stroke-linecap="butt" style="stroke:#F0E9DC"/>
+</svg>

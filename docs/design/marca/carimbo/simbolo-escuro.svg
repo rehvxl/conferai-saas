@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!--
+    Moldura de carimbo de cartório: filete duplo (traço 8 e traço 4, vão de 8) em 180x180 dentro da caixa de 200.
+    O c é o do logotipo (círculo de eixo 42, traço 16) a 0,95x, deslocado 4 para a direita para compensar a abertura.
+  -->
+  <rect x="14" y="14" width="172" height="172" fill="none" stroke-width="8" style="stroke:#F08A6C"/>
+  <rect x="28" y="28" width="144" height="144" fill="none" stroke-width="4" style="stroke:#F08A6C"/>
+  <path transform="translate(56 -4.5) scale(.95)" d="M81.2 81.9 A42 42 0 1 0 81.2 138.1" fill="none" stroke-width="16" stroke-linecap="butt" style="stroke:#F0E9DC"/>
+</svg>

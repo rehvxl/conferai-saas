@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 608 200" role="img" aria-label="Conferai">
+  <title>Conferai</title>
+  <!--
+    Grade monoespaçada: 8 células de 76, altura-x 100 (y 60 a 160), traço de 14, serifas retas de espessura do traço.
+    Cada letra nasce na célula de origem (0,0) e é deslocada por translate(76·n). O destaque do "ai" é o
+    duplo traço de total contábil sob as duas últimas células: a palavra não se parte.
+  -->
+  <g fill="none" stroke-width="14" stroke-linecap="butt" stroke-linejoin="miter" style="stroke:#FFFFFF">
+    <path transform="translate(0 0)"   d="M57.8 79.6 A28 43 0 1 0 57.8 140.4"/>
+    <ellipse transform="translate(76 0)" cx="38" cy="110" rx="28" ry="43"/>
+    <path transform="translate(152 0)" d="M20 60 V160 M6 67 H20 M20 100 A18 33 0 0 1 56 100 V160 M6 153 H34 M42 153 H70"/>
+    <path transform="translate(228 0)" d="M36 160 V41 A24 24 0 0 1 60 17 H68 M12 67 H62 M12 153 H60"/>
+    <path transform="translate(304 0)" d="M10 110 H66 A28 43 0 1 0 57.8 140.4"/>
+    <path transform="translate(380 0)" d="M22 60 V160 M8 67 H22 M8 153 H40 M22 104 A32 37 0 0 1 54 67 H66"/>
+    <path transform="translate(456 0)" d="M12 86 C14 72 28 67 40 67 C54 67 64 75 64 92 V160 M64 113 H40 A21 20 0 0 0 40 153 H64"/>
+    <path transform="translate(532 0)" d="M38 60 V160 M18 67 H38 M16 153 H60"/>
+  </g>
+  <rect x="563" y="19" width="14" height="14" style="fill:#FFFFFF"/>
+  <rect x="466" y="182" width="136" height="5" style="fill:#FFFFFF"/>
+  <rect x="466" y="192" width="136" height="5" style="fill:#FFFFFF"/>
+</svg>
