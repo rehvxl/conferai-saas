@@ -419,21 +419,27 @@ export const criarClassificacao = ({
   // vaga no Plano, só não classifica (o contador pede depois).
   const reavaliar = async (contaId: string, empresaId: string, item: DadosDoItem) => {
     const d = { contaId, empresaId, itemId: item.id };
-    await comTrava(item.id, async (tx) => {
+    return comTrava(item.id, async (tx) => {
       const ultimo = await ultimoDe(tx, d);
-      if (ultimo?.estado === "confirmada") return;
+      const resultado = { semVaga: false };
+      if (ultimo?.estado === "confirmada") return resultado;
       const marcar = async (motivo: string) => {
         if (ultimo) await marcarARevisar(tx, d, ultimo, motivo);
+        return resultado;
       };
       if (!item.codigo) return marcar(MOTIVO_SEM_CODIGO);
       try {
         await sugerirPorRegra(tx, d, item);
       } catch (erro) {
         if (erro instanceof SemRespostaUnicaDaTabela) return marcar(MOTIVO_CODIGO_MUDOU);
-        if (erro instanceof LimiteDoPlanoAtingido) return marcar(MOTIVO_SEM_VAGA);
+        if (erro instanceof LimiteDoPlanoAtingido) {
+          resultado.semVaga = true;
+          return marcar(MOTIVO_SEM_VAGA);
+        }
         // Sem Versão das tabelas (banco novo, antes da carga) não há o que sugerir.
         if (!(erro instanceof VersaoTabelasNaoEncontrada)) throw erro;
       }
+      return resultado;
     });
   };
 

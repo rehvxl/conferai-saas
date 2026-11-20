@@ -38,6 +38,7 @@ import {
   listarEmpresasRecentesDaApi,
   listarItensDaApi,
   obterEmpresaDaApi,
+  obterImportacaoDaApi,
   obterItemDaApi,
 } from "./fonte-api";
 import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
@@ -223,8 +224,14 @@ export const obterItem = async (empresaId: string, itemId: string) =>
     ? obterItemDaApi(empresaId, itemId)
     : (itensDaEmpresa(empresaId).find((i) => i.id === itemId) ?? null);
 
-export const obterImportacao = async (id: string): Promise<ImportacaoDeItens | null> =>
-  importacoes.find((i) => i.id === id) ?? null;
+export const obterImportacao = async (
+  id: string,
+  empresaId: string,
+  f: { pagina?: number } = {},
+): Promise<ImportacaoDeItens | null> =>
+  apiIntegrada()
+    ? obterImportacaoDaApi(empresaId, id, f, TAMANHO_DA_PAGINA)
+    : (importacoes.find((i) => i.id === id) ?? null);
 
 // ---- Simulações --------------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 {
-  "id": "36f8ad7d-167b-4dec-b286-3e09e7b3a281",
+  "id": "0b19e509-0fb7-4438-bb1f-086e5a472055",
   "prevId": "75964489-6e03-44d5-964c-aea85f2c3e1f",
   "version": "7",
   "dialect": "postgresql",
@@ -229,217 +229,6 @@
           "columnsFrom": ["empresa_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "classificacao.registro": {
-      "name": "registro",
-      "schema": "classificacao",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "registro_id_seq",
-            "schema": "classificacao",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "2147483647",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "conta_id": {
-          "name": "conta_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "item_id": {
-          "name": "item_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "acao": {
-          "name": "acao",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "estado": {
-          "name": "estado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origem": {
-          "name": "origem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "a_revisar_motivo": {
-          "name": "a_revisar_motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ncm_nbs": {
-          "name": "ncm_nbs",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cst": {
-          "name": "cst",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "c_class_trib": {
-          "name": "c_class_trib",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vinculada": {
-          "name": "vinculada",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_legal": {
-          "name": "base_legal",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_id": {
-          "name": "versao_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_rotulo": {
-          "name": "versao_rotulo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_data": {
-          "name": "versao_data",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "em": {
-          "name": "em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "registro_item_idx": {
-          "name": "registro_item_idx",
-          "columns": [
-            {
-              "expression": "item_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "registro_conta_empresa_idx": {
-          "name": "registro_conta_empresa_idx",
-          "columns": [
-            {
-              "expression": "conta_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "registro_conta_id_conta_id_fk": {
-          "name": "registro_conta_id_conta_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "conta",
-          "schemaTo": "contas",
-          "columnsFrom": ["conta_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "registro_empresa_id_empresa_atendida_id_fk": {
-          "name": "registro_empresa_id_empresa_atendida_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "empresa_atendida",
-          "schemaTo": "empresas_atendidas",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "registro_item_id_item_id_fk": {
-          "name": "registro_item_id_item_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "item",
-          "schemaTo": "catalogo",
-          "columnsFrom": ["item_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "registro_versao_id_versao_id_fk": {
-          "name": "registro_versao_id_versao_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "versao",
-          "schemaTo": "tabelas",
-          "columnsFrom": ["versao_id"],
-          "columnsTo": ["id"],
-          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },
@@ -1366,6 +1155,129 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "importacao.importacao": {
+      "name": "importacao",
+      "schema": "importacao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arquivo": {
+          "name": "arquivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "formato": {
+          "name": "formato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colunas": {
+          "name": "colunas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lidas": {
+          "name": "lidas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aceitas": {
+          "name": "aceitas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rejeitadas": {
+          "name": "rejeitadas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linhas": {
+          "name": "linhas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "importacao_conta_empresa_idx": {
+          "name": "importacao_conta_empresa_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "importacao_conta_id_conta_id_fk": {
+          "name": "importacao_conta_id_conta_id_fk",
+          "tableFrom": "importacao",
+          "tableTo": "conta",
+          "schemaTo": "contas",
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "importacao_empresa_id_empresa_atendida_id_fk": {
+          "name": "importacao_empresa_id_empresa_atendida_id_fk",
+          "tableFrom": "importacao",
+          "tableTo": "empresa_atendida",
+          "schemaTo": "empresas_atendidas",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -2612,11 +2524,11 @@
   "schemas": {
     "assinaturas": "assinaturas",
     "catalogo": "catalogo",
-    "classificacao": "classificacao",
     "contas": "contas",
     "corpus": "corpus",
     "empresas_atendidas": "empresas_atendidas",
     "jobs": "jobs",
+    "importacao": "importacao",
     "planos": "planos",
     "sugestao_ia": "sugestao_ia",
     "tabelas": "tabelas"

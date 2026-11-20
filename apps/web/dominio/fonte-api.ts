@@ -25,6 +25,7 @@ import type {
   ContaNaLista,
   EmpresaAtendida,
   EventoDaClassificacao,
+  ImportacaoDeItens,
   Item,
   Uso,
 } from "./tipos";
@@ -350,4 +351,39 @@ export const listarItensDaApi = async (
 export const obterItemDaApi = async (empresaId: string, id: string) => {
   const item = await api.item(empresaId, id);
   return paraItem(item, item.classificacao ? await api.classificacao(empresaId, id) : undefined);
+};
+
+// ---- Importação de Itens (I4 e I5) -------------------------------------------------------------
+
+// Conteúdo original da linha numa só célula de tabela, como o contador o viu na planilha.
+const conteudoDaLinha = (celulas: string[]) => celulas.join(" | ");
+
+export const obterImportacaoDaApi = async (
+  empresaId: string,
+  id: string,
+  f: { pagina?: number },
+  tamanhoPagina: number,
+): Promise<ImportacaoDeItens> => {
+  const r = await api.importacao(empresaId, id, {
+    situacao: "rejeitadas",
+    pagina: f.pagina ?? 1,
+    tamanhoPagina,
+  });
+  return {
+    id: r.id,
+    empresaId: r.empresaId,
+    arquivo: r.arquivo,
+    lidas: r.lidas,
+    aceitas: r.aceitas,
+    // Sem uso com a API: o estado real de cada Item está na lista de Itens.
+    aceitasSemClassificacao: r.aceitas,
+    rejeitadas: r.linhas.map((l) => ({
+      linha: l.linha,
+      motivo: l.motivo ?? "",
+      conteudo: conteudoDaLinha(l.celulas),
+    })),
+    totalRejeitadas: r.rejeitadas,
+    paginacao: { pagina: r.paginacao.pagina, paginas: Math.max(1, r.paginacao.totalPaginas) },
+    exportarHref: `/empresas/${empresaId}/itens/importar/${id}/rejeitadas`,
+  };
 };

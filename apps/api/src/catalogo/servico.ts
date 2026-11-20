@@ -282,6 +282,60 @@ export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: Dependen
     if (apagados.length === 0) throw new ItemNaoEncontrado();
   };
 
+  // Cadastro em massa (importação de planilha, #29), tudo ou nada. Item já no catálogo ou repetido antes
+  // no próprio lote (mesma descrição, sem acento nem caixa, e mesmo código) não entra; o existente nunca é
+  // alterado. `dados` já vem validado pelo `CadastrarItemSchema`. Devolve um resultado por entrada.
+  // shortcut: duplicidade conferida em memória, sem índice único; duas importações simultâneas da mesma
+  // Empresa podem duplicar, o que se resolve com um índice parcial se virar problema real.
+  const cadastrarEmLote = async (contaId: string, empresaId: string, dados: Cadastro[]) => {
+    await exigirEscrita(contaId, empresaId);
+    const chave = (descricao: string, codigo: string | null) =>
+      `${normalizar(descricao).replace(/\s+/g, " ")}|${codigo ?? ""}`;
+    const existentes = new Set(
+      (
+        await db
+          .select({ d: item.buscaDescricao, c: item.codigo })
+          .from(item)
+          .where(daEmpresa(contaId, empresaId))
+      ).map((l) => chave(l.d, l.c)),
+    );
+    const vistos = new Map<string, number>();
+    const novos: (typeof item.$inferInsert)[] = [];
+    const resultado = dados.map(
+      (d, i): { criado: true } | { criado: false; repeteIndice?: number } => {
+        const codigo = codigoValido(d.tipo, d.codigo ?? null);
+        const k = chave(d.descricao, codigo);
+        if (existentes.has(k)) return { criado: false };
+        const anterior = vistos.get(k);
+        if (anterior !== undefined) return { criado: false, repeteIndice: anterior };
+        vistos.set(k, i);
+        novos.push({
+          id: randomUUID(),
+          contaId,
+          empresaId,
+          descricao: d.descricao,
+          tipo: d.tipo,
+          codigo,
+          unidade: d.unidade,
+          buscaDescricao: normalizar(d.descricao),
+        });
+        return { criado: true };
+      },
+    );
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < novos.length; i += 1000)
+        await tx.insert(item).values(novos.slice(i, i + 1000));
+    });
+    // Como no cadastro um a um: com resposta única da tabela a Classificação nasce sugerida pela regra.
+    // shortcut: uma a uma, em sequência; para na primeira vez que o Plano não tem mais vaga (cada Item
+    // depois dele só repetiria a consulta). Lotes grandes pedem job no worker quando a IA entrar.
+    for (const n of novos) {
+      const { semVaga } = await classificacao().reavaliar(contaId, empresaId, dadosDe(n as Linha));
+      if (semVaga) break;
+    }
+    return resultado;
+  };
+
   // Contagens de todas as Empresas atendidas da Conta de uma vez (listas e cabeçalhos da web).
   const contagensDaConta = async (contaId: string) => {
     const linhas = await db
@@ -298,7 +352,16 @@ export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: Dependen
     };
   };
 
-  return { cadastrar, obter, dadosDoItem, listar, editar, excluir, contagensDaConta };
+  return {
+    cadastrar,
+    cadastrarEmLote,
+    obter,
+    dadosDoItem,
+    listar,
+    editar,
+    excluir,
+    contagensDaConta,
+  };
 };
 
 export type Catalogo = ReturnType<typeof criarCatalogo>;

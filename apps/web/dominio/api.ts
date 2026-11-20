@@ -22,6 +22,7 @@ import {
   EstadoDaSincronizacaoSchema,
   HistoricoDeConcessoesSchema,
   HistoricoDoCodigoSchema,
+  ImportacaoSchema,
   ItemSchema,
   ListaAtividadesSimplesSchema,
   ListaCClassTribSchema,
@@ -35,7 +36,9 @@ import {
   NbsDetalheSchema,
   NcmDetalheSchema,
   PlanoDaContaSchema,
+  PreviaDaPlanilhaSchema,
   ProblemaSchema,
+  ResultadoDaImportacaoSchema,
   RetornoSimuladoSchema,
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
@@ -82,6 +85,7 @@ type Parametros = Record<string, string | number | undefined>;
 type Opcoes = {
   sessao?: boolean | "opcional";
   metodo?: "GET" | "POST" | "PATCH" | "DELETE";
+  // `FormData` segue como multipart (envio de planilha); qualquer outro valor vai como JSON.
   corpo?: unknown;
 };
 
@@ -102,13 +106,16 @@ const chamar = async <T>(
       cache: "no-store",
       headers: {
         accept: "application/json",
-        ...(corpo !== undefined && { "content-type": "application/json" }),
+        ...(corpo !== undefined &&
+          !(corpo instanceof FormData) && { "content-type": "application/json" }),
         ...(sessao && {
           cookie: (await cookies()).toString(),
           origin: process.env.WEB_URL ?? "http://localhost:3000",
         }),
       },
-      ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
+      ...(corpo !== undefined && {
+        body: corpo instanceof FormData ? corpo : JSON.stringify(corpo),
+      }),
       signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
     });
   } catch {
@@ -126,7 +133,10 @@ const chamar = async <T>(
       problema.success ? problema.data.campos : [],
     );
   }
-  return esquema.parse(resposta.status === 204 ? null : await resposta.json());
+  const csv = resposta.headers.get("content-type")?.startsWith("text/csv");
+  return esquema.parse(
+    resposta.status === 204 ? null : csv ? await resposta.text() : await resposta.json(),
+  );
 };
 
 const pegar = <T>(esquema: { parse: (dado: unknown) => T }, caminho: string, consulta?: Consulta) =>
@@ -286,6 +296,35 @@ export const api = {
       `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
       {},
       { ...daConta, metodo: "DELETE" },
+    ),
+  // Importação de Itens por planilha (I4 e I5). O arquivo vai à API duas vezes: na prévia e na importação.
+  previaDaPlanilha: (empresaId: string, corpo: FormData) =>
+    chamar(
+      PreviaDaPlanilhaSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/previa`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  importarPlanilha: (empresaId: string, corpo: FormData) =>
+    chamar(
+      ImportacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  importacao: (empresaId: string, id: string, c: Parametros) =>
+    chamar(
+      ResultadoDaImportacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}`,
+      c,
+      daConta,
+    ),
+  linhasRejeitadasEmCsv: (empresaId: string, id: string) =>
+    chamar(
+      { parse: (d: unknown) => String(d) },
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}/rejeitadas.csv`,
+      {},
+      daConta,
     ),
 };
 

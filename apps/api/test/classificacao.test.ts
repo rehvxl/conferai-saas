@@ -238,6 +238,71 @@ describe("Classificação pela regra", () => {
   });
 });
 
+describe("Itens importados de planilha", () => {
+  const importar = async (conta: ContaDeTeste, empresaId: string, linhas: string[][]) => {
+    const f = new FormData();
+    f.set(
+      "arquivo",
+      new File(
+        [[["Descrição", "NCM", "Unidade"], ...linhas].map((l) => l.join(";")).join("\n")],
+        "itens.csv",
+        {
+          type: "text/csv",
+        },
+      ),
+    );
+    for (const [k, v] of Object.entries({
+      colunaDescricao: "0",
+      colunaCodigo: "1",
+      colunaUnidade: "2",
+    }))
+      f.set(k, v);
+    const r = await conta.requisitar(`/empresas-atendidas/${empresaId}/importacoes`, {
+      method: "POST",
+      body: f,
+    });
+    expect(r.status).toBe(201);
+  };
+  const listarTodos = async (conta: ContaDeTeste, empresaId: string) =>
+    (
+      (await (
+        await conta.requisitar(`/empresas-atendidas/${empresaId}/itens?tamanhoPagina=100`)
+      ).json()) as { itens: Item[] }
+    ).itens;
+
+  it("recebem a sugestão da regra como os cadastrados um a um, e só quando a tabela responde", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+
+    await importar(conta, empresa.id, [
+      ["Caixa", NCM_UNICO, "UN"],
+      ["Bebida", NCM_AMBIGUO, "UN"],
+      ["Sem código", "", "UN"],
+    ]);
+
+    const itens = await listarTodos(conta, empresa.id);
+    expect(itens.map((i) => [i.descricao, i.estado]).sort()).toEqual([
+      ["Bebida", "sem-classificacao"],
+      ["Caixa", "sugerida"],
+      ["Sem código", "sem-classificacao"],
+    ]);
+    const caixa = itens.find((i) => i.descricao === "Caixa") as Item;
+    expect(caixa.classificacao?.origem).toBe("regra");
+    expect((await obter(conta, empresa.id, caixa.id)).historico).toHaveLength(1);
+  });
+
+  it("consomem o limite do Plano, e o que passa dele entra sem Classificação sem falhar a importação", async () => {
+    const { conta, empresa } = await contaComEmpresa(false);
+    const linhas = Array.from({ length: 23 }, (_, i) => [`Item ${i}`, NCM_UNICO, "UN"]);
+
+    await importar(conta, empresa.id, linhas);
+
+    const itens = await listarTodos(conta, empresa.id);
+    expect(itens).toHaveLength(23);
+    expect(itens.filter((i) => i.estado === "sugerida")).toHaveLength(20);
+    expect((await planoDe(conta)).uso.classificacoes.usadas).toBe(20);
+  });
+});
+
 describe("confirmar, corrigir e reabrir", () => {
   it("confirmar registra a Conta e a data, e confirmar de novo é recusado", async () => {
     const { conta, empresa } = await contaComEmpresa();
