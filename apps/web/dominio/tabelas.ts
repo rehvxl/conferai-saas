@@ -44,7 +44,7 @@ export const tentar = async <T>(f: () => Promise<T>): Promise<Tentativa<T>> => {
 
 // ---- Versões -----------------------------------------------------------------------------------
 
-const deResumo = (v: {
+export const deResumo = (v: {
   id: string;
   rotulo: string;
   dataPublicacao: string;

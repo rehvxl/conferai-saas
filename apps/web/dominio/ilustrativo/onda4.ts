@@ -3,7 +3,6 @@
 // de API e do lote são números de protótipo: o Plano de API não tem valor nem limites definidos
 // (PRODUCT.md, "Indefinido").
 import type {
-  AtividadeDoSimples,
   CasoDeReferencia,
   ChaveDeApi,
   ConsumoDaApi,
@@ -189,49 +188,4 @@ export const lotes: LoteDeClassificacao[] = [
   ),
   lote("l_8c4n6", "em-andamento", 612, [612, 91, 197, 415]),
   lote("l_9d1k5", "interrompido-pelo-limite", 188, [188, 27, 61, 127]),
-];
-
-// ---- T7 Simples Nacional -----------------------------------------------------------------------
-
-const atividade = (
-  n: number,
-  texto: string,
-  anexo: string,
-  desde: string,
-  exemplo: [string, string],
-): AtividadeDoSimples => {
-  const b = baseLegalDe(n + 10);
-  return {
-    cnae: `9901-0/${pad(n, 2)}`,
-    atividade: texto,
-    anexo,
-    cClassTrib: pad(900000 + n + 10, 6),
-    baseLegal: {
-      norma: b.norma,
-      dispositivo: b.dispositivo,
-      href: b.href,
-    },
-    vigenteDesde: desde,
-    exemplo: { cbs: exemplo[0], ibs: exemplo[1] },
-  };
-};
-
-export const atividadesDoSimples: AtividadeDoSimples[] = [
-  atividade(1, "Comércio varejista de mercadoria de exemplo", "Anexo I", "2026-08-04", [
-    "90.00",
-    "180.00",
-  ]),
-  atividade(2, "Indústria de mercadoria de exemplo", "Anexo II", "2026-08-04", ["90.00", "180.00"]),
-  atividade(3, "Serviço de manutenção de exemplo", "Anexo III", "2026-08-04", ["90.00", "180.00"]),
-  atividade(4, "Serviço de consultoria de exemplo", "Anexo IV", "2026-09-02", ["36.00", "72.00"]),
-  atividade(5, "Serviço profissional regulamentado de exemplo", "Anexo V", "2026-09-02", [
-    "36.00",
-    "72.00",
-  ]),
-  atividade(6, "Comércio atacadista de mercadoria de exemplo", "Anexo I", "2026-08-04", [
-    "90.00",
-    "180.00",
-  ]),
-  atividade(7, "Transporte municipal de exemplo", "Anexo III", "2026-11-03", ["90.00", "180.00"]),
-  atividade(8, "Serviço de limpeza de exemplo", "Anexo IV", "2026-08-04", ["90.00", "180.00"]),
 ];

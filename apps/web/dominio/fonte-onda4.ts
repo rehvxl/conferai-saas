@@ -2,7 +2,6 @@
 // Hoje lê os dados ilustrativos; na integração cada função chama o cliente tipado, com a mesma
 // assinatura, e `ilustrativo/onda4.ts` sai.
 import {
-  atividadesDoSimples,
   casosDeReferencia,
   chavesDeApi,
   consumoDaApi,
@@ -10,12 +9,6 @@ import {
   validacoes,
 } from "./ilustrativo/onda4";
 import type { LoteDeClassificacao, ResultadoDaValidacao } from "./tipos-onda4";
-
-const sem = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
 
 export const listarChavesDeApi = async () => chavesDeApi;
 export const obterConsumoDaApi = async () => consumoDaApi;
@@ -34,10 +27,3 @@ export const obterLote = async (
 
 export const listarLotesDaEmpresa = async (empresaId: string) =>
   lotes.filter((l) => l.empresaId === empresaId);
-
-export const consultarAtividadesDoSimples = async (f: { q?: string; anexo?: string }) => {
-  const q = sem((f.q ?? "").trim());
-  return atividadesDoSimples
-    .filter((a) => !f.anexo || a.anexo === f.anexo)
-    .filter((a) => !q || sem(`${a.cnae} ${a.atividade}`).includes(q));
-};

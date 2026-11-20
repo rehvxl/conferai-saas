@@ -6,8 +6,9 @@ import { basename, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 import type { DadosConsulta } from "@conferai/motor/oraculo/extracao";
-import { extrairDadosConsulta, extrairTabelas } from "@conferai/motor/oraculo/extracao";
+import { extrairDadosConsulta } from "@conferai/motor/oraculo/extracao";
 import { ZodError, z } from "zod";
+import { extrairRetrato, type RetratoMotor } from "./retrato.ts";
 
 export const esquemaVersaoReceita = z.object({
   versaoApp: z.string().min(1),
@@ -29,7 +30,7 @@ export type OrigemVersaoReceita = { tagOrigem: string; commitOrigem: string };
 export type DadosVersaoReceita = {
   versao: VersaoReceita;
   consulta: DadosConsulta;
-  retratoMotor: ReturnType<typeof extrairTabelas>;
+  retratoMotor: RetratoMotor;
   origem: OrigemVersaoReceita;
 };
 
@@ -128,7 +129,7 @@ export const criarPortaReceitaHttp = (baseUrl: string): PortaReceita => {
           return {
             versao: versaoValidada,
             consulta,
-            retratoMotor: extrairTabelas(caminhoDb),
+            retratoMotor: extrairRetrato(caminhoDb),
             origem: origemAPartirVersaoApp(versaoValidada.versaoApp),
           };
         } finally {

@@ -63,6 +63,7 @@ flowchart LR
 | `email` | Porta de e-mail (SMTP; Mailpit em desenvolvimento) | 1 | a criar com o módulo |
 | `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 | [`docs/arquitetura/empresasAtendidas.md`](arquitetura/empresasAtendidas.md) |
 | `planos` | Plano, Conta de teste, limites e consumo | 1 | [`docs/arquitetura/planos.md`](arquitetura/planos.md) |
+| `simplesNacional` | Atividades e Classificação do Simples Nacional por data e Simulação de CBS e IBS, com o aviso de que a alíquota efetiva do PGDAS-D não é coberta | 4 | [`docs/arquitetura/simplesNacional.md`](arquitetura/simplesNacional.md) |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 | [`docs/arquitetura/simulacao.md`](arquitetura/simulacao.md) |
 | `simulados` | Google e Stripe simulados para uso local (`PROVEDORES_SIMULADOS`) | 1 | [`docs/arquitetura/simulados.md`](arquitetura/simulados.md) |
 | `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 | [`docs/arquitetura/tabelas.md`](arquitetura/tabelas.md) |

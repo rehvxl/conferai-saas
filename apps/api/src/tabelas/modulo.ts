@@ -7,7 +7,14 @@ import {
 import type { PortaReceita } from "./porta-receita.ts";
 import { criarPortaReceitaHttp } from "./porta-receita.ts";
 import { registrarRotasTabelas } from "./rotas.ts";
+import { criarTabelas, type Tabelas } from "./servico.ts";
 import { executarSincronizacaoComPortas } from "./sincronizar.ts";
+
+declare module "../modulo.ts" {
+  interface ServicosDosModulos {
+    tabelas: Tabelas;
+  }
+}
 
 declare module "../portas.ts" {
   interface Portas {
@@ -17,6 +24,7 @@ declare module "../portas.ts" {
 
 export const moduloTabelas = definirModulo({
   nome: "tabelas",
+  criar: ({ sql }) => criarTabelas({ sql }),
   rotas: (app, { sql }) => registrarRotasTabelas(app, sql),
   worker: {
     ambiente: z.object({

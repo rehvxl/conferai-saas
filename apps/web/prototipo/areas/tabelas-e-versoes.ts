@@ -70,13 +70,15 @@ export const telasTabelasEVersoes: TelaPrototipada[] = [
     titulo: "Simples Nacional",
     rota: "/tabelas/simples-nacional",
     estados: regioes,
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
     id: "T7b",
     titulo: "Simples Nacional, consulta por data",
-    rota: "/tabelas/simples-nacional?em=2026-10-15",
+    rota: "/tabelas/simples-nacional?em=2027-03-10",
     estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {
@@ -84,6 +86,7 @@ export const telasTabelasEVersoes: TelaPrototipada[] = [
     titulo: "Simples Nacional, data fora do intervalo",
     rota: "/tabelas/simples-nacional?em=2026-01-15",
     estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
 ];

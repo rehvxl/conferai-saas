@@ -8,8 +8,8 @@ test.skip(
 
 // Regressão visual das telas da onda 4 que carregam o desenho: uma por grupo, nos dois temas em 1280 px,
 // e as que mudam de forma no celular em 390 px (tema claro). As demais telas e estados têm o axe.
-const desktop = ["C6", "P7", "P8c", "L1c", "T7"];
-const celular = ["C6", "L1c", "T7"];
+const desktop = ["C6", "P7", "P8c", "L1c"];
+const celular = ["C6", "L1c"];
 
 const abrir = async (page: Page, id: string) => {
   const t = telas.find((x) => x.id === id);

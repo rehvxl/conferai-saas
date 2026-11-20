@@ -12,7 +12,7 @@ Para navegar: `pnpm --filter @conferai/web dev` e abrir `/prototipos`, que lista
 | **P7** Documentação da API, modo Read | `/desenvolvedores` (visão geral), `/desenvolvedores/referencia` | |
 | **P8** Sandbox | `/desenvolvedores/sandbox` (`?aba=casos`, `gerar`, `verificar`) | `sem-chave`, `carregando`, `erro`, `xml-conforme`, `xml-divergente`, `xml-invalido` |
 | **L1** Classificação em lote | `/empresas/:empresaId/itens/lotes/novo` (início), `.../lotes/:loteId` (acompanhamento e resumo) | início: `folga`, `carregando`, `erro`; lote: `carregando`, `erro`; os quatro lotes de exemplo mostram andamento (`l_8c4n6`), concluído (`l_5m2q8`), concluído com falhas (`l_2h7r3`) e interrompido pelo limite (`l_9d1k5`) |
-| **T7** Simples Nacional | `/tabelas/simples-nacional` (`?em=`, `?q=`, `?anexo=`) | os da consulta de tabelas: `carregando`, `vazio`, `erro`, `limite` (Gratuito), `desatualizadas` |
+| **T7** Simples Nacional | `/tabelas/simples-nacional` (`?em=`, `?q=`, `?anexo=`, `?classificacao=`) | Ligada à API (#54): Atividades da Receita por data, Classificação na data e Simulação com o aviso do PGDAS-D; estados reais de erro e de vazio |
 
 Entradas nas telas existentes: "Chaves de API" no menu Conta (e no menu compacto), um link para o Simples Nacional na consulta de tabelas (T1) e um link "Classifique em lote" na importação de planilha (I4). P7 não tem entrada na navegação pública: onde ela entra (cabeçalho ou rodapé) é decisão pendente.
 

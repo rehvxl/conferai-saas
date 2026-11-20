@@ -4,6 +4,10 @@ Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consu
 
 Índice e convenções: [`docs/arquitetura.md`](../arquitetura.md). Termos em [`GLOSSARY.md`](../../GLOSSARY.md).
 
+**Interface pública.** Os outros módulos pedem as tabelas de uma Versão ao serviço `servicos.tabelas` (`resolverVersao` e `tabelasDoSimples`), nunca ao schema `tabelas`. O retrato guardado em `versao.retrato_motor` traz, além das tabelas do regime regular, a chave `simples` com as do Simples Nacional (módulo [`simplesNacional`](simplesNacional.md)); a carga que encontra a Versão já gravada sem essa chave a acrescenta, sem criar outra Versão.
+
+**Exceção à imutabilidade.** É a única alteração que se faz numa Versão gravada: acrescentar a chave `simples` ao `retrato_motor` quando ela está **ausente** e a carga é da **mesma origem** (`chave_origem`, ou seja, mesma tag, commit e versão do banco da Receita). O `UPDATE` é condicionado a `not (retrato_motor ? 'simples')` e a `chave_origem` igual, e usa `||` (só acrescenta a chave): nada que já estava gravado é sobrescrito, e Versão com `simples` presente nunca é alterada, qualquer que seja o conteúdo da nova carga. Rodar a carga de novo não muda o retrato (`apps/api/test/simples-nacional.test.ts`).
+
 ## Caminhos principais
 
 **Sincronização das tabelas** (diária, no worker)

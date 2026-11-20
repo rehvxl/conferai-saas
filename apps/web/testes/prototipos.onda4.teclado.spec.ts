@@ -102,27 +102,3 @@ test.describe("lote (L1)", () => {
     expect(r?.status()).toBe(404);
   });
 });
-
-test.describe("Simples Nacional (T7)", () => {
-  test("o aviso de cobertura parcial vem antes de qualquer número e o PGDAS-D aparece como não coberto", async ({
-    page,
-  }) => {
-    await abrir(page, "/tabelas/simples-nacional");
-    // `tabelas/loading.tsx` faz o Next transmitir a tela e deixar, por instantes, uma cópia oculta fora de #conteudo.
-    const conteudo = page.locator("#conteudo");
-    const aviso = conteudo.getByText(
-      "Cobertura parcial: a alíquota efetiva do PGDAS-D não é coberta",
-    );
-    await expect(aviso).toBeVisible();
-    const alturaAviso = (await aviso.boundingBox())?.y ?? 0;
-    const alturaCbs = (await conteudo.getByText("R$ 90,00").first().boundingBox())?.y ?? 0;
-    expect(alturaAviso).toBeLessThan(alturaCbs);
-    await expect(conteudo.getByText("Não coberto")).toBeVisible();
-  });
-
-  test("data resolve para a Versão e a URL passa a ter `versao`", async ({ page }) => {
-    await page.goto("/tabelas/simples-nacional?em=2026-10-15");
-    await expect(page).toHaveURL(/versao=T-0042/);
-    await expect(page).not.toHaveURL(/em=/);
-  });
-});

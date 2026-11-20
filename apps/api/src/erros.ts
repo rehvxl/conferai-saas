@@ -11,6 +11,8 @@ export abstract class ErroDeDominio extends Error {
   abstract readonly titulo: string;
   // Membros de extensão do RFC 9457 (ex.: limite e uso do Plano), repassados no corpo.
   readonly extensoes?: Record<string, string | number>;
+  // Lista de erros do cálculo (campo `erros` do problema), quando uma Simulação é recusada.
+  readonly erros?: Problema["erros"];
 }
 
 export class RequisicaoInvalida extends ErroDeDominio {
@@ -47,6 +49,7 @@ export const converterErro = (erro: Error, c: Context<Ambiente>) => {
       status: erro.status,
       ...erro.extensoes,
       ...(campos && { campos }),
+      ...(erro.erros && { erros: erro.erros }),
     });
     if ("retryAfterSegundos" in erro && typeof erro.retryAfterSegundos === "number") {
       resposta.headers.set("Retry-After", String(erro.retryAfterSegundos));

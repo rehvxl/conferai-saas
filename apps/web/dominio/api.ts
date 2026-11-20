@@ -6,9 +6,12 @@ import type {
   AcaoDaSessaoSimulada,
   AcaoDoPainelSimulado,
   AutorizarGoogleSimulado,
+  Problema,
+  SimulacaoSimplesEntrada,
 } from "@conferai/contratos";
 import {
   CClassTribDetalheSchema,
+  ClassificacaoSimplesDetalheSchema,
   ContaDoAdminSchema,
   ContaSchema,
   DadosPublicosDoCnpjSchema,
@@ -17,6 +20,7 @@ import {
   EstadoDaSincronizacaoSchema,
   HistoricoDeConcessoesSchema,
   HistoricoDoCodigoSchema,
+  ListaAtividadesSimplesSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaDeContasDoAdminSchema,
@@ -31,6 +35,7 @@ import {
   RetornoSimuladoSchema,
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
+  SimulacaoSimplesSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -54,6 +59,8 @@ export class ErroDaApi extends Error {
     readonly status: number,
     readonly codigo: string,
     readonly titulo = "",
+    // Erros do cálculo quando a API recusa uma Simulação (422), um por regra violada.
+    readonly erros: NonNullable<Problema["erros"]> = [],
   ) {
     super(`API respondeu ${status} (${codigo})`);
   }
@@ -105,6 +112,7 @@ const chamar = async <T>(
       resposta.status,
       problema.success ? problema.data.codigo : "erro_da_api",
       problema.success ? problema.data.title : "",
+      problema.success ? problema.data.erros : undefined,
     );
   }
   return esquema.parse(resposta.status === 204 ? null : await resposta.json());
@@ -144,6 +152,13 @@ export const api = {
   historicoDoCodigo: (tabela: "ncm" | "nbs" | "c-class-trib", codigo: string) =>
     pegar(HistoricoDoCodigoSchema, `/tabelas/${tabela}/${seg(codigo)}/historico`),
   sincronizacao: () => pegar(EstadoDaSincronizacaoSchema, "/tabelas/sincronizacao"),
+  // Simples Nacional (T7): consultas públicas, como as das tabelas, e a Simulação de CBS e IBS.
+  atividadesSimples: (c: Parametros) =>
+    chamar(ListaAtividadesSimplesSchema, "/simples-nacional/atividades", c),
+  classificacaoSimples: (codigo: string, c: Parametros) =>
+    chamar(ClassificacaoSimplesDetalheSchema, `/simples-nacional/classificacoes/${seg(codigo)}`, c),
+  simularSimples: (corpo: SimulacaoSimplesEntrada, c: Parametros) =>
+    chamar(SimulacaoSimplesSchema, "/simples-nacional/simulacoes", c, { metodo: "POST", corpo }),
   // Telas de Conta e Plano (com sessão).
   eu: (opcional = false) =>
     chamar(ContaSchema, "/contas/eu", {}, opcional ? daContaSeHouver : daConta),

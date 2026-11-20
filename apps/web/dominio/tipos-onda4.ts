@@ -73,16 +73,3 @@ export type LoteDeClassificacao = {
   // Classificações que o lote consome do limite do Plano (suposição 10: conta por concluída).
   consumo: number;
 };
-
-// ---- T7 Simples Nacional -----------------------------------------------------------------------
-
-export type AtividadeDoSimples = {
-  cnae: string;
-  atividade: string;
-  anexo: string;
-  cClassTrib: string;
-  baseLegal: BaseLegal;
-  vigenteDesde: string;
-  // Operação de exemplo de R$ 1.000,00: CBS e IBS pelas alíquotas publicadas, sem o PGDAS-D.
-  exemplo: { cbs: string; ibs: string };
-};

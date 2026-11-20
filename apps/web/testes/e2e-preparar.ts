@@ -87,7 +87,7 @@ begin
     values (v0, '${NCM_QUE_SAI}', 'Produto do e2e que sai na Versão 01', 'produto do e2e que sai na versao 01', '2026-01-01');
   update tabelas.versao set vigente = false where id = v0;
   insert into tabelas.versao (sequencia, rotulo, data_publicacao, codigo_receita, tag_origem, commit_origem, chave_origem, vigente, retrato_motor)
-    select 1, 'Versão 01', data_publicacao + 1, 'V9999', tag_origem, 'e2e', 'e2e:versao-01', true, '{}'::jsonb
+    select 1, 'Versão 01', data_publicacao + 1, 'V9999', tag_origem, 'e2e', 'e2e:versao-01', true, retrato_motor
     from tabelas.versao where id = v0
     returning id into v1;
   insert into tabelas.ncm (versao_id, codigo, descricao, descricao_busca, inicio_vigencia, fim_vigencia, fundamentacao_legal_resumo)

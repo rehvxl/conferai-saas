@@ -5,5 +5,6 @@ export * from "./empresas-atendidas.ts";
 export * from "./planos.ts";
 export * from "./problema.ts";
 export * from "./saude.ts";
+export * from "./simples-nacional.ts";
 export * from "./simulados.ts";
 export * from "./tabelas.ts";

@@ -1,10 +1,10 @@
 import {
   type DadosConsulta,
   extrairDadosConsulta,
-  extrairTabelas,
   metadadosVersaoOficial,
 } from "@conferai/motor/oraculo/extracao";
 import type postgres from "postgres";
+import { extrairRetrato, type RetratoMotor } from "./retrato.ts";
 import { normalizarBusca, rotuloVersao } from "./util.ts";
 
 const LOTE = 800;
@@ -31,13 +31,24 @@ export type MetadadosGravacaoVersao = {
 export const gravarVersaoDeConsulta = async (
   sql: postgres.Sql,
   consulta: DadosConsulta,
-  retratoMotor: ReturnType<typeof extrairTabelas>,
+  retratoMotor: RetratoMotor,
   meta: MetadadosGravacaoVersao,
 ): Promise<ResultadoCargaInicial> => {
   const [existente] = await sql<{ id: string; rotulo: string }[]>`
     select id, rotulo from tabelas.versao where chave_origem = ${meta.chaveOrigem}
   `;
   if (existente) {
+    // Exceção à imutabilidade (docs/arquitetura/tabelas.md): Versão gravada antes das tabelas do Simples
+    // Nacional só ganha a chave `simples`, e só se ela faltar e a origem for a mesma. `||` acrescenta a chave e
+    // o `not ?` impede de sobrescrevê-la: nada do que já estava gravado muda.
+    if (retratoMotor.simples) {
+      await sql`
+        update tabelas.versao
+        set retrato_motor = retrato_motor || ${JSON.stringify({ simples: retratoMotor.simples })}::jsonb
+        where id = ${existente.id} and chave_origem = ${meta.chaveOrigem}
+          and not (retrato_motor ? 'simples')
+      `;
+    }
     return { criada: false, versaoId: existente.id, rotulo: existente.rotulo };
   }
   const [ultima] = await sql<{ sequencia: number | null }[]>`
@@ -270,7 +281,7 @@ export const carregarVersaoOficial = async (
   const metaOraculo = metadadosVersaoOficial();
   const consulta = extrairDadosConsulta(caminhoDbOficial);
   const chaveOrigem = `rtc:${metaOraculo.tagOrigem}:${metaOraculo.commitOrigem}:${consulta.versaoBanco}`;
-  const retratoMotor = extrairTabelas(caminhoDbOficial);
+  const retratoMotor = extrairRetrato(caminhoDbOficial);
   return gravarVersaoDeConsulta(sql, consulta, retratoMotor, {
     codigoReceita: consulta.versaoBanco,
     dataPublicacao: consulta.dataVersaoBanco,
