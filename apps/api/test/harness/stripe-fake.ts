@@ -11,6 +11,7 @@ type Pedido<K extends keyof PortaStripe> = Parameters<PortaStripe[K]>[0];
 export const criarStripeFake = () => {
   const checkouts: Pedido<"criarSessaoDeCheckout">[] = [];
   const portais: Pedido<"criarSessaoDoPortal">[] = [];
+  const cancelamentos: string[] = [];
   let falhar = false;
   const porta: PortaStripe = {
     criarSessaoDeCheckout: async (pedido) => {
@@ -23,11 +24,16 @@ export const criarStripeFake = () => {
       portais.push(pedido);
       return { url: `https://portal.stripe.teste/${pedido.clienteId}` };
     },
+    cancelarAssinatura: async (assinaturaStripeId) => {
+      if (falhar) throw new Error("stripe fora do ar");
+      cancelamentos.push(assinaturaStripeId);
+    },
   };
   return {
     porta,
     checkouts,
     portais,
+    cancelamentos,
     fora: (v: boolean) => {
       falhar = v;
     },

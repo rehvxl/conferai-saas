@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ganchosLgpdSugestaoIa } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { opcional } from "../opcional.ts";
 import { criarAnthropic } from "./anthropic.ts";
@@ -81,4 +82,5 @@ export const moduloSugestaoIa = definirModulo({
       agora,
     }),
   rotas: (app) => registrarSugestaoIa(app),
+  ...ganchosLgpdSugestaoIa,
 });
