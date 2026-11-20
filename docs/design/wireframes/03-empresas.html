@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empresas atendidas, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Empresas atendidas.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe E1, rota <code>/empresas</code>, histórias 13, 24, 28, 29, 30. <a href="index.html">Índice</a></p>
+<h1>Empresas atendidas</h1>
+<div class="barra-ferr">
+  <label for="q" style="margin:0"><span class="n">1</span>Buscar</label>
+  <input id="q" type="search" placeholder="Razão social, nome fantasia ou CNPJ" size="34"> <kbd>/</kbd>
+  <label for="sit" style="margin:0">Situação</label>
+  <select id="sit"><option>Ativas</option><option>Arquivadas</option></select>
+  <label for="reg" style="margin:0">Regime</label>
+  <select id="reg"><option>Todos</option><option>Simples Nacional</option><option>Lucro Presumido</option><option>Lucro Real</option></select>
+  <span style="margin-left:auto"></span>
+  <a class="botao primario" href="#destino-a-definir"><span class="n">3</span>Cadastrar Empresa atendida</a>
+</div>
+<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG 2.1.1) -->
+<section class="rolagem" aria-label="Tabela de Empresas atendidas" tabindex="0">
+<table>
+<caption>5 Empresas atendidas ativas <span class="chip marca">ordem: razão social</span></caption>
+<thead><tr><th scope="col">Razão social</th><th scope="col" class="num">CNPJ</th><th scope="col">Regime</th><th scope="col" class="num">Itens sem Classificação</th><th scope="col" class="num">Itens sugeridos</th><th scope="col" class="num">Itens afetados por nova Versão</th></tr></thead>
+<tbody><tr class="sel"><td><a href="04-empresa-visao-geral.html">Empresa Exemplo 01 Ltda</a></td><td class="num">00.000.001/0001-00</td><td>Lucro Presumido</td><td class="num">85</td><td class="num">47 (3 a revisar)</td><td class="num">0</td></tr><tr><td><a href="04-empresa-visao-geral.html">Comércio Exemplo 02 Ltda</a></td><td class="num">00.000.002/0001-00</td><td>Simples Nacional</td><td class="num">12</td><td class="num">0</td><td class="num">4</td></tr><tr><td><a href="04-empresa-visao-geral.html">Indústria Exemplo 03 S.A.</a></td><td class="num">00.000.003/0001-00</td><td>Lucro Real</td><td class="num">301</td><td class="num">18 (0 a revisar)</td><td class="num">0</td></tr><tr><td><a href="04-empresa-visao-geral.html">Serviços Exemplo 04 Ltda</a></td><td class="num">00.000.004/0001-00</td><td>Simples Nacional</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td><a href="04-empresa-visao-geral.html">Atacado Exemplo 05 Ltda</a></td><td class="num">00.000.005/0001-00</td><td>Lucro Presumido</td><td class="num">40</td><td class="num">2 (2 a revisar)</td><td class="num">11</td></tr></tbody>
+</table>
+</section>
+<p class="ajuda"><span class="n">2</span>A coluna de pendência mostra onde há trabalho, em contagens e sem gráfico. <kbd>j</kbd> <kbd>k</kbd> movem a linha, <kbd>Enter</kbd> abre. Arquivadas ficam no filtro Situação, só leitura.</p>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Vazio, primeiro uso</p><p>Nenhuma Empresa atendida ainda. Cada CNPJ guarda os Itens, as Classificações, as Simulações e as Auditorias do cliente. <a class="botao primario" href="#destino-a-definir">Cadastrar Empresa atendida</a></p></div>
+<div class="estado-tela"><p>Vazio de filtro</p><p>Nenhuma Empresa atendida encontrada para “exemplo 99”. <a href="#destino-a-definir">Limpar filtros</a></p></div>
+<div class="estado-tela"><p>Limite do Plano atingido (Gratuito: 1 Empresa atendida)</p><div class="faixa">Você usa 1 de 1 Empresa atendida do Plano Gratuito. Para cadastrar outra, veja o Plano. Empresas atendidas arquivadas também contam no limite. Suas Empresas atendidas e dados continuam disponíveis. <a href="11-plano.html">Ver Plano</a></div></div>
+<div class="estado-tela"><p>Arquivar uma Empresa atendida (Gratuito)</p><div class="faixa">Arquivar não libera vaga: Empresas atendidas arquivadas continuam contando no limite do Plano Gratuito. <button type="button">Arquivar mesmo assim</button> <button type="button">Cancelar</button></div></div>
+<div class="estado-tela"><p>Carregando</p><div class="espaco">esqueleto da tabela, cinco linhas</div></div>
+<div class="estado-tela"><p>Erro</p><div class="erro-campo">Não foi possível carregar as Empresas atendidas. <button type="button">Tentar de novo</button></div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Busca e filtros primeiro; a tecla <kbd>/</kbd> foca a busca (28).</li><li>Pendência por Empresa em contagens: onde há trabalho (30).</li><li>Ação principal; com o limite do Plano atingido, fica indisponível com o motivo e o caminho para o Plano (13, 19, 24).</li></ol>
+<p>Arquivadas continuam contando no limite do Gratuito (decisão Q12).</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

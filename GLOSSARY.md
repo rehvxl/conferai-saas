@@ -33,7 +33,7 @@ _Avoid_: Produto, mercadoria, SKU
 ## Tributação
 
 **Classificação**:
-O enquadramento tributário de um Item: o NCM ou NBS e o CST/cClassTrib correspondentes, com a base legal que o sustenta. Está **sugerida** (proposta por IA ou regra) ou **confirmada** (aceita por uma Conta, que fica registrada com data).
+O enquadramento tributário de um Item: o NCM ou NBS e o CST/cClassTrib correspondentes, com a base legal que o sustenta. Está **sugerida** (proposta por IA ou regra) ou **confirmada** (aceita por uma Conta, que fica registrada com data). Uma Classificação confirmada pode ser reaberta (volta a sugerida) ou ter a **revisão registrada** diante de uma nova Versão das tabelas (Conta, data e Versão no histórico): continua confirmada, sem novo estado.
 _Avoid_: Enquadramento, código fiscal, tributação do item
 
 **Versão das tabelas**:

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultado da Simulação, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Resultado da Simulação.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html">Visão geral</a></li><li><a href="05-itens.html">Itens</a></li><li><a href="07-simulacao-nova.html" aria-current="page">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe S4, rota <code>/empresas/e_7k2m9q/simulacoes/0003</code>, histórias 40, 56, 57, 59, 60, 62. <a href="index.html">Índice</a></p>
+<div class="barra-ferr"><h1 style="margin:0">Simulação 0003</h1><span style="margin-left:auto"></span>
+<button type="button">Refazer com a Versão atual</button>
+<details class="menu"><summary class="botao"><span class="n">5</span>Exportar <kbd>Shift E</kbd></summary><ul><li><a href="#destino-a-definir">PDF</a></li><li><a href="#destino-a-definir">Planilha</a></li></ul></details>
+<button type="button">Salvar na Empresa atendida</button></div>
+<p class="sec">Empresa atendida: Empresa Exemplo 01 Ltda. Operação de exemplo, data AAAA-MM-DD, UF [UF].</p>
+<nav aria-label="Visões da Simulação"><ul class="abas"><li><a href="#destino-a-definir" aria-current="page">Resultado</a></li><li><a href="#mem">Memória de cálculo</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li></ul></nav>
+<dl class="rastro" aria-label="Rastreabilidade">
+ <dt><span class="n">2</span>Versão das tabelas</dt><dd><span class="mono">Versão 00, AAAA-MM-DD</span>, vigente</dd>
+ <dt>Base legal</dt><dd>LC 214/2025, art. <span class="mono">000</span> (marcador de exemplo); detalhe por Item abaixo</dd>
+ <dt>Classificações usadas</dt><dd>1 confirmada, 1 sugerida</dd>
+</dl>
+<div class="faixa"><span class="n">3</span>Resultado depende de 1 Item com Classificação apenas sugerida (Item de exemplo 0004).</div>
+<h2><span class="n">1</span>Resultado</h2>
+<div class="rolagem"><table>
+<caption>CBS, IBS e Imposto Seletivo por Item</caption>
+<thead><tr><th scope="col">Item</th><th scope="col">Estado da Classificação</th><th scope="col" class="num">CBS</th><th scope="col" class="num">IBS</th><th scope="col" class="num">Imposto Seletivo</th></tr></thead>
+<tbody>
+<tr><td>Item de exemplo 0001</td><td><span class="chip conf">Confirmada</span></td><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td></tr>
+<tr><td>Item de exemplo 0004</td><td><span class="chip sug">Sugerida</span></td><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" colspan="2">Total</th><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td><td class="num">R$ 0.000,00</td></tr></tfoot>
+</table></div>
+<h2 id="mem"><span class="n">4</span>Memória de cálculo</h2>
+<ol class="caixa">
+<li>Base de cálculo: [valor e composição]</li>
+<li>Alíquota de referência da Versão 00: [alíquota]</li>
+<li>Redução aplicável (cClassTrib <span class="mono">000000</span>): [percentual], base legal [artigo]</li>
+<li>Fórmula: [fórmula do motor]</li>
+<li>Resultado do Item: [valor]</li>
+</ol>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Calculando</p><div class="espaco">esqueleto do resultado</div></div>
+<div class="estado-tela"><p>Tabelas possivelmente desatualizadas (Q11)</p><div class="faixa">A última sincronização das tabelas com sucesso foi em AAAA-MM-DD. Esta Simulação usa a Versão 00, que pode não ser a mais recente publicada pela Receita.</div></div>
+<div class="estado-tela"><p>Erro do motor</p><div class="erro-campo">Não foi possível simular. Os dados enviados foram mantidos. <button type="button">Tentar de novo</button></div></div>
+<div class="estado-tela"><p>Versão desatualizada</p><div class="faixa">Esta Simulação usou a Versão 00; a vigente é a Versão 01. <a href="#destino-a-definir">Refazer com a Versão atual e comparar</a></div></div>
+<div class="estado-tela"><p>Simulação avulsa, ainda não salva</p><div class="faixa">Esta Simulação não está salva. Salvar na Empresa atendida: escolha a Empresa.</div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Resultado por Item e total, algarismos tabulares à direita.</li><li>Rastreabilidade na primeira dobra: Versão das tabelas, base legal e estado das Classificações (40).</li><li>Aviso de dependência de Classificação sugerida (59).</li><li>Memória de cálculo passo a passo, visível sem trocar de tela (57).</li><li>Exportar PDF e planilha, com o bloco de rastreabilidade em cada página (62).</li></ol>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

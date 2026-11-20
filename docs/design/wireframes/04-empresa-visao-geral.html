@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visão geral da Empresa atendida, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Visão geral da Empresa atendida.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html" aria-current="page">Visão geral</a></li><li><a href="05-itens.html">Itens</a></li><li><a href="07-simulacao-nova.html">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe E3, rota <code>/empresas/e_7k2m9q</code>, histórias 30, 40. <a href="index.html">Índice</a></p>
+<h2 style="margin-top:0"><span class="n">2</span>O que pede atenção agora</h2>
+<ul class="atencao">
+ <li>0 Itens afetados por nova Versão das tabelas</li>
+ <li><a href="05-itens.html">3 Itens sugeridos a revisar</a></li>
+ <li><a href="05-itens.html">85 Itens sem Classificação</a></li>
+ <li><a href="07-simulacao-nova.html">2 Simulações geradas por Versão anterior à vigente</a></li>
+ <li>Auditoria concluída com divergências (onda 3)</li>
+</ul>
+<div class="cols-2">
+<section class="caixa" aria-labelledby="cat">
+ <h2 id="cat" style="margin-top:0"><span class="n">3</span>Catálogo</h2>
+ <p><span class="mono">312</span> Itens: <span class="mono">85</span> sem Classificação, <span class="mono">47</span> sugeridos, das quais <span class="mono">3</span> a revisar, <span class="mono">180</span> confirmados.</p>
+ <p><a href="05-itens.html">Abrir Itens</a></p>
+</section>
+<section class="caixa" aria-labelledby="dad">
+ <h2 id="dad" style="margin-top:0"><span class="n">5</span>Dados cadastrais</h2>
+ <p>Razão social, nome fantasia, CNAE, endereço e regime, preenchidos pelos dados públicos do CNPJ.</p>
+ <p><a href="#destino-a-definir">Editar dados</a></p>
+</section>
+</div>
+<section aria-labelledby="sims"><h2 id="sims"><span class="n">4</span>Últimas Simulações</h2>
+<div class="rolagem"><table>
+<thead><tr><th scope="col">Simulação</th><th scope="col">Data da operação</th><th scope="col">Versão das tabelas</th><th scope="col">Situação</th></tr></thead>
+<tbody>
+<tr><td><a href="08-simulacao-resultado.html">Simulação 0003, operação de exemplo</a></td><td class="num">2026-10-01</td><td class="num">Versão 00</td><td><span class="chip marca">Versão vigente</span></td></tr>
+<tr><td><a href="08-simulacao-resultado.html">Simulação 0002, operação de exemplo</a></td><td class="num">2026-09-15</td><td class="num">Versão 00 anterior</td><td><span class="chip marca">Desatualizada</span></td></tr>
+</tbody></table></div></section>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Empresa atendida sem Itens</p><p>Esta Empresa atendida ainda não tem Itens. <a class="botao primario" href="#destino-a-definir">Importar planilha</a> <a class="botao" href="#destino-a-definir">Novo Item</a></p></div>
+<div class="estado-tela"><p>Região com erro (cada região falha sozinha)</p><div class="erro-campo">Não foi possível carregar as últimas Simulações. <button type="button">Tentar de novo</button></div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Cabeçalho da Empresa e abas (acima).</li><li>Fila de atenção em ordem de urgência: afetados por nova Versão, a revisar, sem Classificação, Simulações desatualizadas, Auditoria.</li><li>Resumo do catálogo por estado, cada contagem leva à lista filtrada.</li><li>Últimas Simulações, com a Versão das tabelas de cada uma (40).</li><li>Dados cadastrais resumidos.</li></ol>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

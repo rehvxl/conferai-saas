@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Itens, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Itens.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html">Visão geral</a></li><li><a href="05-itens.html" aria-current="page">Itens</a></li><li><a href="07-simulacao-nova.html">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe I1 e I2, rota <code>/empresas/e_7k2m9q/itens?item=i_4f9a&estado=sugerida</code>, histórias 19, 23, 31, 34, 35, 43 a 52, 54. <a href="index.html">Índice</a></p>
+<div class="layout-itens">
+<section aria-labelledby="lista-t">
+<h2 id="lista-t" style="margin-top:0">Itens</h2>
+<nav class="barra-ferr" aria-label="Filtro por estado">
+  <span class="n">1</span><a class="chip marca" href="#destino-a-definir" aria-current="true">Todos 312</a>
+  <a class="chip sem" href="#destino-a-definir">Sem Classificação 85</a>
+  <a class="chip sug" href="#destino-a-definir">Sugerida 47</a>
+  <a class="chip rev" href="#destino-a-definir">A revisar 3</a>
+  <a class="chip conf" href="#destino-a-definir">Confirmada 180</a>
+</nav>
+<div class="barra-ferr">
+  <label for="q" style="margin:0">Buscar</label><input id="q" type="search" size="26" placeholder="Descrição ou NCM"> <kbd>/</kbd>
+  <span style="margin-left:auto"></span>
+  <span class="n">3</span><a class="botao primario" href="#destino-a-definir">Novo Item <kbd>n</kbd></a>
+  <a class="botao" href="06-importar.html">Importar planilha <kbd>i</kbd></a>
+  <button type="button">Classificar todos os sem Classificação <kbd>Shift C</kbd></button>
+  <details class="menu"><summary class="botao">Exportar <kbd>Shift E</kbd></summary><ul><li><a href="#destino-a-definir">Planilha (mesmas colunas da tela)</a></li><li><a href="#destino-a-definir">PDF</a></li></ul></details>
+</div>
+<p class="ajuda" aria-live="polite">Uso do Plano: 140 de [limite a definir] Classificações no mês.</p>
+<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG 2.1.1) -->
+<section class="rolagem" aria-label="Tabela de Itens" tabindex="0">
+<table>
+<caption>312 Itens, ordem: descrição</caption>
+<thead><tr><th scope="col"><span class="oculto">Marcar</span></th><th scope="col">Descrição</th><th scope="col" class="num">NCM ou NBS</th><th scope="col">Estado e origem</th><th scope="col" class="num">CST</th><th scope="col" class="num">cClassTrib</th><th scope="col" class="num">Versão das tabelas</th></tr></thead>
+<tbody><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0001"></td><td><a href="#painel">Item de exemplo 0001</a> <span class="chip marca">Afetado por nova Versão</span></td><td class="num">0000.00.00</td><td><span class="chip conf">Confirmada</span> <span class="pequeno sec">origem: regra</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0002"></td><td><a href="#painel">Item de exemplo 0002</a></td><td class="num">0000.00.00</td><td><span class="chip conf">Confirmada</span> <span class="pequeno sec">origem: IA</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0003"></td><td><a href="#painel">Item de exemplo 0003</a></td><td class="num">0000.00.00</td><td><span class="chip sug">Sugerida</span> <span class="pequeno sec">origem: regra</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr><tr class="sel" aria-current="true"><td><input type="checkbox" aria-label="Marcar Item de exemplo 0004"></td><td><a href="#painel">Item de exemplo 0004</a></td><td class="num">0000.00.00</td><td><span class="chip sug">Sugerida</span> <span class="pequeno sec">origem: IA</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0005"></td><td><a href="#painel">Item de exemplo 0005</a></td><td class="num">0000.00.00</td><td><span class="chip rev">Sugerida, a revisar</span> <span class="pequeno sec">origem: IA</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0006"></td><td><a href="#painel">Item de exemplo 0006</a></td><td class="num"></td><td><span class="chip sem">Sem Classificação</span></td><td class="num"></td><td class="num"></td><td class="num"></td></tr><tr><td><input type="checkbox" aria-label="Marcar Item de exemplo 0007"></td><td><a href="#painel">Item de exemplo 0007</a></td><td class="num">0000.00.00</td><td><span class="chip conf">Confirmada</span> <span class="pequeno sec">origem: IA</span></td><td class="num">000</td><td class="num">000000</td><td class="num">Versão 00</td></tr></tbody>
+</table>
+</section>
+<p class="ajuda"><span class="n">2</span>O estado é sempre dito em texto, com a origem (regra ou IA); a forma da borda do rótulo apenas reforça. <kbd>j</kbd> <kbd>k</kbd> movem, <kbd>Enter</kbd> abre o Item no painel, <kbd>x</kbd> marca. Linhas marcadas habilitam Classificar selecionados, Exportar e Excluir (com desfazer).</p>
+<h3>Estados da lista</h3>
+<div class="estado-tela"><p>Sem Itens</p><p>Esta Empresa atendida ainda não tem Itens. <a class="botao primario" href="06-importar.html">Importar planilha</a> <a class="botao" href="#destino-a-definir">Novo Item</a></p></div>
+<div class="estado-tela"><p>Filtro sem resultado</p><p>Nenhum Item neste estado. <a href="#destino-a-definir">Limpar filtros</a></p></div>
+<div class="estado-tela"><p>Tarefa em segundo plano (classificar todos)</p><div class="faixa"><p style="margin:0">Classificando 85 Itens: 31 de 85 prontos. Você pode sair desta tela; avisamos em Avisos ao concluir.</p><progress max="85" value="31" aria-label="Classificação em andamento"></progress> <button type="button">Cancelar</button></div></div>
+<div class="estado-tela"><p>Limite do Plano atingido</p><div class="faixa">Você usou 20 de 20 Classificações do mês no Plano Gratuito. Pedir novas Classificações está bloqueado; ler, editar e exportar continuam. <a href="11-plano.html">Ver Plano</a></div></div>
+<div class="estado-tela"><p>Limite de gasto de IA atingido</p><div class="faixa">O limite de uso de IA desta Conta foi atingido. Itens que a tabela resolve sozinha ainda podem ser classificados. Itens que dependem de IA ficam sem Classificação.</div></div>
+<div class="estado-tela"><p>Tabelas possivelmente desatualizadas (Q11)</p><div class="faixa">A última sincronização das tabelas com sucesso foi em AAAA-MM-DD. Esta Classificação usa a Versão 00, que pode não ser a mais recente publicada pela Receita.</div></div>
+<div class="estado-tela"><p>Carregando e erro</p><div class="espaco">esqueleto da tabela</div><div class="erro-campo">Não foi possível carregar os Itens. <button type="button">Tentar de novo</button></div></div>
+</section>
+
+<aside id="painel" aria-labelledby="painel-t">
+<div class="caixa">
+<div class="barra-ferr"><h2 id="painel-t" style="margin:0">Item de exemplo 0004</h2><span style="margin-left:auto"></span><button type="button">Fechar <kbd>Esc</kbd></button></div>
+<p class="pequeno sec"><span class="n">1</span>Descrição do produto de exemplo, unidade UN. NCM informado <span class="mono">0000.00.00</span>. <a href="#destino-a-definir">Editar</a> <a href="#destino-a-definir">Excluir</a></p>
+<p><span class="n">2</span><span class="chip sug">Sugerida</span> origem: <strong>IA</strong>. Confiança: média (exemplo).</p>
+<p><span class="n">3</span>Classificação proposta: NCM <span class="mono">0000.00.00</span>, CST <span class="mono">000</span>, cClassTrib <span class="mono">000000</span>.</p>
+<dl class="rastro" aria-label="Rastreabilidade">
+  <dt><span class="n">4</span>Base legal</dt>
+  <dd>LC 214/2025, art. <span class="mono">000</span>, inciso <span class="mono">0</span> (marcador de exemplo). Trecho citado: “[trecho da norma]”. <a href="#destino-a-definir">Ver código na tabela</a></dd>
+  <dt>Versão das tabelas</dt>
+  <dd><span class="mono">Versão 00, AAAA-MM-DD</span>, vigente</dd>
+</dl>
+<p><span class="n">5</span>Justificativa: [duas ou três frases geradas junto da sugestão]. Checagem contra a Versão: o cClassTrib existe para este NCM.</p>
+<div class="faixa"><span class="n">6</span>Esta Classificação é uma sugestão. A responsabilidade pela Classificação confirmada é do profissional.</div>
+<div class="barra-ferr"><button class="primario" type="button">Confirmar Classificação <kbd>c</kbd></button><button type="button">Corrigir <kbd>e</kbd></button></div>
+<p class="ajuda">Para uma Classificação confirmada: Reabrir <kbd>r</kbd>, com quem confirmou e quando. Sem Classificação: Pedir Classificação <kbd>p</kbd>.</p>
+<p><span class="n">8</span>Histórico (3 eventos)</p><ul class="pequeno"><li>AAAA-MM-DD, Conta, sugerida por IA, Versão 00</li><li>AAAA-MM-DD, Conta, correção, Versão 00</li><li>AAAA-MM-DD, Conta, revisão registrada, Versão 01 (exemplo de Item confirmado)</li></ul>
+<p><span class="n">9</span><a href="07-simulacao-nova.html">Simular este Item</a></p>
+</div>
+<h3>Variante: Item afetado por nova Versão (7)</h3>
+<div class="caixa">
+<p><span class="chip conf">Confirmada</span> por Conta em AAAA-MM-DD, Versão 00.</p>
+<div class="faixa"><strong>Afetado pela Versão 01.</strong> Mudou: [resumo da alteração no código]. <a href="#destino-a-definir">Ver o que mudou</a></div>
+<div class="barra-ferr"><button type="button">Reabrir <kbd>r</kbd></button><button type="button">Manter confirmada</button></div>
+<p class="ajuda">Manter confirmada registra no histórico a revisão na Versão 01 (Conta, data e Versão) e mantém a Classificação confirmada (decisão Q5). O Item sai da lista de afetados por esta Versão.</p>
+</div>
+</aside>
+</div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<p><strong>Lista (I1)</strong></p>
+<ol><li>Contagem por estado como filtro; “a revisar” é parte das sugeridas (D5).</li><li>Estado em texto e origem em toda linha.</li><li>Ações da tela e atalhos à mostra.</li></ol>
+<p><strong>Painel do Item (I2), ordem rígida</strong></p>
+<ol><li>Identificação do Item.</li><li>Estado e origem em texto.</li><li>Classificação proposta ou confirmada.</li><li>Rastreabilidade (base legal e Versão das tabelas) colada à Classificação, na primeira dobra.</li><li>Justificativa, confiança e checagem.</li><li>Aviso de responsabilidade, só quando há Classificação sugerida, ao lado da decisão.</li><li>Aviso de Versão (variante abaixo).</li><li>Histórico.</li><li>Simular este Item.</li></ol>
+<p><code>c</code> só confirma o Item aberto neste painel, nunca uma linha apenas marcada. Em telas estreitas o painel vira a página inteira (I2).</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

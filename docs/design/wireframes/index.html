@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes da onda 1, Conferai</title>
+<meta name="description" content="Índice dos wireframes de baixa fidelidade das telas centrais da onda 1 do Conferai, em escala de cinza e sem visual.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra"><span class="marca">Conferai</span></header>
+<main id="conteudo">
+<h1>Wireframes de baixa fidelidade, onda 1</h1>
+<p>Telas centrais da onda 1, em escala de cinza e sem estilo de marca. Servem para conferir <strong>estrutura, ordem de leitura e estados</strong>, não aparência: cor, fonte, forma e marca são das issues #11 e #12 e do <code>DESIGN.md</code>. Cada página mostra a ordem de leitura com números e lista os estados da tela.</p>
+<ul>
+<li>Documento de referência: <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a> (mapa de telas, navegação, URLs, hierarquia e fluxos).</li>
+<li>Dados, códigos fiscais, artigos de lei e valores são marcadores de exemplo, não verificados. Nenhum número aqui descreve o produto real.</li>
+<li>Estado da Classificação é dito em texto; a borda do rótulo só reforça (tracejada, sugerida; dupla, a revisar; cheia e grossa, confirmada; pontilhada, sem Classificação).</li>
+<li>Telas fora desta lista (E2, E4, I3, I6, S1, S3, S5, T1, T3 a T5, N1, C1, C3 a C5, A2, A3, A5, A6) estão só no mapa do documento. A administração mínima (AD1 e AD2) entra nos protótipos da onda 1 (#15).</li>
+<li>Rotas com id opaco da Empresa atendida (<code>:empresaId</code>); o CNPJ nunca aparece na URL.</li>
+</ul>
+<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG 2.1.1) -->
+<section class="rolagem" aria-label="Lista de wireframes" tabindex="0"><table>
+<caption>12 wireframes</caption>
+<thead><tr><th scope="col">Tela</th><th scope="col">Wireframe</th><th scope="col">Rota</th><th scope="col">Histórias</th><th scope="col">O que mostra</th></tr></thead>
+<tbody><tr><td class="num">A1</td><td><a href="01-cadastro.html">Cadastro</a></td><td><code>/cadastro</code></td><td>1, 2, 10, 11, 12</td><td>E-mail e senha, Google, aceite dos termos, estados de erro.</td></tr><tr><td class="num">A4</td><td><a href="02-entrar.html">Entrar</a></td><td><code>/entrar</code></td><td>1, 2, 4, 5, 6</td><td>Login, recuperação de senha, erros de Google com e-mail não verificado.</td></tr><tr><td class="num">E1</td><td><a href="03-empresas.html">Empresas atendidas</a></td><td><code>/empresas</code></td><td>13, 24, 28, 29, 30</td><td>Lista, busca, pendências por Empresa, estados vazio, limite, erro.</td></tr><tr><td class="num">E3</td><td><a href="04-empresa-visao-geral.html">Visão geral da Empresa atendida</a></td><td><code>/empresas/:empresaId</code></td><td>30, 40</td><td>O que pede atenção agora, catálogo por estado, últimas Simulações.</td></tr><tr><td class="num">I1 e I2</td><td><a href="05-itens.html">Itens e painel do Item</a></td><td><code>/empresas/:empresaId/itens?item=</code></td><td>19, 23, 31, 34, 35, 43 a 52, 54, 59</td><td>Lista com filtros por estado e painel com Classificação, base legal e Versão das tabelas. A tela central da onda 1.</td></tr><tr><td class="num">I4 e I5</td><td><a href="06-importar.html">Importar planilha e resultado</a></td><td><code>/empresas/:empresaId/itens/importar</code></td><td>32, 33, 52</td><td>Mapeamento de colunas com prévia e resultado com linhas rejeitadas e motivo.</td></tr><tr><td class="num">S2</td><td><a href="07-simulacao-nova.html">Nova Simulação</a></td><td><code>/empresas/:empresaId/simulacoes/nova</code></td><td>56, 58, 59, 93</td><td>Operação, Itens do catálogo com estado da Classificação, Versão das tabelas, aviso de Item sugerido.</td></tr><tr><td class="num">S4</td><td><a href="08-simulacao-resultado.html">Resultado da Simulação</a></td><td><code>/empresas/:empresaId/simulacoes/:id</code></td><td>40, 56, 57, 59, 60, 61, 62</td><td>Resultado, rastreabilidade, memória de cálculo, avisos de Item sugerido e de Versão desatualizada.</td></tr><tr><td class="num">T2</td><td><a href="09-tabelas.html">Consulta de tabelas</a></td><td><code>/tabelas/:tabela</code></td><td>36, 37, 40</td><td>Tabela com Versão ou data consultada, busca e base legal por código.</td></tr><tr><td class="num">T6</td><td><a href="10-impacto-versao.html">Impacto de uma Versão das tabelas</a></td><td><code>/tabelas/versoes/:versaoId/impacto</code></td><td>38, 39</td><td>Itens confirmados afetados por Empresa atendida e caminho para revisar.</td></tr><tr><td class="num">C2</td><td><a href="11-plano.html">Plano e uso</a></td><td><code>/conta/plano</code></td><td>13 a 20, 80, 89, 98, 99</td><td>Plano, uso do mês e todos os estados da Assinatura.</td></tr><tr><td class="num">paleta</td><td><a href="12-paleta.html">Troca rápida de Empresa atendida</a></td><td><code>qualquer rota, Ctrl K</code></td><td>24, 28 e navegação transversal</td><td>Paleta de comandos com Empresas atendidas recentes, telas e ações.</td></tr></tbody>
+</table></section>
+<aside class="notas-wf"><h2>Como ler</h2>
+<ul><li><span class="n">1</span> Numeração de ordem de leitura: o que o olho precisa achar primeiro. A mesma ordem está na seção 6 do documento.</li>
+<li>Bloco com borda grossa e título “Rastreabilidade”: Versão das tabelas e base legal, sempre na primeira dobra (princípio 1 do PRODUCT.md).</li>
+<li>“Estados desta tela”: vazio, erro, carregando, limite e variantes, desenhados como texto, sem visual.</li>
+<li>O wireframe não usa JavaScript; menus e histórico usam elementos nativos.</li></ul></aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca.</footer>
+</body>
+</html>

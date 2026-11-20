@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Entrar.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra"><a class="marca" href="index.html">Conferai</a></header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe A4, rota <code>/entrar</code>, histórias 1, 2, 5, 6. <a href="index.html">Índice</a></p>
+<div class="estreito">
+<h1>Entrar</h1>
+<form action="#" onsubmit="return false">
+  <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email"></div>
+  <div class="campo"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password"></div>
+  <p><a href="#destino-a-definir">Esqueci a senha</a></p>
+  <button class="primario" type="submit">Entrar</button>
+</form>
+<p class="sec">ou</p>
+<button type="button">Continuar com o Google</button>
+<p>Ainda não tem Conta? <a href="01-cadastro.html">Criar Conta</a></p>
+</div>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Credenciais inválidas (não diz se o e-mail existe)</p><div class="erro-campo">E-mail ou senha incorretos.</div></div>
+<div class="estado-tela"><p>E-mail ainda não confirmado (3)</p><div class="erro-campo">Confirme seu e-mail para entrar. <a href="#destino-a-definir">Reenviar confirmação</a>.</div></div>
+<div class="estado-tela"><p>Google com e-mail não verificado (6)</p><div class="erro-campo">Não foi possível entrar com o Google: o e-mail desta conta Google não está verificado. Entre com e-mail e senha.</div></div>
+<div class="estado-tela"><p>Google com e-mail já cadastrado (5)</p><p>Entra direto na mesma Conta, sem tela intermediária e sem Conta duplicada.</p></div>
+<div class="estado-tela"><p>Chegou por link de uma rota interna</p><p>Depois do login, volta à rota pedida (<code>?proximo=</code>).</p></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Credenciais, recuperação de senha e Google (1, 2, 4).</li><li>A mensagem de erro é a mesma para e-mail inexistente e senha errada.</li><li>Sair de todos os dispositivos (7) fica em Conta, não aqui.</li></ol>
+<p>Apple aparece ao lado do Google na onda 4 (94).</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

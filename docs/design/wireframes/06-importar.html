@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar planilha, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Importar planilha.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html">Visão geral</a></li><li><a href="05-itens.html" aria-current="page">Itens</a></li><li><a href="07-simulacao-nova.html">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe I4 e I5, rota <code>/empresas/e_7k2m9q/itens/importar</code>, histórias 32, 33, 52. <a href="index.html">Índice</a></p>
+<h1>Importar planilha</h1>
+<ol class="pequeno sec" style="display:flex;gap:var(--esp-4);list-style:none;padding:0"><li>1 Arquivo</li><li><strong>2 Mapeamento de colunas</strong></li><li>3 Resultado</li></ol>
+<div class="caixa">
+<p><span class="n">1</span>Arquivo: <span class="mono">itens-exemplo.xlsx</span>, 312 linhas lidas. Aceita CSV e XLSX. <a href="#destino-a-definir">Trocar arquivo</a></p>
+</div>
+<h2><span class="n">2</span>Mapeamento de colunas</h2>
+<div class="rolagem"><table>
+<thead><tr><th scope="col"><label for="c1" style="margin:0">Coluna A</label><select id="c1"><option>Descrição (obrigatória)</option></select></th><th scope="col"><label for="c2" style="margin:0">Coluna B</label><select id="c2"><option>NCM ou NBS</option></select></th><th scope="col"><label for="c3" style="margin:0">Coluna C</label><select id="c3"><option>Unidade</option></select></th><th scope="col"><label for="c4" style="margin:0">Coluna D</label><select id="c4"><option>Ignorar</option></select></th></tr></thead>
+<tbody>
+<tr><td>Item de exemplo 0001</td><td class="num">0000.00.00</td><td>UN</td><td>[ignorada]</td></tr>
+<tr><td>Item de exemplo 0002</td><td class="num">0000.00.00</td><td>KG</td><td>[ignorada]</td></tr>
+<tr><td>Item de exemplo 0003</td><td class="num"></td><td>UN</td><td>[ignorada]</td></tr>
+</tbody></table></div>
+<p class="ajuda">Prévia das três primeiras linhas. Descrição é obrigatória; NCM, NBS e unidade são opcionais.</p>
+<div class="barra-ferr"><span class="n">3</span><button class="primario" type="button">Importar 312 linhas</button><a class="botao" href="#destino-a-definir">Cancelar</a></div>
+
+<h2>Resultado da importação <span class="pequeno sec">(I5, rota <code>/empresas/:empresaId/itens/importar/:importacaoId</code>)</span></h2>
+<div class="caixa">
+<p><span class="n">4</span><strong>312 linhas lidas, 306 aceitas, 6 rejeitadas.</strong> Este resultado fica salvo e pode ser aberto depois.</p>
+<div class="rolagem"><table>
+<caption>6 linhas rejeitadas</caption>
+<thead><tr><th scope="col" class="num">Linha</th><th scope="col">Motivo</th><th scope="col">Conteúdo original</th></tr></thead>
+<tbody>
+<tr><td class="num">14</td><td>Descrição vazia</td><td>[conteúdo da linha]</td></tr>
+<tr><td class="num">57</td><td>NCM com formato inválido</td><td>[conteúdo da linha]</td></tr>
+<tr><td class="num">203</td><td>Descrição vazia</td><td>[conteúdo da linha]</td></tr>
+</tbody></table></div>
+<div class="barra-ferr"><a class="botao" href="#destino-a-definir">Exportar linhas rejeitadas para corrigir</a><a class="botao primario" href="05-itens.html"><span class="n">5</span>Classificar os Itens sem Classificação</a></div>
+</div>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Arquivo inválido</p><div class="erro-campo">Formato não aceito. Envie um arquivo CSV ou XLSX.</div></div>
+<div class="estado-tela"><p>Descrição não mapeada</p><div class="erro-campo">Escolha a coluna da descrição para continuar.</div></div>
+<div class="estado-tela"><p>Processando</p><progress max="312" value="120" aria-label="Importação em andamento"></progress></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Arquivo e formatos aceitos (32).</li><li>Mapeamento com prévia das primeiras linhas; descrição obrigatória.</li><li>Ação única: importar, com a contagem de linhas.</li><li>Resumo do resultado: lidas, aceitas, rejeitadas (33), persistente.</li><li>Próximo passo do fluxo: classificar o que entrou (52).</li></ol>
+<p>Pontos abertos: política de Itens duplicados e limites de tamanho e de linhas (seção 13.3 do documento). Na onda 4 este fluxo ganha o modo lote (90).</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

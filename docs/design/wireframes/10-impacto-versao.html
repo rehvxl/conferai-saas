@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impacto de uma Versão das tabelas, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Impacto de uma Versão das tabelas.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html" aria-current="page">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe T6, rota <code>/tabelas/versoes/01/impacto</code>, histórias 38, 39. <a href="index.html">Índice</a></p>
+<h1>Impacto da Versão 01 das tabelas</h1>
+<dl class="rastro" aria-label="Versão">
+ <dt><span class="n">1</span>Versão das tabelas</dt><dd><span class="mono">Versão 01, AAAA-MM-DD</span> (vigente). Anterior: <span class="mono">Versão 00</span>. <a href="#destino-a-definir">Ver o que mudou entre as duas</a></dd>
+ <dt>Resumo</dt><dd>[N] códigos alterados, [N] acrescentados, [N] removidos.</dd>
+</dl>
+<h2><span class="n">2</span>Itens confirmados afetados, por Empresa atendida</h2>
+<div class="rolagem"><table>
+<caption>11 Itens confirmados afetados em 2 Empresas atendidas</caption>
+<thead><tr><th scope="col">Empresa atendida</th><th scope="col" class="num">CNPJ</th><th scope="col" class="num">Itens afetados</th><th scope="col"><span class="oculto">Ação</span></th></tr></thead>
+<tbody>
+<tr><td>Atacado Exemplo 05 Ltda</td><td class="num">00.000.005/0001-00</td><td class="num">11</td><td><a class="botao" href="05-itens.html"><span class="n">3</span>Revisar na Empresa</a></td></tr>
+<tr><td>Comércio Exemplo 02 Ltda</td><td class="num">00.000.002/0001-00</td><td class="num">4</td><td><a class="botao" href="05-itens.html">Revisar na Empresa</a></td></tr>
+</tbody></table></div>
+<p class="ajuda">As Classificações continuam confirmadas até você agir. Nada é reaberto sozinho. Simulações salvas com a Versão anterior aparecem como desatualizadas.</p>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Nenhum Item confirmado afetado</p><p>A Versão 01 não afeta nenhum Item confirmado das suas Empresas atendidas.</p></div>
+<div class="estado-tela"><p>Aviso na lista de Itens da Empresa afetada</p><div class="faixa">A Versão 01 das tabelas afeta 11 Itens confirmados desta Empresa atendida. <a href="05-itens.html">Mostrar os Itens afetados</a></div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>A Versão e o que mudou, com ligação à comparação (38).</li><li>Itens confirmados afetados agrupados por Empresa atendida (39).</li><li>Revisar leva à lista de Itens filtrada por <code>afetadosPor</code>.</li></ol>
+<p>A marca “afetado por nova Versão” não é um estado do glossário. Fluxo completo na seção 13.6 do documento.</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

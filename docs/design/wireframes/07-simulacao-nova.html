@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Simulação, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Nova Simulação.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html">Visão geral</a></li><li><a href="05-itens.html">Itens</a></li><li><a href="07-simulacao-nova.html" aria-current="page">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe S2, rota <code>/empresas/e_7k2m9q/simulacoes/nova</code>, histórias 56, 58, 59. <a href="index.html">Índice</a></p>
+<h1>Nova Simulação</h1>
+<form action="#" onsubmit="return false">
+<div class="cols-2">
+<section class="caixa" aria-labelledby="op"><h2 id="op" style="margin-top:0"><span class="n">1</span>Operação</h2>
+ <div class="campo"><label for="data">Data da operação</label><input id="data" type="date"></div>
+ <div class="campo"><label for="uf">UF de destino</label><select id="uf"><option>[UF]</option></select></div>
+ <div class="campo"><label for="mun">Município de destino</label><select id="mun"><option>[município]</option></select></div>
+ <p class="ajuda">Empresa atendida: Empresa Exemplo 01 Ltda, fixa nesta tela. Na Simulação avulsa (<code>/simulacao</code>) não há Empresa e os Itens são digitados.</p>
+</section>
+<section class="caixa" aria-labelledby="ver"><h2 id="ver" style="margin-top:0"><span class="n">3</span>Versão das tabelas</h2>
+ <dl class="rastro"><dt>Será usada</dt><dd><span class="mono">Versão 00, AAAA-MM-DD</span>, vigente</dd></dl>
+ <p class="ajuda">O resultado registra esta Versão e diz se ela deixar de ser a vigente.</p>
+</section>
+</div>
+<h2><span class="n">2</span>Itens da operação</h2>
+<div class="barra-ferr"><button type="button">Adicionar Itens do catálogo</button><button type="button">Adicionar Item sem catálogo</button></div>
+<div class="rolagem"><table>
+<thead><tr><th scope="col">Item</th><th scope="col">Classificação usada</th><th scope="col">Estado</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Valor unitário</th></tr></thead>
+<tbody>
+<tr><td>Item de exemplo 0001</td><td class="num">000 / 000000</td><td><span class="chip conf">Confirmada</span></td><td class="num"><input aria-label="Quantidade do Item 0001" size="6" class="num" value="0"></td><td class="num"><input aria-label="Valor unitário do Item 0001" size="10" class="num" value="0,00"></td></tr>
+<tr><td>Item de exemplo 0004</td><td class="num">000 / 000000</td><td><span class="chip sug">Sugerida</span></td><td class="num"><input aria-label="Quantidade do Item 0004" size="6" class="num" value="0"></td><td class="num"><input aria-label="Valor unitário do Item 0004" size="10" class="num" value="0,00"></td></tr>
+<tr><td>Item de exemplo 0006</td><td colspan="2"><span class="chip sem">Sem Classificação</span> <a href="05-itens.html">Pedir Classificação</a> ou informar os códigos à mão</td><td class="num"><input aria-label="Quantidade do Item 0006" size="6" class="num" value="0"></td><td class="num"><input aria-label="Valor unitário do Item 0006" size="10" class="num" value="0,00"></td></tr>
+</tbody></table></div>
+<div class="faixa"><span class="n">4</span>Esta Simulação usa 1 Item com Classificação apenas sugerida. O resultado depende de algo ainda não confirmado.</div>
+<div class="barra-ferr"><button class="primario" type="submit"><span class="n">5</span>Simular <kbd>Ctrl Enter</kbd></button></div>
+</form>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Erro de campo</p><div class="erro-campo">Informe a data da operação.</div></div>
+<div class="estado-tela"><p>Limite de Simulações do mês atingido</p><div class="faixa">Você usou 20 de 20 Simulações do mês no Plano Gratuito. <a href="11-plano.html">Ver Plano</a></div></div>
+<div class="estado-tela"><p>Regime Simples Nacional (onda 4)</p><div class="faixa">Simulação do Simples Nacional: ainda não cobre a alíquota efetiva do PGDAS-D.</div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Operação: Empresa (fixa), data, UF e município (56).</li><li>Itens do catálogo, cada um com o estado da Classificação à vista (58, 59).</li><li>Versão das tabelas dita antes de simular (40).</li><li>Aviso de Item apenas sugerido, repetido no resultado (59).</li><li>Ação principal e atalho.</li></ol>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troca rápida de Empresa atendida, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Troca rápida de Empresa atendida.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html" aria-current="page">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+<div class="contexto"><div class="contexto-in">
+  <p class="pequeno sec" style="margin:0"><a href="03-empresas.html">Empresas atendidas</a> / Empresa Exemplo 01 Ltda</p>
+  <h1>Empresa Exemplo 01 Ltda</h1>
+  <p class="sec" style="margin:0">CNPJ <span class="mono">00.000.001/0001-00</span>, regime: Lucro Presumido (exemplo)</p>
+  <nav aria-label="Seções da Empresa atendida"><ul class="abas"><li><a href="04-empresa-visao-geral.html">Visão geral</a></li><li><a href="05-itens.html" aria-current="page">Itens</a></li><li><a href="07-simulacao-nova.html">Simulações</a></li><li><a href="#destino-a-definir">Transição (onda 2)</a></li><li><a href="#destino-a-definir">Auditorias (onda 3, Pro)</a></li><li><a href="#destino-a-definir">Dados</a></li></ul></nav>
+</div></div>
+<main id="conteudo">
+<p class="pequeno sec">Wireframe paleta, rota <code>(qualquer rota, Ctrl K)</code>, histórias 24, 28 (navegação transversal). <a href="index.html">Índice</a></p>
+<h1>Troca rápida de Empresa atendida</h1>
+<p class="sec">A paleta abre com <kbd>Ctrl K</kbd> (ou <kbd>⌘ K</kbd>) em qualquer tela. Aqui, aberta sobre os Itens de Empresa Exemplo 01 Ltda.</p>
+<div class="paleta" role="dialog" aria-label="Buscar ou ir para">
+<label for="pq" style="margin:0"><span class="n">1</span>Buscar Empresa atendida, tela ou ação</label>
+<input id="pq" type="text" placeholder="Razão social, nome fantasia ou CNPJ" style="width:100%">
+<h2><span class="n">2</span>Empresas atendidas, recentes</h2>
+<ul>
+<li aria-current="true"><span>Comércio Exemplo 02 Ltda</span><span class="mono">00.000.002/0001-00, Simples Nacional</span></li>
+<li><span>Atacado Exemplo 05 Ltda</span><span class="mono">00.000.005/0001-00, Lucro Presumido</span></li>
+<li><span>Indústria Exemplo 03 S.A.</span><span class="mono">00.000.003/0001-00, Lucro Real</span></li>
+<li><span>Serviços Exemplo 04 Ltda</span><span class="mono">00.000.004/0001-00, Simples Nacional</span></li>
+</ul>
+<h2>Ir para</h2>
+<ul><li><span>Itens</span><kbd>g i</kbd></li><li><span>Simulações</span><kbd>g s</kbd></li><li><span>Tabelas</span><kbd>g t</kbd></li><li><span>Conta e Plano</span><kbd>g c</kbd></li></ul>
+<h2>Ações</h2>
+<ul><li><span>Cadastrar Empresa atendida</span></li><li><span>Novo Item</span><kbd>n</kbd></li><li><span>Importar planilha</span><kbd>i</kbd></li><li><span>Nova Simulação</span></li></ul>
+<p class="ajuda"><span class="n">3</span><kbd>↑</kbd> <kbd>↓</kbd> escolher, <kbd>Enter</kbd> abrir na mesma seção, <kbd>Shift Enter</kbd> nova aba, <kbd>Esc</kbd> fechar.</p>
+</div>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Digitando um CNPJ válido sem cadastro</p><p>Nenhuma Empresa atendida com este CNPJ. <strong>Cadastrar Empresa atendida com o CNPJ 00.000.006/0001-00</strong></p></div>
+<div class="estado-tela"><p>Sem resultado</p><p>Nenhuma Empresa atendida encontrada.</p></div>
+<div class="estado-tela"><p>Carteira vazia</p><p>Só a ação: Cadastrar Empresa atendida.</p></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Campo único: busca por razão social, nome fantasia e CNPJ, com ou sem pontuação e com dígitos parciais (24, 28).</li><li>Recentes primeiro, a anterior no topo: <kbd>Ctrl K</kbd> e <kbd>Enter</kbd> alterna para ela. Arquivadas aparecem por último, marcadas.</li><li><kbd>Enter</kbd> abre a Empresa na mesma seção (Itens continua em Itens), sem levar filtros nem Item aberto.</li></ol>
+<p>Atalhos de uma tecla (<kbd>n</kbd>, <kbd>i</kbd>, <kbd>g</kbd> mais letra) só valem com o foco fora de campo de texto e podem ser desligados em Preferências (WCAG 2.1.4). Todos são proposta a validar com entrevistas.</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

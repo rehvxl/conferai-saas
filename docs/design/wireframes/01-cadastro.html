@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Cadastro.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra"><a class="marca" href="index.html">Conferai</a></header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe A1, rota <code>/cadastro</code>, histórias 1, 2, 10, 11, 12. <a href="index.html">Índice</a></p>
+<div class="estreito">
+<h1>Criar Conta</h1>
+<p><span class="n">1</span>Comece no Plano Gratuito, sem cartão: 1 Empresa atendida, 20 Classificações e 20 Simulações por mês.</p>
+<form action="#" onsubmit="return false">
+  <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email"></div>
+  <div class="campo"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="new-password" aria-describedby="senha-aj"><p id="senha-aj" class="ajuda">Requisitos da senha: [definidos por Contas].</p></div>
+  <label class="linha-check"><input type="checkbox" required> <span><span class="n">2</span>Li e aceito os <a href="#destino-a-definir" target="_blank" rel="noopener">Termos de uso</a> e a <a href="#destino-a-definir" target="_blank" rel="noopener">Política de privacidade</a> (abrem em nova aba).</span></label>
+  <button class="primario" type="submit"><span class="n">3</span>Criar Conta</button>
+</form>
+<p class="sec">ou</p>
+<button type="button"><span class="n">4</span>Continuar com o Google</button>
+<p class="ajuda">Ao continuar com o Google pela primeira vez, você aceita os termos no passo seguinte (A2).</p>
+<p>Já tem Conta? <a href="02-entrar.html">Entrar</a></p>
+</div>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Erro de campo</p><div class="erro-campo">E-mail inválido. Use o formato nome@dominio.</div></div>
+<div class="estado-tela"><p>E-mail já cadastrado</p><div class="erro-campo">Já existe uma Conta com este e-mail. <a href="02-entrar.html">Entrar</a> ou <a href="#destino-a-definir">recuperar a senha</a>.</div></div>
+<div class="estado-tela"><p>Aceite dos termos ausente</p><div class="erro-campo">Aceite os termos para criar a Conta.</div></div>
+<div class="estado-tela"><p>Depois de enviar (A3)</p><p>Enviamos um link de confirmação para o e-mail informado. Reenviar confirmação. Você só entra no painel depois de confirmar.</p></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Promessa do Gratuito com os limites reais (12, 13).</li><li>Aceite explícito dos termos, com links de leitura antes (10, 11); a data do aceite é registrada.</li><li>Ação principal do e-mail e senha (1).</li><li>Google (2); Apple entra na onda 4 (94). Conta nova pelo Google passa por A2.</li></ol>
+<p>Sem cartão e sem etapa de Plano: o Plano Gratuito é o padrão.</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

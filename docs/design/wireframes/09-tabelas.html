@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de tabelas, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Consulta de tabelas.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html" aria-current="page">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe T2, rota <code>/tabelas/ncm?versao=00</code>, histórias 36, 37, 40. <a href="index.html">Índice</a></p>
+<h1>Tabelas oficiais</h1>
+<nav aria-label="Tabelas"><ul class="abas"><li><a href="#destino-a-definir" aria-current="page">NCM</a></li><li><a href="#destino-a-definir">NBS</a></li><li><a href="#destino-a-definir">CST</a></li><li><a href="#destino-a-definir">cClassTrib</a></li><li><a href="#destino-a-definir">Alíquotas</a></li><li><a href="#destino-a-definir">Fundamentação legal</a></li></ul></nav>
+<dl class="rastro" aria-label="Versão consultada">
+ <dt><span class="n">1</span>Versão das tabelas consultada</dt><dd><span class="mono">Versão 00, AAAA-MM-DD</span>, vigente</dd>
+</dl>
+<div class="barra-ferr">
+ <label for="ver" style="margin:0">Versão</label><select id="ver"><option>Versão 00 (vigente)</option><option>Versão anterior</option></select>
+ <label for="em" style="margin:0">Ou consultar em uma data</label><input id="em" type="date"> <button type="button">Consultar</button>
+ <span style="margin-left:auto"></span><a href="#destino-a-definir">Todas as Versões</a> <a href="#destino-a-definir">Comparar duas Versões</a>
+</div>
+<div class="barra-ferr"><span class="n">2</span><label for="q" style="margin:0">Buscar</label><input id="q" type="search" size="34" placeholder="Código ou descrição"> <kbd>/</kbd></div>
+<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco por teclado (WCAG 2.1.1) -->
+<section class="rolagem" aria-label="Tabela NCM" tabindex="0"><table>
+<caption><span class="n">3</span>NCM na Versão 00</caption>
+<thead><tr><th scope="col" class="num">Código</th><th scope="col">Descrição</th><th scope="col">Base legal</th></tr></thead>
+<tbody>
+<tr><td class="num"><a href="#destino-a-definir">0000.00.00</a></td><td>[descrição do NCM]</td><td>LC 214/2025, art. <span class="mono">000</span></td></tr>
+<tr><td class="num"><a href="#destino-a-definir">0000.00.01</a></td><td>[descrição do NCM]</td><td>LC 214/2025, art. <span class="mono">000</span></td></tr>
+<tr><td class="num"><a href="#destino-a-definir">0000.00.02</a></td><td>[descrição do NCM]</td><td>LC 214/2025, art. <span class="mono">000</span></td></tr>
+</tbody></table></section>
+<h2>Estados desta tela</h2>
+<div class="estado-tela"><p>Tabelas possivelmente desatualizadas (Q11)</p><div class="faixa">A última sincronização das tabelas com sucesso foi em AAAA-MM-DD. A Versão consultada é a 00, que pode não ser a mais recente publicada pela Receita.</div></div>
+<div class="estado-tela"><p>Sem resultado</p><p>Nenhum código encontrado para “exemplo”. <a href="#destino-a-definir">Limpar busca</a></p></div>
+<div class="estado-tela"><p>Data fora do intervalo das Versões</p><div class="erro-campo">Não há Versão das tabelas para esta data. A primeira Versão é de AAAA-MM-DD.</div></div>
+<div class="estado-tela"><p>Carregando e erro</p><div class="espaco">esqueleto da tabela</div><div class="erro-campo">Não foi possível carregar a tabela. <button type="button">Tentar de novo</button></div></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>A Versão consultada é sempre dita; a data resolve para uma Versão e a URL passa a ter <code>versao</code> (D4, 37).</li><li>Busca e filtros (36).</li><li>Código, descrição e base legal em cada linha; o código leva ao detalhe com o trecho citado (T3).</li></ol>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>

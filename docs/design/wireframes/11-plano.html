@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano e uso, wireframe, Conferai</title>
+<meta name="description" content="Wireframe de baixa fidelidade, sem visual: Plano e uso.">
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="barra">
+  <a class="marca" href="index.html">Conferai</a>
+  <button class="seletor" type="button" aria-haspopup="dialog" aria-label="Trocar de Empresa atendida. Ativa: Empresa Exemplo 01 Ltda, CNPJ 00.000.001/0001-00">
+    <span>Empresa Exemplo 01 Ltda</span> <span class="mono">00.000.001/0001-00</span> <kbd>Ctrl K</kbd>
+  </button>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="03-empresas.html">Empresas atendidas</a></li>
+      <li><a href="09-tabelas.html">Tabelas</a></li>
+      <li><details class="menu"><summary>Avulsas</summary><ul><li><a href="#destino-a-definir">Classificação avulsa</a></li><li><a href="#destino-a-definir">Simulação avulsa</a></li></ul></details></li>
+    </ul>
+  </nav>
+  <div class="direita">
+    <a href="#destino-a-definir">Avisos (2)</a>
+    <a href="11-plano.html" aria-current="page">Pro: 140 de [limite a definir] Classificações no mês</a>
+    <details class="menu"><summary>Conta</summary><ul><li><a href="#destino-a-definir">Conta</a></li><li><a href="11-plano.html">Plano e uso</a></li><li><a href="#destino-a-definir">Dados e privacidade</a></li><li><a href="#destino-a-definir">Preferências</a></li><li><a href="#destino-a-definir">Atalhos (?)</a></li><li><a href="#destino-a-definir">Ajuda</a></li><li><a href="#destino-a-definir">Sair</a></li></ul></details>
+  </div>
+</header>
+
+<main id="conteudo">
+<p class="pequeno sec">Wireframe C2, rota <code>/conta/plano</code>, histórias 13 a 20, 80. <a href="index.html">Índice</a></p>
+<h1>Plano e uso</h1>
+<section class="caixa" aria-labelledby="pl"><h2 id="pl" style="margin-top:0"><span class="n">1</span>Plano atual: Gratuito</h2>
+<p>Sem Assinatura. Começou em AAAA-MM-DD.</p>
+<h3><span class="n">2</span>Uso do mês (renova em AAAA-MM-DD)</h3>
+<p><label for="u1" style="display:inline;font-weight:400">Empresas atendidas: 1 de 1</label><br><meter id="u1" min="0" max="1" value="1">1 de 1</meter></p>
+<p><label for="u2" style="display:inline;font-weight:400">Classificações: 14 de 20</label><br><meter id="u2" min="0" max="20" value="14">14 de 20</meter></p>
+<p><label for="u3" style="display:inline;font-weight:400">Simulações: 6 de 20</label><br><meter id="u3" min="0" max="20" value="6">6 de 20</meter></p>
+<div class="barra-ferr"><span class="n">3</span><button class="primario" type="button">Assinar o Pro, R$ 99 por mês</button></div>
+</section>
+<h2><span class="n">4</span>O que o Plano libera</h2>
+<div class="rolagem"><table>
+<thead><tr><th scope="col">Recurso</th><th scope="col">Gratuito</th><th scope="col">Pro</th></tr></thead>
+<tbody>
+<tr><td>Preço</td><td>R$ 0, sem cartão</td><td>R$ 99 por mês, no cartão</td></tr>
+<tr><td>Empresas atendidas</td><td class="num">1</td><td>[a definir]</td></tr>
+<tr><td>Classificações por mês</td><td class="num">20</td><td>[a definir]</td></tr>
+<tr><td>Simulações por mês</td><td class="num">20</td><td>[a definir]</td></tr>
+<tr><td>Auditoria (onda 3)</td><td>não inclui</td><td>inclui</td></tr>
+</tbody></table></div>
+<p class="ajuda">Sem plano anual e sem teste automático no MVP (decisão Q2). Os limites do Pro ainda não estão definidos.</p>
+<h2>Variantes do estado da Assinatura</h2>
+<div class="estado-tela"><p>Processando, ao voltar do checkout</p><div class="faixa">Recebemos o retorno do pagamento. Confirmando a Assinatura; esta tela atualiza sozinha. Seus limites mudam quando a confirmação chegar.</div></div>
+<div class="estado-tela"><p>Checkout cancelado ou recusado</p><div class="faixa">Nada foi cobrado. Seu Plano continua Gratuito. <button type="button">Assinar o Pro</button></div></div>
+<div class="estado-tela"><p>Pro ativo</p><p>Pro, próxima cobrança em AAAA-MM-DD. <button type="button">Gerenciar Assinatura</button> (cartão, faturas e cancelamento, no portal do assinante)</p></div>
+<div class="estado-tela"><p>Pagamento pendente (banner em todo o painel)</p><div class="faixa">Não conseguimos cobrar o seu cartão. Atualize até AAAA-MM-DD para manter o Pro; depois dessa data a Conta volta ao Gratuito e seus dados continuam visíveis. <button type="button">Atualizar cartão</button></div></div>
+<div class="estado-tela"><p>Pro cancelado, vigente até uma data</p><p>Assinatura cancelada. O Pro continua até AAAA-MM-DD. <button type="button">Renovar</button></p></div>
+<div class="estado-tela"><p>De volta ao Gratuito, acima dos limites</p><div class="faixa">Você tem 3 Empresas atendidas e o Plano Gratuito inclui 1. Seus dados continuam visíveis e editáveis; só criar novas fica bloqueado.</div></div>
+<div class="estado-tela"><p>Conta de teste</p><p>Plano Pro concedido manualmente, até AAAA-MM-DD. Sem Assinatura e sem portal do assinante.</p></div>
+<aside class="notas-wf" aria-label="Notas do wireframe">
+<h2>Notas do wireframe</h2>
+<ol><li>Plano atual e estado da Assinatura em texto (14 a 18, 20).</li><li>Uso do mês em “usado de limite”, com a data de renovação (13); itens acima do limite seguem visíveis (18).</li><li>Ação conforme o estado: assinar, gerenciar, atualizar cartão ou renovar.</li><li>O que cada Plano libera; Auditoria é recurso do Pro (80). O preço do Pro está decidido (Q2); seus limites ainda não estão definidos.</li></ol>
+<p>O estado da Assinatura só muda por webhook do Stripe: a interface mostra “processando” até ele chegar. Diagramas na seção 13.4 do documento.</p>
+</aside>
+</main>
+<footer class="rodape-wf">Baixa fidelidade, escala de cinza, sem marca. Dados, códigos, artigos e valores são marcadores de exemplo, não verificados. Estrutura e ordem de leitura em <a href="../arquitetura-informacao.md">arquitetura-informacao.md</a>.</footer>
+</body>
+</html>
