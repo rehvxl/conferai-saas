@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatarData } from "../../dominio/formatar";
-import type { Concessao, ContaDoAdmin, ContaNaLista } from "../../dominio/tipos";
+import type { Concessao, ContaDeUso, ContaNaLista } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { RegiaoComEstados } from "../painel/regiao";
 import { useBuscaNaUrl } from "../painel/usar-busca-na-url";
@@ -434,32 +434,31 @@ const DetalheDaConta = ({ conta, acoes }: { conta: ContaNaLista; acoes?: AcoesDe
 // ---- AD2 Uso e custo de IA ---------------------------------------------------------------------
 
 export const UsoEIA = ({
+  porPlano,
   contas,
-  todas,
   params,
   estado,
   limitePadrao,
 }: {
-  contas: { linhas: ContaDoAdmin[]; total: number; pagina: number; paginas: number };
-  todas: ContaDoAdmin[];
+  porPlano: { gratuito: number; proAssinatura: number; proTeste: number };
+  contas: { linhas: ContaDeUso[]; total: number; pagina: number; paginas: number };
   params: Params;
   estado: string;
-  limitePadrao: string;
+  // Sem ele (a API não expõe o padrão do Plano) a seção do limite padrão não aparece.
+  limitePadrao?: string;
 }) => {
   const router = useRouter();
   const base = "/admin/uso";
   const ordem = typeof params.ordem === "string" ? params.ordem : "uso";
-  const [limite, setLimite] = useState(limitePadrao);
+  const [limite, setLimite] = useState(limitePadrao ?? "");
   const [salvo, setSalvo] = useState(false);
-  const conta = (p: string, o?: string) =>
-    todas.filter((c) => c.plano === p && (!o || c.origem === o)).length;
   const regiao =
     estado === "carregando" || estado === "erro"
       ? estado
       : contas.total === 0
         ? "vazio"
         : "completo";
-  const colunas: Coluna<ContaDoAdmin>[] = [
+  const colunas: Coluna<ContaDeUso>[] = [
     { id: "email", titulo: "Conta", celula: (c) => c.email },
     { id: "plano", titulo: "Plano", celula: (c) => planoPorExtenso[c.plano] },
     {
@@ -518,15 +517,15 @@ export const UsoEIA = ({
             itens={[
               {
                 rotulo: "Gratuito",
-                valor: <span className="texto-numero">{conta("gratuito")}</span>,
+                valor: <span className="texto-numero">{porPlano.gratuito}</span>,
               },
               {
                 rotulo: "Pro, com Assinatura",
-                valor: <span className="texto-numero">{conta("pro", "assinatura")}</span>,
+                valor: <span className="texto-numero">{porPlano.proAssinatura}</span>,
               },
               {
                 rotulo: "Pro, Conta de teste",
-                valor: <span className="texto-numero">{conta("pro", "teste")}</span>,
+                valor: <span className="texto-numero">{porPlano.proTeste}</span>,
               },
             ]}
           />
@@ -550,42 +549,44 @@ export const UsoEIA = ({
             hrefDe={(n) => montarUrl(base, params, { pagina: n === 1 ? undefined : n })}
           />
         </Secao>
-        <Secao titulo="Limite de gasto de IA">
-          <form
-            noValidate
-            className="flex max-w-xl flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSalvo(true);
-            }}
-          >
-            <Campo
-              rotulo="Limite padrão por Conta, US$ por mês"
-              ajuda="A exceção de uma Conta se define em Contas e Planos. No contador, o efeito aparece na lista de Itens e no painel do Item."
+        {limitePadrao !== undefined && (
+          <Secao titulo="Limite de gasto de IA">
+            <form
+              noValidate
+              className="flex max-w-xl flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSalvo(true);
+              }}
             >
-              {(p) => (
-                <CampoTexto
-                  {...p}
-                  className="texto-numero w-32 text-right"
-                  inputMode="decimal"
-                  value={limite}
-                  onChange={(e) => {
-                    setLimite(e.target.value);
-                    setSalvo(false);
-                  }}
-                />
+              <Campo
+                rotulo="Limite padrão por Conta, US$ por mês"
+                ajuda="A exceção de uma Conta se define em Contas e Planos. No contador, o efeito aparece na lista de Itens e no painel do Item."
+              >
+                {(p) => (
+                  <CampoTexto
+                    {...p}
+                    className="texto-numero w-32 text-right"
+                    inputMode="decimal"
+                    value={limite}
+                    onChange={(e) => {
+                      setLimite(e.target.value);
+                      setSalvo(false);
+                    }}
+                  />
+                )}
+              </Campo>
+              {salvo && (
+                <Aviso tom="sucesso" titulo={`Limite padrão de ${usd(limite)} por mês salvo`} />
               )}
-            </Campo>
-            {salvo && (
-              <Aviso tom="sucesso" titulo={`Limite padrão de ${usd(limite)} por mês salvo`} />
-            )}
-            <div>
-              <Botao variante="primario" type="submit">
-                Salvar o limite padrão
-              </Botao>
-            </div>
-          </form>
-        </Secao>
+              <div>
+                <Botao variante="primario" type="submit">
+                  Salvar o limite padrão
+                </Botao>
+              </div>
+            </form>
+          </Secao>
+        )}
       </RegiaoComEstados>
     </div>
   );

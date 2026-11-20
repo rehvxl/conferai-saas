@@ -42,6 +42,7 @@ import {
   obterEmpresaDaApi,
   obterImportacaoDaApi,
   obterItemDaApi,
+  obterUsoDeIaDaApi,
 } from "./fonte-api";
 import {
   itensParaSimularDaApi,
@@ -342,6 +343,35 @@ export const listarContasDoAdmin = async (f: {
 export const listarConcessoes = async () => concessoes;
 export const obterLimiteDeGastoPadrao = async () => limiteDeGastoPadrao;
 export const todasAsContasDoAdmin = async () => contasDoAdmin;
+
+// AD2 (uso e custo de IA): com `API_URL` a API ordena, pagina e soma; sem ela, os dados ilustrativos.
+export const obterUsoDeIa = async (f: { pagina: number; ordem: "uso" | "custo" }) => {
+  if (apiIntegrada()) {
+    // A API não expõe o limite padrão do Plano: a seção do protótipo que o edita não aparece.
+    return { ...(await obterUsoDeIaDaApi(f)), limitePadrao: undefined };
+  }
+  const todas = await todasAsContasDoAdmin();
+  const ordenadas = [...todas].sort((a, b) =>
+    f.ordem === "custo"
+      ? Number(b.custoDeIaNoMes) - Number(a.custoDeIaNoMes)
+      : b.usoDeIaNoMes - a.usoDeIaNoMes,
+  );
+  const tamanho = 10;
+  return {
+    porPlano: {
+      gratuito: todas.filter((c) => c.plano === "gratuito").length,
+      proAssinatura: todas.filter((c) => c.plano === "pro" && c.origem === "assinatura").length,
+      proTeste: todas.filter((c) => c.plano === "pro" && c.origem === "teste").length,
+    },
+    contas: {
+      linhas: ordenadas.slice((f.pagina - 1) * tamanho, f.pagina * tamanho),
+      total: todas.length,
+      pagina: f.pagina,
+      paginas: Math.max(1, Math.ceil(ordenadas.length / tamanho)),
+    },
+    limitePadrao: await obterLimiteDeGastoPadrao(),
+  };
+};
 
 // ---- Transição da reforma (onda 2) -------------------------------------------------------------
 
