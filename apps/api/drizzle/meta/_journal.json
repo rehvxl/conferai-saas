@@ -68,8 +68,15 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1795191912513,
-      "tag": "0009_classificacao",
+      "when": 1795191987552,
+      "tag": "0009_sugestao_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795192837272,
+      "tag": "0010_classificacao",
       "breakpoints": true
     }
   ]

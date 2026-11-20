@@ -7,6 +7,7 @@ import { moduloEmpresasAtendidas } from "./empresas-atendidas/modulo.ts";
 import { moduloPlanos } from "./planos/modulo.ts";
 import { moduloSimplesNacional } from "./simples-nacional/modulo.ts";
 import { moduloSimulados } from "./simulados/modulo.ts";
+import { moduloSugestaoIa } from "./sugestao-ia/modulo.ts";
 import { moduloTabelas } from "./tabelas/modulo.ts";
 
 // Os módulos da API, um por linha, em ordem alfabética. Módulo novo = diretório novo com um `modulo.ts` + uma
@@ -21,5 +22,6 @@ export const modulos = [
   moduloPlanos,
   moduloSimplesNacional,
   moduloSimulados,
+  moduloSugestaoIa,
   moduloTabelas,
 ] as const;

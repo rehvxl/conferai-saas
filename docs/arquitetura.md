@@ -66,6 +66,7 @@ flowchart LR
 | `simplesNacional` | Atividades e Classificação do Simples Nacional por data e Simulação de CBS e IBS, com o aviso de que a alíquota efetiva do PGDAS-D não é coberta | 4 | [`docs/arquitetura/simplesNacional.md`](arquitetura/simplesNacional.md) |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 | [`docs/arquitetura/simulacao.md`](arquitetura/simulacao.md) |
 | `simulados` | Google e Stripe simulados para uso local (`PROVEDORES_SIMULADOS`) | 1 | [`docs/arquitetura/simulados.md`](arquitetura/simulados.md) |
+| `sugestaoIa` | Sugestão de Classificação por IA (Haiku ou simulado), cache, validação e orçamento | 1 | [`docs/arquitetura/sugestao-ia.md`](arquitetura/sugestao-ia.md) |
 | `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 | [`docs/arquitetura/tabelas.md`](arquitetura/tabelas.md) |
 
 Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. Cada módulo tem a sua página em `docs/arquitetura/<módulo>.md` (regras, decisões e caminhos principais dele); este índice só aponta.

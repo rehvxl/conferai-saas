@@ -1,5 +1,5 @@
 {
-  "id": "e8197aac-c489-4021-9995-2576869fd8a3",
+  "id": "75964489-6e03-44d5-964c-aea85f2c3e1f",
   "prevId": "1329691d-30a2-44d8-931f-b813f6c55fcc",
   "version": "7",
   "dialect": "postgresql",
@@ -229,217 +229,6 @@
           "columnsFrom": ["empresa_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "classificacao.registro": {
-      "name": "registro",
-      "schema": "classificacao",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "registro_id_seq",
-            "schema": "classificacao",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "2147483647",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "conta_id": {
-          "name": "conta_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "item_id": {
-          "name": "item_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "acao": {
-          "name": "acao",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "estado": {
-          "name": "estado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origem": {
-          "name": "origem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "a_revisar_motivo": {
-          "name": "a_revisar_motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ncm_nbs": {
-          "name": "ncm_nbs",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cst": {
-          "name": "cst",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "c_class_trib": {
-          "name": "c_class_trib",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vinculada": {
-          "name": "vinculada",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_legal": {
-          "name": "base_legal",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_id": {
-          "name": "versao_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_rotulo": {
-          "name": "versao_rotulo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "versao_data": {
-          "name": "versao_data",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "em": {
-          "name": "em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "registro_item_idx": {
-          "name": "registro_item_idx",
-          "columns": [
-            {
-              "expression": "item_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "registro_conta_empresa_idx": {
-          "name": "registro_conta_empresa_idx",
-          "columns": [
-            {
-              "expression": "conta_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "registro_conta_id_conta_id_fk": {
-          "name": "registro_conta_id_conta_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "conta",
-          "schemaTo": "contas",
-          "columnsFrom": ["conta_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "registro_empresa_id_empresa_atendida_id_fk": {
-          "name": "registro_empresa_id_empresa_atendida_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "empresa_atendida",
-          "schemaTo": "empresas_atendidas",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "registro_item_id_item_id_fk": {
-          "name": "registro_item_id_item_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "item",
-          "schemaTo": "catalogo",
-          "columnsFrom": ["item_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "registro_versao_id_versao_id_fk": {
-          "name": "registro_versao_id_versao_id_fk",
-          "tableFrom": "registro",
-          "tableTo": "versao",
-          "schemaTo": "tabelas",
-          "columnsFrom": ["versao_id"],
-          "columnsTo": ["id"],
-          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },
@@ -1532,6 +1321,181 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "sugestao_ia.cache_entrada": {
+      "name": "cache_entrada",
+      "schema": "sugestao_ia",
+      "columns": {
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "resultado": {
+          "name": "resultado",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gravado_em": {
+          "name": "gravado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "sugestao_ia.chamada": {
+      "name": "chamada",
+      "schema": "sugestao_ia",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash_entrada": {
+          "name": "hash_entrada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "modelo": {
+          "name": "modelo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tokens_entrada": {
+          "name": "tokens_entrada",
+          "type": "numeric(12, 0)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tokens_saida": {
+          "name": "tokens_saida",
+          "type": "numeric(12, 0)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "custo_usd": {
+          "name": "custo_usd",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "em": {
+          "name": "em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chamada_conta_em_idx": {
+          "name": "chamada_conta_em_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chamada_conta_id_conta_id_fk": {
+          "name": "chamada_conta_id_conta_id_fk",
+          "tableFrom": "chamada",
+          "tableTo": "conta",
+          "schemaTo": "contas",
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "sugestao_ia.orcamento_mensal": {
+      "name": "orcamento_mensal",
+      "schema": "sugestao_ia",
+      "columns": {
+        "conta_id": {
+          "name": "conta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo": {
+          "name": "periodo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "custo_usd": {
+          "name": "custo_usd",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "orcamento_mensal_conta_id_conta_id_fk": {
+          "name": "orcamento_mensal_conta_id_conta_id_fk",
+          "tableFrom": "orcamento_mensal",
+          "tableTo": "conta",
+          "schemaTo": "contas",
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "orcamento_mensal_conta_id_periodo_pk": {
+          "name": "orcamento_mensal_conta_id_periodo_pk",
+          "columns": ["conta_id", "periodo"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "tabelas.alerta_operacional": {
       "name": "alerta_operacional",
       "schema": "tabelas",
@@ -2437,12 +2401,12 @@
   "schemas": {
     "assinaturas": "assinaturas",
     "catalogo": "catalogo",
-    "classificacao": "classificacao",
     "contas": "contas",
     "corpus": "corpus",
     "empresas_atendidas": "empresas_atendidas",
     "jobs": "jobs",
     "planos": "planos",
+    "sugestao_ia": "sugestao_ia",
     "tabelas": "tabelas"
   },
   "sequences": {},

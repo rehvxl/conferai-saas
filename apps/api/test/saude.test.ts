@@ -2,6 +2,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarApp } from "../src/app.ts";
 import { criarLogger } from "../src/logs.ts";
+import { criarModeloSimulado } from "../src/sugestao-ia/simulado.ts";
 import { criarHarness } from "./harness/harness.ts";
 
 describe("GET /saude", () => {
@@ -24,7 +25,11 @@ describe("GET /saude", () => {
     const app = criarApp({
       sql: semBanco,
       log: criarLogger("silent"),
-      portas: { email: { enviar: async () => {} }, cnpj: { consultar: async () => null } },
+      portas: {
+        email: { enviar: async () => {} },
+        cnpj: { consultar: async () => null },
+        modeloIA: criarModeloSimulado(),
+      },
       contas: {
         segredo: "s".repeat(32),
         urlApi: "http://api.teste",
