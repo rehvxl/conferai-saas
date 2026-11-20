@@ -13,7 +13,7 @@ Simulação de CBS, IBS e Imposto Seletivo com memória de cálculo, gravada na 
 | Rota | Uso |
 | --- | --- |
 | `POST /empresas-atendidas/{empresaId}/simulacoes` | Simula e grava (consome 1 Simulação do Plano) |
-| `GET /empresas-atendidas/{empresaId}/simulacoes` | Lista paginada |
+| `GET /empresas-atendidas/{empresaId}/simulacoes` | Lista paginada, com UF e total de Itens por linha e `totalSalvas`. `q` busca pelo número ou pela descrição de um Item; `desatualizadas=1` traz só as de Versão anterior à vigente |
 | `GET /empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}` | Detalhe |
 | `POST /empresas-atendidas/{empresaId}/simulacoes/{simulacaoId}/refazer` | Recalcula com a Versão vigente e compara |
 | `POST /simulacoes/avulsas` | Simula sem gravar (consome 1 Simulação do Plano, Q13) |
@@ -28,3 +28,12 @@ Não há rota que altere uma Simulação gravada.
 - Limite do mês: `402 limite_do_plano_atingido`.
 
 O campo `classificacaoNaoConfirmada` fica `true` quando algum Item do catálogo entra com Classificação sugerida ou a revisar.
+
+## Telas (S1 a S5)
+
+Com `API_URL` as telas de Simulação leem e gravam pela API (`apps/web/dominio/fonte-simulacao.ts`, ações em `apps/web/app/(painel)/simulacao/acoes.ts`); sem ela valem os dados ilustrativos dos protótipos.
+
+- **S2 e S3** mandam só Itens do catálogo (`itemId`) ou, na avulsa, NCM/NBS e cClassTrib; o CST vem da tabela do cClassTrib na data da operação. A Versão dita antes de simular é a vigente na data escolhida. A recusa do motor aponta a linha pelo caminho `#/itens/{indice}`.
+- **S4** mostra a memória de cálculo completa por Item (base, alíquota, redução, diferimento e a fórmula de cada etapa) e o bloco de rastreabilidade. Código informado à mão não tem estado de Classificação nem base legal.
+- **S5**: refazer grava uma Simulação nova (consome o limite do Plano), então a tela pede para refazer e só depois abre a comparação (`?refeita=`). Salvar uma Simulação avulsa grava a mesma entrada na Empresa atendida e consome mais uma Simulação do limite.
+- Exportação em PDF e planilha e a aba Transição (onda 2) ficam fora: o menu Exportar aparece desabilitado, com o motivo.

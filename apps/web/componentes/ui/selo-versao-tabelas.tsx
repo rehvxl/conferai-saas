@@ -6,6 +6,9 @@ export type VersaoTabelas = { id: string; data: string; rotulo?: string };
 
 export const nomeDaVersao = (v: VersaoTabelas) => v.rotulo ?? v.id;
 
+// Para dentro de uma frase: o rótulo da API já diz "Versão 01"; o identificador técnico leva a palavra.
+export const versaoPorExtenso = (v: VersaoTabelas) => v.rotulo ?? `Versão ${v.id}`;
+
 // Identificador em mono, com a data. Quando possivelmente desatualizada, o limite é dito em texto,
 // com ícone, colado ao dado (princípio 4).
 export const SeloVersaoTabelas = ({

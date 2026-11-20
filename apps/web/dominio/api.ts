@@ -6,6 +6,7 @@ import type {
   AcaoDaSessaoSimulada,
   AcaoDoPainelSimulado,
   AutorizarGoogleSimulado,
+  EntradaSimulacao,
   Problema,
   SimulacaoSimplesEntrada,
 } from "@conferai/contratos";
@@ -13,6 +14,7 @@ import {
   CClassTribDetalheSchema,
   ClassificacaoSchema,
   ClassificacaoSimplesDetalheSchema,
+  ComparacaoSimulacaoSchema,
   ContaDoAdminSchema,
   ContagensDaContaSchema,
   ContaSchema,
@@ -32,6 +34,7 @@ import {
   ListaDeItensSchema,
   ListaNbsSchema,
   ListaNcmSchema,
+  ListaSimulacoesSchema,
   ListaVersoesTabelasSchema,
   NbsDetalheSchema,
   NcmDetalheSchema,
@@ -42,6 +45,7 @@ import {
   RetornoSimuladoSchema,
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
+  SimulacaoSchema,
   SimulacaoSimplesSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
@@ -325,6 +329,32 @@ export const api = {
       `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}/rejeitadas.csv`,
       {},
       daConta,
+    ),
+  // Simulações (S1 a S5): gravadas na Empresa atendida ou avulsas; nenhuma rota altera uma gravada.
+  simulacoes: (empresaId: string, c: Parametros) =>
+    chamar(ListaSimulacoesSchema, `/empresas-atendidas/${seg(empresaId)}/simulacoes`, c, daConta),
+  simulacao: (empresaId: string, id: string) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}`,
+      {},
+      daConta,
+    ),
+  criarSimulacao: (empresaId: string, corpo: EntradaSimulacao) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  simularAvulsa: (corpo: EntradaSimulacao) =>
+    chamar(SimulacaoSchema, "/simulacoes/avulsas", {}, { ...daConta, metodo: "POST", corpo }),
+  refazerSimulacao: (empresaId: string, id: string) =>
+    chamar(
+      ComparacaoSimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}/refazer`,
+      {},
+      { ...daConta, metodo: "POST" },
     ),
 };
 

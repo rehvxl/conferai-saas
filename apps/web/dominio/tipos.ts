@@ -140,9 +140,12 @@ export type ItemSimulado = {
   descricao: string;
   quantidade: string;
   valor: string;
-  estado: EstadoDoItem;
+  // `null`: código informado à mão (Simulação avulsa), sem Classificação do catálogo.
+  estado: EstadoDoItem | null;
+  origem?: Origem;
   cClassTrib: string;
-  baseLegal: BaseLegal;
+  // Ausente quando o código foi informado à mão: a base legal vem da Classificação do Item.
+  baseLegal?: BaseLegal;
   cbs: string;
   ibs: string;
   is: string;
@@ -159,8 +162,21 @@ export type Simulacao = {
   municipio: string;
   versao: VersaoTabelas;
   salva: boolean;
+  // A Simulação que esta refez, quando é uma Simulação refeita.
+  originalId?: string;
   itens: ItemSimulado[];
   totais: { cbs: string; ibs: string; is: string; devido: string };
+};
+
+// A linha da lista de Simulações (S1): o que a lista mostra, sem a memória de cálculo.
+export type ResumoDeSimulacao = {
+  id: string;
+  numero: string;
+  dataOperacao: string;
+  uf: string;
+  totalItens: number;
+  devido: string;
+  versao: VersaoTabelas;
 };
 
 // ---- Tabelas e Versões -------------------------------------------------------------------------

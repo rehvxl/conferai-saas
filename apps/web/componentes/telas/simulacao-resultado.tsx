@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import type { Resposta } from "../../app/(painel)/simulacao/acoes";
 import { formatarData, formatarMoeda } from "../../dominio/formatar";
-import type { CargaAtual, EmpresaAtendida, Simulacao, VersaoDasTabelas } from "../../dominio/tipos";
+import type { Sincronizacao } from "../../dominio/tabelas";
+import type { CargaAtual, EmpresaAtendida, Simulacao, VersaoTabelas } from "../../dominio/tipos";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
 import { useAtalho } from "../painel/atalhos";
 import { RegiaoComEstados } from "../painel/regiao";
-import { Aviso, AvisoTabelasDesatualizadas } from "../ui/aviso";
+import { Aviso } from "../ui/aviso";
 import { BlocoRastreabilidade } from "../ui/bloco-rastreabilidade";
 import { Botao } from "../ui/botao";
 import { Campo, Select } from "../ui/campo";
@@ -18,11 +20,14 @@ import { MemoriaCalculo } from "../ui/memoria-calculo";
 import { MenuSuspenso } from "../ui/menu-suspenso";
 import { NavegacaoAbas } from "../ui/navegacao-abas";
 import { SeloEstado } from "../ui/selo-estado";
+import { versaoPorExtenso } from "../ui/selo-versao-tabelas";
 import { type Coluna, TabelaDensa } from "../ui/tabela";
 import {
   AvisoDeDependencia,
+  AvisosDoContexto,
   dependeDeSugerida,
   estadoVisual,
+  exportacaoIndisponivel,
   formatarDecimalSeNumero,
   link,
   Secao,
@@ -33,11 +38,12 @@ import { TransicaoDaSimulacao } from "./transicao-simulacao";
 // ---- Resultado (S4 e, inline, S3) --------------------------------------------------------------
 
 const classificacoesUsadas = (s: Simulacao) => {
-  const c = (e: string) => s.itens.filter((i) => i.estado === e).length;
+  const c = (e: string | null) => s.itens.filter((i) => i.estado === e).length;
   return [
     c("confirmada") && `${c("confirmada")} confirmada${c("confirmada") > 1 ? "s" : ""}`,
     c("sugerida") + c("a-revisar") &&
       `${c("sugerida") + c("a-revisar")} sugerida${c("sugerida") + c("a-revisar") > 1 ? "s" : ""}`,
+    c(null) && `${c(null)} informada${c(null) > 1 ? "s" : ""} à mão`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -47,15 +53,18 @@ export const ResultadoDaSimulacao = ({
   simulacao,
   empresa,
   versaoVigente,
-  visao,
+  visao: visaoPedida,
   estado,
   empresas,
   hrefBase,
   cargaAtual,
+  integrado = false,
+  sincronizacao,
+  aoSalvar,
 }: {
   simulacao: Simulacao;
   empresa?: EmpresaAtendida;
-  versaoVigente: VersaoDasTabelas;
+  versaoVigente: VersaoTabelas;
   visao: "resultado" | "memoria" | "transicao";
   estado: string;
   // Só na Simulação avulsa: Empresas para "Salvar na Empresa atendida".
@@ -63,11 +72,19 @@ export const ResultadoDaSimulacao = ({
   hrefBase: string;
   // Carga atual que o contador informou na Simulação (R1); sem ela não há o "antes".
   cargaAtual?: CargaAtual;
+  // Com a API: a exportação ainda não existe e a aba Transição (onda 2) não tem dados reais.
+  integrado?: boolean;
+  sincronizacao?: Sincronizacao;
+  // Salvar a Simulação avulsa numa Empresa atendida; sem ela (protótipo) só leva à Simulação de exemplo.
+  aoSalvar?: (empresaId: string) => Promise<Resposta<{ id: string }>>;
 }) => {
   const router = useRouter();
+  const visao = integrado && visaoPedida === "transicao" ? "resultado" : visaoPedida;
   const [menuAberto, setMenuAberto] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [empresaId, setEmpresaId] = useState(empresas?.find((e) => !e.arquivada)?.id ?? "");
+  const [salvando, setSalvando] = useState(false);
+  const [erroAoSalvar, setErroAoSalvar] = useState<string>();
   const avulsa = !empresa;
   const desatualizada = simulacao.versao.id !== versaoVigente.id;
   const sugeridas = dependeDeSugerida(simulacao);
@@ -77,16 +94,48 @@ export const ResultadoDaSimulacao = ({
     cargaEditada ? `?federal=${cargaEditada.federal}&subnacional=${cargaEditada.subnacional}` : ""
   }`;
   useAtalho("e", () => setMenuAberto(true), { shift: true });
+  // Aba Transição só com dados reais da onda 2; com a API ela ainda não existe.
+  const comTransicao = !integrado;
 
-  const colunas: Coluna<Simulacao["itens"][number]>[] = [
+  const salvar = async () => {
+    if (!aoSalvar) return router.push(`/empresas/${empresaId}/simulacoes/s_0005`);
+    setSalvando(true);
+    setErroAoSalvar(undefined);
+    try {
+      const r = await aoSalvar(empresaId);
+      if (r.ok) return router.push(`/empresas/${empresaId}/simulacoes/${r.id}`);
+      setErroAoSalvar(r.erro);
+    } catch {
+      setErroAoSalvar("Não foi possível salvar a Simulação. Nada foi alterado.");
+    }
+    setSalvando(false);
+  };
+
+  // O índice distingue Itens iguais (a mesma descrição ou o mesmo código digitado duas vezes).
+  const linhas = simulacao.itens.map((item, n) => ({ ...item, n }));
+  const colunas: Coluna<(typeof linhas)[number]>[] = [
     { id: "item", titulo: "Item", celula: (i) => i.descricao },
     {
       id: "estado",
       titulo: "Estado da Classificação",
-      celula: (i) => <SeloEstado estado={estadoVisual(i.estado)} />,
+      celula: (i) =>
+        i.estado ? (
+          <SeloEstado estado={estadoVisual(i.estado)} />
+        ) : (
+          <span className="texto-legenda text-grafite">Informada à mão</span>
+        ),
     },
     { id: "cclasstrib", titulo: "cClassTrib", tipo: "codigo", celula: (i) => i.cClassTrib },
-    { id: "base", titulo: "Base legal", celula: (i) => <LinkBaseLegal {...i.baseLegal} /> },
+    {
+      id: "base",
+      titulo: "Base legal",
+      celula: (i) =>
+        i.baseLegal ? (
+          <LinkBaseLegal {...i.baseLegal} />
+        ) : (
+          <span className="texto-legenda text-grafite">Não consta do catálogo</span>
+        ),
+    },
     { id: "cbs", titulo: "CBS", tipo: "numero", celula: (i) => formatarMoeda(i.cbs) },
     { id: "ibs", titulo: "IBS", tipo: "numero", celula: (i) => formatarMoeda(i.ibs) },
     { id: "is", titulo: "Imposto Seletivo", tipo: "numero", celula: (i) => formatarMoeda(i.is) },
@@ -106,7 +155,9 @@ export const ResultadoDaSimulacao = ({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="texto-titulo-pagina">Simulação {simulacao.numero}</h1>
+            <h1 className="texto-titulo-pagina">
+              {simulacao.numero ? `Simulação ${simulacao.numero}` : "Resultado da Simulação avulsa"}
+            </h1>
             <p className="texto-corpo text-grafite">
               {empresa ? empresa.razaoSocial : "Simulação avulsa, sem Empresa atendida"}, operação
               em <span className="texto-codigo">{formatarData(simulacao.dataOperacao)}</span>,{" "}
@@ -130,27 +181,31 @@ export const ResultadoDaSimulacao = ({
                   Exportar <Tecla>Shift E</Tecla>
                 </>
               }
-              itens={[
-                {
-                  rotulo:
-                    visao === "transicao"
-                      ? "PDF da transição, com o nome do escritório e o CRC"
-                      : "PDF, com o bloco de rastreabilidade em cada página",
-                  aoEscolher: () =>
-                    visao === "transicao"
-                      ? router.push(hrefRelatorio)
-                      : setMensagem(
-                          "PDF gerado com o nome do escritório, o CRC, a base legal e a Versão das tabelas em cada página.",
-                        ),
-                },
-                {
-                  rotulo: "Planilha, com a memória de cálculo",
-                  aoEscolher: () =>
-                    setMensagem(
-                      "Planilha gerada com o resultado, a memória de cálculo e o bloco de rastreabilidade.",
-                    ),
-                },
-              ]}
+              itens={
+                integrado
+                  ? exportacaoIndisponivel
+                  : [
+                      {
+                        rotulo:
+                          visao === "transicao"
+                            ? "PDF da transição, com o nome do escritório e o CRC"
+                            : "PDF, com o bloco de rastreabilidade em cada página",
+                        aoEscolher: () =>
+                          visao === "transicao"
+                            ? router.push(hrefRelatorio)
+                            : setMensagem(
+                                "PDF gerado com o nome do escritório, o CRC, a base legal e a Versão das tabelas em cada página.",
+                              ),
+                      },
+                      {
+                        rotulo: "Planilha, com a memória de cálculo",
+                        aoEscolher: () =>
+                          setMensagem(
+                            "Planilha gerada com o resultado, a memória de cálculo e o bloco de rastreabilidade.",
+                          ),
+                      },
+                    ]
+              }
             />
           </div>
         </div>
@@ -166,16 +221,16 @@ export const ResultadoDaSimulacao = ({
             }
           />
         )}
-        {estado === "desatualizadas" && (
-          <AvisoTabelasDesatualizadas
-            ultimaSincronizacao="12/11/2026"
-            versaoId={simulacao.versao.id}
-          />
-        )}
+        <AvisosDoContexto
+          estado={estado}
+          sincronizacao={sincronizacao}
+          versao={simulacao.versao}
+          comLimite={false}
+        />
         {desatualizada && (
           <Aviso
             tom="aviso"
-            titulo={`Esta Simulação usou a Versão ${simulacao.versao.id}; a vigente é a ${versaoVigente.id}`}
+            titulo={`Esta Simulação usou a ${versaoPorExtenso(simulacao.versao)}; a vigente é a ${versaoPorExtenso(versaoVigente)}`}
             acao={
               empresa && (
                 <Botao asChild variante="secundario">
@@ -187,10 +242,29 @@ export const ResultadoDaSimulacao = ({
             O resultado abaixo continua válido para a Versão em que foi calculado.
           </Aviso>
         )}
+        {simulacao.originalId && empresa && (
+          <Aviso
+            tom="info"
+            titulo="Esta Simulação refaz outra, calculada com uma Versão das tabelas anterior"
+            acao={
+              <Botao asChild variante="secundario">
+                <Link
+                  href={`/empresas/${empresa.id}/simulacoes/${simulacao.originalId}/comparar?refeita=${simulacao.id}`}
+                >
+                  Ver a comparação
+                </Link>
+              </Botao>
+            }
+          >
+            A original continua guardada, sem alteração.
+          </Aviso>
+        )}
         {avulsa && (
           <Aviso tom="info" titulo="Esta Simulação não está salva">
-            Salve numa Empresa atendida para consultar depois. Esta Simulação já consumiu uma do
-            limite do mês.
+            Salve numa Empresa atendida para consultar depois.{" "}
+            {integrado
+              ? "Esta Simulação já consumiu uma do limite do mês, e salvar consome mais uma."
+              : "Esta Simulação já consumiu uma do limite do mês."}
           </Aviso>
         )}
 
@@ -226,11 +300,15 @@ export const ResultadoDaSimulacao = ({
                 rotulo: "Memória de cálculo",
                 atual: visao === "memoria",
               },
-              {
-                href: `${hrefBase}?visao=transicao`,
-                rotulo: "Transição",
-                atual: visao === "transicao",
-              },
+              ...(comTransicao
+                ? [
+                    {
+                      href: `${hrefBase}?visao=transicao`,
+                      rotulo: "Transição",
+                      atual: visao === "transicao",
+                    },
+                  ]
+                : []),
             ]}
           />
         )}
@@ -240,8 +318,8 @@ export const ResultadoDaSimulacao = ({
             <TabelaDensa
               rotulo="CBS, IBS e Imposto Seletivo por Item"
               colunas={colunas}
-              linhas={simulacao.itens}
-              idDa={(i) => i.descricao}
+              linhas={linhas}
+              idDa={(i) => String(i.n)}
               rotuloDaLinha={(i) => i.descricao}
               alturaMaxima="max-h-none"
             />
@@ -295,9 +373,9 @@ export const ResultadoDaSimulacao = ({
         {(visao === "memoria" || avulsa) && (
           <Secao titulo="Memória de cálculo">
             <div className="flex flex-col gap-8">
-              {simulacao.itens.map((i) => (
+              {linhas.map((i) => (
                 <MemoriaCalculo
-                  key={i.descricao}
+                  key={i.n}
                   titulo={i.descricao}
                   etapas={i.memoria.map((e) => ({
                     ...e,
@@ -311,8 +389,8 @@ export const ResultadoDaSimulacao = ({
                   rastreabilidade={{
                     versao: simulacao.versao,
                     baseLegal: i.baseLegal,
-                    origem: "ia",
-                    estado: estadoVisual(i.estado),
+                    origem: i.origem,
+                    estado: i.estado ? estadoVisual(i.estado) : undefined,
                   }}
                 />
               ))}
@@ -336,13 +414,15 @@ export const ResultadoDaSimulacao = ({
                 )}
               </Campo>
             </div>
-            <Botao
-              variante="primario"
-              onClick={() => router.push(`/empresas/${empresaId}/simulacoes/s_0005`)}
-            >
+            <Botao variante="primario" carregando={salvando} onClick={salvar}>
               Salvar na Empresa atendida
             </Botao>
           </div>
+        )}
+        {erroAoSalvar && (
+          <Aviso tom="erro" titulo="Não foi possível salvar a Simulação">
+            {erroAoSalvar}
+          </Aviso>
         )}
       </div>
     </RegiaoComEstados>

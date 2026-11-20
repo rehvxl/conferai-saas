@@ -15,7 +15,7 @@ import {
   formatarMoeda,
   type ResultadoTributos,
 } from "@conferai/motor";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ne, or, sql } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
 import type { Catalogo } from "../catalogo/index.ts";
 import type { Classificacoes, DaClassificacao } from "../classificacao/index.ts";
@@ -371,8 +371,22 @@ export const criarSimulacao = ({
 
     async listar(contaId: string, empresaId: string, f: SimulacoesQuery): Promise<ListaSimulacoes> {
       await empresasAtendidas.obter(contaId, empresaId);
-      const onde = and(eq(tabela.contaId, contaId), eq(tabela.empresaId, empresaId));
-      const [linhas, [total]] = await Promise.all([
+      const daEmpresa = and(eq(tabela.contaId, contaId), eq(tabela.empresaId, empresaId));
+      // shortcut: a busca por descrição não ignora acentos; vira `unaccent` se o contador reclamar.
+      const termo = f.q?.replace(/[\\%_]/g, "\\$&");
+      const onde = and(
+        daEmpresa,
+        f.desatualizadas
+          ? ne(tabela.versaoId, sql`(select id from tabelas.versao where vigente limit 1)`)
+          : undefined,
+        termo
+          ? or(
+              /^\d{1,9}$/.test(termo) ? eq(tabela.numero, Number(termo)) : undefined,
+              sql`exists (select 1 from jsonb_array_elements(${tabela.resultado}->'itens') i where i->>'descricao' ilike ${`%${termo}%`})`,
+            )
+          : undefined,
+      );
+      const [linhas, [total], [salvas]] = await Promise.all([
         db
           .select()
           .from(tabela)
@@ -381,14 +395,18 @@ export const criarSimulacao = ({
           .limit(f.tamanhoPagina)
           .offset((f.pagina - 1) * f.tamanhoPagina),
         db.select({ total: count() }).from(tabela).where(onde),
+        db.select({ total: count() }).from(tabela).where(daEmpresa),
       ]);
       const totalItens = total?.total ?? 0;
       return {
+        totalSalvas: salvas?.total ?? 0,
         simulacoes: linhas.map((l) => ({
           id: l.id,
           numero: l.numero,
           criadaEm: l.criadaEm.toISOString(),
           dataOperacao: l.entrada.dataOperacao,
+          uf: l.entrada.uf,
+          totalItens: l.entrada.itens.length,
           versao: l.resultado.versao,
           classificacaoNaoConfirmada: l.classificacaoNaoConfirmada,
           totais: l.resultado.totais,

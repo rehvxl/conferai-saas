@@ -4,21 +4,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatarData, formatarMoeda } from "../../dominio/formatar";
-import type { EmpresaAtendida, Simulacao, VersaoDasTabelas } from "../../dominio/tipos";
+import type { Sincronizacao } from "../../dominio/tabelas";
+import type { EmpresaAtendida, ResumoDeSimulacao, VersaoTabelas } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
 import { useAtalho } from "../painel/atalhos";
 import { RegiaoComEstados } from "../painel/regiao";
 import { useBuscaNaUrl } from "../painel/usar-busca-na-url";
-import { Aviso, AvisoLimitePlano, AvisoTabelasDesatualizadas } from "../ui/aviso";
+import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
 import { Checkbox } from "../ui/campo";
 import { IconeARevisar } from "../ui/icones";
 import { MenuSuspenso } from "../ui/menu-suspenso";
 import { Paginacao } from "../ui/paginacao";
+import { nomeDaVersao, versaoPorExtenso } from "../ui/selo-versao-tabelas";
 import { CampoBuscaTabela, type Coluna, TabelaDensa } from "../ui/tabela";
-
-import { link, verPlano } from "./simulacao-comum";
+import { AvisosDoContexto, exportacaoIndisponivel, link, type UsoDoPlano } from "./simulacao-comum";
 
 // ---- S1 Simulações da Empresa atendida ---------------------------------------------------------
 
@@ -29,13 +30,19 @@ export const ListaDeSimulacoes = ({
   estado,
   versaoVigente,
   totalSalvas,
+  integrado = false,
+  uso,
+  sincronizacao,
 }: {
   empresa: EmpresaAtendida;
-  pagina: { linhas: Simulacao[]; total: number; pagina: number; paginas: number };
+  pagina: { linhas: ResumoDeSimulacao[]; total: number; pagina: number; paginas: number };
   params: Params;
   estado: string;
-  versaoVigente: VersaoDasTabelas;
+  versaoVigente: VersaoTabelas;
   totalSalvas: number;
+  integrado?: boolean;
+  uso?: UsoDoPlano;
+  sincronizacao?: Sincronizacao;
 }) => {
   const router = useRouter();
   const base = `/empresas/${empresa.id}/simulacoes`;
@@ -43,7 +50,7 @@ export const ListaDeSimulacoes = ({
   const [menuAberto, setMenuAberto] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const soDesatualizadas = params.desatualizadas === "1";
-  const limite = estado === "limite";
+  const limite = estado === "limite" || uso?.situacao === "atingido";
   const filtrado = !!(busca || soDesatualizadas);
   const desatualizadas = pagina.linhas.filter((s) => s.versao.id !== versaoVigente.id).length;
   const regiao: "carregando" | "vazio" | "vazio-filtro" | "erro" | "completo" =
@@ -58,7 +65,7 @@ export const ListaDeSimulacoes = ({
   useAtalho("n", nova, { habilitado: !limite });
   useAtalho("e", () => setMenuAberto(true), { shift: true });
 
-  const colunas: Coluna<Simulacao>[] = [
+  const colunas: Coluna<ResumoDeSimulacao>[] = [
     {
       id: "numero",
       titulo: "Simulação",
@@ -75,19 +82,19 @@ export const ListaDeSimulacoes = ({
       celula: (s) => formatarData(s.dataOperacao),
     },
     { id: "uf", titulo: "UF", celula: (s) => s.uf },
-    { id: "itens", titulo: "Itens", tipo: "numero", celula: (s) => s.itens.length },
+    { id: "itens", titulo: "Itens", tipo: "numero", celula: (s) => s.totalItens },
     {
       id: "devido",
       titulo: "Devido, CBS e IBS",
       tipo: "numero",
-      celula: (s) => formatarMoeda(s.totais.devido),
+      celula: (s) => formatarMoeda(s.devido),
     },
     {
       id: "versao",
       titulo: "Versão das tabelas",
       celula: (s) => (
         <span className="flex flex-wrap items-center gap-x-2">
-          <span className="texto-codigo">{s.versao.id}</span>
+          <span className="texto-codigo">{nomeDaVersao(s.versao)}</span>
           {s.versao.id !== versaoVigente.id && (
             <span className="texto-rotulo inline-flex items-center gap-1 text-aviso-texto">
               <IconeARevisar width={14} height={14} />
@@ -136,39 +143,39 @@ export const ListaDeSimulacoes = ({
                 Exportar <Tecla>Shift E</Tecla>
               </>
             }
-            itens={[
-              {
-                rotulo: "Planilha, com as colunas da tela",
-                aoEscolher: () =>
-                  setMensagem(
-                    "Planilha gerada com as colunas da tela e a Versão das tabelas de cada Simulação.",
-                  ),
-              },
-              {
-                rotulo: "PDF",
-                aoEscolher: () =>
-                  setMensagem("PDF gerado com a base legal e a Versão das tabelas em cada página."),
-              },
-            ]}
+            itens={
+              integrado
+                ? exportacaoIndisponivel
+                : [
+                    {
+                      rotulo: "Planilha, com as colunas da tela",
+                      aoEscolher: () =>
+                        setMensagem(
+                          "Planilha gerada com as colunas da tela e a Versão das tabelas de cada Simulação.",
+                        ),
+                    },
+                    {
+                      rotulo: "PDF",
+                      aoEscolher: () =>
+                        setMensagem(
+                          "PDF gerado com a base legal e a Versão das tabelas em cada página.",
+                        ),
+                    },
+                  ]
+            }
           />
         </div>
       </div>
-      {limite && (
-        <AvisoLimitePlano
-          recurso="simulacao"
-          usado={20}
-          limite={20}
-          plano="Gratuito"
-          acao={verPlano}
-        />
-      )}
-      {estado === "desatualizadas" && (
-        <AvisoTabelasDesatualizadas ultimaSincronizacao="12/11/2026" versaoId={versaoVigente.id} />
-      )}
+      <AvisosDoContexto
+        estado={estado}
+        uso={uso}
+        sincronizacao={sincronizacao}
+        versao={versaoVigente}
+      />
       {desatualizadas > 0 && regiao === "completo" && !soDesatualizadas && (
         <Aviso
           tom="aviso"
-          titulo={`${desatualizadas} Simulações usaram uma Versão das tabelas anterior à vigente, ${versaoVigente.id}`}
+          titulo={`${desatualizadas} Simulações usaram uma Versão das tabelas anterior à vigente, ${versaoPorExtenso(versaoVigente)}`}
           acao={
             <Botao asChild variante="secundario">
               <Link href={montarUrl(base, {}, { desatualizadas: 1 })} replace>
