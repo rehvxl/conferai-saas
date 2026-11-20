@@ -171,6 +171,19 @@ export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: Dependen
   };
 
   // O que o módulo `classificacao` precisa do Item, sem o estado dele (que vem dele mesmo).
+  const idsSemClassificacao = async (contaId: string, empresaId: string) => {
+    await empresasAtendidas.obter(contaId, empresaId);
+    const classificados = new Set<string>([
+      ...(await classificacao().atuais(contaId, empresaId)).keys(),
+    ]);
+    const linhas = await db
+      .select({ id: item.id })
+      .from(item)
+      .where(daEmpresa(contaId, empresaId))
+      .orderBy(asc(item.descricao), asc(item.id));
+    return linhas.filter((l) => !classificados.has(l.id)).map((l) => l.id);
+  };
+
   const dadosDoItem = async (contaId: string, empresaId: string, id: string) => {
     await empresasAtendidas.obter(contaId, empresaId);
     return dadosDe(await buscar(contaId, empresaId, id));
@@ -185,11 +198,14 @@ export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: Dependen
         .map(([id]) => id);
     const idsExato = (e: EstadoDoItem) =>
       [...atuais].filter(([, a]) => a.estado === e).map(([id]) => id);
+    const idsClassificados = [...atuais.keys()];
     const noEstado = (e: EstadoDoItem | undefined): SQL | undefined =>
       !e
         ? undefined
         : e === "sem-classificacao"
-          ? notInArray(item.id, [...atuais.keys()])
+          ? idsClassificados.length > 0
+            ? notInArray(item.id, idsClassificados)
+            : undefined
           : inArray(item.id, idsNoEstado(e));
     const q = f.q ? normalizar(f.q) : "";
     const digitos = f.q?.replace(/[.\s-]/g, "") ?? "";
@@ -363,6 +379,7 @@ export const criarCatalogo = ({ db, empresasAtendidas, classificacao }: Dependen
     cadastrarEmLote,
     obter,
     dadosDoItem,
+    idsSemClassificacao,
     listar,
     editar,
     excluir,

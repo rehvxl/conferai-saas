@@ -1,20 +1,32 @@
 import type {
   Classificacao,
+  ClassificacaoAvulsa,
+  ClassificacaoAvulsaEntrada,
   ConfiancaDaClassificacao,
   EstadoDoItem,
   ResumoDaClassificacao,
   VersaoDaClassificacao,
 } from "@conferai/contratos";
+import { normalizarCodigoDoItem } from "@conferai/contratos";
 import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
+import type postgres from "postgres";
 import type { Catalogo } from "../catalogo/index.ts";
 import type { Contas } from "../contas/index.ts";
 import { EmpresaAtendidaArquivada, type EmpresasAtendidas } from "../empresas-atendidas/index.ts";
+import { RequisicaoInvalida } from "../erros.ts";
+import { enfileirar, jobClassificarTodosAtivo } from "../fila/fila.ts";
 import { LimiteDoPlanoAtingido, type Planos } from "../planos/index.ts";
 import { VERSAO_PROMPT } from "../sugestao-ia/prompt.ts";
 import type { SugestaoIa } from "../sugestao-ia/servico.ts";
 import { VersaoTabelasNaoEncontrada } from "../tabelas/erros.ts";
 import type { Tabelas } from "../tabelas/servico.ts";
+import {
+  lerTarefaClassificarTodos,
+  type PayloadClassificarTodos,
+  progressoVazio,
+  TIPO_JOB_CLASSIFICAR_TODOS,
+} from "./classificar-todos.ts";
 import {
   CClassTribInexistente,
   ClassificacaoConfirmadaBloqueiaCodigo,
@@ -23,6 +35,7 @@ import {
   ItemJaClassificado,
   ItemSemCodigo,
   SemRespostaUnicaDaTabela,
+  TarefaClassificarTodosNaoEncontrada,
   TransicaoInvalida,
 } from "./erros.ts";
 import { registro } from "./schema.ts";
@@ -40,7 +53,9 @@ type Resposta = {
 
 export type DependenciasClassificacao = {
   db: Db;
+  conexao: postgres.Sql;
   catalogo: Pick<Catalogo, "dadosDoItem">;
+  idsSemClassificacao: (contaId: string, empresaId: string) => Promise<string[]>;
   tabelas: Pick<Tabelas, "candidatosDoCodigo" | "obterCClassTrib" | "resolverVersao">;
   planos: Pick<Planos, "registrarConsumo">;
   empresasAtendidas: Pick<EmpresasAtendidas, "obter">;
@@ -105,7 +120,9 @@ const paraResumo = (l: Linha, comDecisao: boolean): ResumoDaClassificacao => ({
 // encontrado". Descrição de Item e códigos nunca vão a log.
 export const criarClassificacao = ({
   db,
+  conexao,
   catalogo,
+  idsSemClassificacao,
   tabelas,
   planos,
   empresasAtendidas,
@@ -305,12 +322,16 @@ export const criarClassificacao = ({
     return linhas;
   };
 
-  const atuais = async (contaId: string, empresaId: string, itemId?: string) =>
+  const atuais = async (
+    contaId: string,
+    empresaId: string,
+    itemId?: string,
+  ): Promise<Map<string, DaClassificacao>> =>
     new Map(
-      (await atuaisDaConta(contaId, empresaId, itemId)).map(({ comDecisao, ...l }) => [
-        l.itemId,
-        { estado: estadoDe(l), resumo: paraResumo(l, comDecisao) } satisfies DaClassificacao,
-      ]),
+      (await atuaisDaConta(contaId, empresaId, itemId)).map((linha) => {
+        const { comDecisao, ...l } = linha as Linha & { comDecisao: boolean };
+        return [l.itemId, { estado: estadoDe(l), resumo: paraResumo(l, comDecisao) }] as const;
+      }),
     );
 
   // Contagens por estado de cada Empresa atendida da Conta; quem não tem Classificação fica de fora.
@@ -319,7 +340,8 @@ export const criarClassificacao = ({
       string,
       { sugeridas: number; aRevisar: number; confirmadas: number }
     >();
-    for (const l of await atuaisDaConta(contaId)) {
+    for (const linha of await atuaisDaConta(contaId)) {
+      const l = linha as Linha;
       const c = porEmpresa.get(l.empresaId) ?? { sugeridas: 0, aRevisar: 0, confirmadas: 0 };
       const estado = estadoDe(l);
       if (estado === "confirmada") c.confirmadas++;
@@ -539,6 +561,128 @@ export const criarClassificacao = ({
     });
   };
 
+  const sugestaoAvulsaDe = (
+    origem: "regra" | "ia",
+    ncmNbs: string,
+    resposta: Resposta,
+    extras?: {
+      aRevisarMotivo: string | null;
+      justificativa?: string;
+      confianca?: ConfiancaDaClassificacao;
+      modelo?: string;
+    },
+  ): ClassificacaoAvulsa => ({
+    estado: "sugerida",
+    aRevisar: extras?.aRevisarMotivo ? { motivo: extras.aRevisarMotivo } : null,
+    origem,
+    codigos: { ncmNbs, cst: resposta.cClassTrib.cst, cClassTrib: resposta.cClassTrib.codigo },
+    versao: resposta.versao,
+    baseLegal: {
+      texto: resposta.cClassTrib.fundamentacaoLegal,
+      cClassTrib: resposta.cClassTrib.codigo,
+    },
+    vinculada: resposta.vinculada,
+    ...(extras?.justificativa ? { justificativa: extras.justificativa } : {}),
+    ...(extras?.confianca ? { confianca: extras.confianca } : {}),
+    ...(extras?.modelo ? { modelo: extras.modelo } : {}),
+    ...(origem === "ia" ? { versaoPrompt: VERSAO_PROMPT } : {}),
+    salva: false,
+  });
+
+  const iniciarClassificarTodos = async (contaId: string, empresaId: string) => {
+    if ((await empresasAtendidas.obter(contaId, empresaId)).arquivada)
+      throw new EmpresaAtendidaArquivada();
+    const existente = await jobClassificarTodosAtivo(conexao, contaId, empresaId);
+    if (existente) return { tarefaId: existente };
+    const itemIds = await idsSemClassificacao(contaId, empresaId);
+    const { id, rotulo, dataPublicacao } = await tabelas.resolverVersao({});
+    const payload: PayloadClassificarTodos = {
+      contaId,
+      empresaId,
+      versao: { id, rotulo, dataPublicacao },
+      itemIds,
+      indice: 0,
+      progresso: progressoVazio(itemIds.length),
+      parada: null,
+      atualizadaEm: agora().toISOString(),
+    };
+    return { tarefaId: await enfileirar(conexao, { tipo: TIPO_JOB_CLASSIFICAR_TODOS, payload }) };
+  };
+
+  const obterTarefaClassificarTodos = async (
+    contaId: string,
+    empresaId: string,
+    tarefaId: string,
+  ) => {
+    const tarefa = await lerTarefaClassificarTodos(conexao, contaId, empresaId, tarefaId);
+    if (!tarefa) throw new TarefaClassificarTodosNaoEncontrada();
+    await empresasAtendidas.obter(contaId, empresaId);
+    return tarefa;
+  };
+
+  const avulsa = async (contaId: string, entrada: ClassificacaoAvulsaEntrada) => {
+    const codigo = normalizarCodigoDoItem(entrada.tipo, entrada.codigo ?? null);
+    if (codigo === undefined)
+      throw new RequisicaoInvalida([
+        { caminho: "codigo", mensagem: "Código inválido para o tipo." },
+      ]);
+    const itemSugestao = {
+      descricao: entrada.descricao,
+      unidade: entrada.unidade ?? "UN",
+      ...(entrada.tipo === "servico" ? { nbs: codigo ?? undefined } : { ncm: codigo ?? undefined }),
+    };
+
+    if (codigo) {
+      try {
+        const { versao, candidatos } = await tabelas.candidatosDoCodigo({
+          tipo: tipoDoCodigo(entrada.tipo),
+          codigo,
+        });
+        const [unico] = candidatos;
+        if (candidatos.length === 1 && unico) {
+          await planos.registrarConsumo(contaId, "classificacao");
+          return sugestaoAvulsaDe("regra", codigo, {
+            versao,
+            cClassTrib: unico,
+            vinculada: true,
+          });
+        }
+      } catch (erro) {
+        if (!(erro instanceof VersaoTabelasNaoEncontrada)) throw erro;
+      }
+    }
+
+    const { id: versaoId } = await tabelas.resolverVersao({});
+    const sugestao = await sugestaoIa().sugerirClassificacao({
+      contaId,
+      empresaAtendidaId: contaId,
+      item: itemSugestao,
+      versaoTabelasId: versaoId,
+    });
+    const ncmNbs = codigo ?? sugestao.ncm?.replace(/\D/g, "") ?? sugestao.nbs ?? "";
+    if (!ncmNbs) throw new ItemSemCodigo();
+    const resposta = await conferirNaVersao(
+      ncmNbs.length === 9 ? "nbs" : "ncm",
+      ncmNbs,
+      sugestao.cClassTrib,
+      versaoId,
+    );
+    if (!resposta) throw new CClassTribInexistente();
+    await planos.registrarConsumo(contaId, "classificacao");
+    const motivoRevisao =
+      sugestao.aRevisar && sugestao.motivoRevisao
+        ? sugestao.motivoRevisao
+        : sugestao.aRevisar
+          ? "A validação da sugestão por IA pediu revisão humana."
+          : null;
+    return sugestaoAvulsaDe("ia", ncmNbs, resposta, {
+      aRevisarMotivo: motivoRevisao,
+      justificativa: sugestao.justificativa,
+      confianca: confiancaPorExtenso(sugestao.confianca),
+      modelo: sugestao.modelo,
+    });
+  };
+
   return {
     obter,
     pedir,
@@ -551,6 +695,9 @@ export const criarClassificacao = ({
     exigirCodigoLivre,
     reavaliar,
     liberarParaExclusao,
+    iniciarClassificarTodos,
+    obterTarefaClassificarTodos,
+    avulsa,
   };
 };
 

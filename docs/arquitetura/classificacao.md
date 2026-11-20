@@ -47,3 +47,14 @@ Alternativa não adotada: arquivar o Item. Pediria estado e filtro novos no cat�
 `shortcut:` o estado de cada Item da Empresa é lido por inteiro (uma linha por Item classificado) e o filtro e a ordem por estado do `catalogo` usam a lista de ids; vale até uns 60 mil Itens classificados por Empresa (limite de parâmetros do Postgres). Acima disso, mover para uma consulta unida.
 
 O aviso de nova Versão afetando Itens confirmados (#39) é quem decide quando oferecer "Manter confirmada, revisada na Versão X" na tela: o ato já existe aqui, mas a web só o mostra com o Item marcado como afetado.
+
+## Classificar todos (#32)
+
+- `POST /empresas-atendidas/{empresaId}/classificacoes/classificar-todos` enfileira o job `classificar_todos` na fila `jobs.fila_job` (sem tabela nova). Resposta `202` com `tarefaId`. Um job por Empresa atendida por vez: pedido repetido com tarefa `pendente` ou `processando` devolve o mesmo id.
+- O worker percorre os Itens **sem Classificação** (via `catalogo.idsSemClassificacao`) e chama `pedir` em cada um (regra e, sem resposta única, IA). O progresso (`feitos`, `sugeridos`, `aRevisar`, `semVaga`, `erros`, `pendentes`) e a eventual parada por limite do Plano ou orçamento de IA ficam no `payload` do job, atualizado a cada Item.
+- `GET .../classificacoes/classificar-todos/{tarefaId}` devolve estado da fila e o progresso (padrão 7.3). Isolamento por Conta no `payload.contaId`.
+- Empresa arquivada: `409 empresa_atendida_arquivada` no POST.
+
+## Consulta avulsa (#32, Q13)
+
+- `POST /classificacoes/avulsa` com descrição, tipo, NCM/NBS e unidade opcionais. Mesma ordem regra → IA de `pedir`, **sem gravar** em `classificacao.registro`. Consome uma Classificação do Plano e entra no orçamento de IA quando usa o modelo. Resposta no contrato `ClassificacaoAvulsa` (`salva: false`, sem histórico).

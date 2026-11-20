@@ -46,6 +46,12 @@ export class ItemComClassificacao extends ErroDeDominio {
     "Este Item tem Classificação com histórico de decisões, e o histórico não se apaga. Reabra ou corrija a Classificação se ela estiver errada.";
 }
 
+export class TarefaClassificarTodosNaoEncontrada extends ErroDeDominio {
+  readonly codigo = "tarefa_classificar_todos_nao_encontrada";
+  readonly status = 404;
+  readonly titulo = "A tarefa de classificar todos não existe ou é de outra Conta";
+}
+
 export class ClassificacaoConfirmadaBloqueiaCodigo extends ErroDeDominio {
   readonly codigo = "classificacao_confirmada_bloqueia_codigo";
   readonly status = 409;
