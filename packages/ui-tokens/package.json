@@ -1,0 +1,21 @@
+{
+  "name": "@conferai/ui-tokens",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./tokens.css",
+    "./tailwind.css": "./tailwind.css",
+    "./nativewind": "./src/nativewind.ts"
+  },
+  "scripts": {
+    "gerar": "tsx scripts/gerar.ts",
+    "tipos": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  }
+}

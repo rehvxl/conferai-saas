@@ -5,16 +5,25 @@
     "dev": "next dev",
     "build": "next build",
     "tipos": "tsc",
-    "test": "echo 'sem testes no web ainda'"
+    "test": "echo 'sem testes no web ainda'",
+    "catalogo": "ladle serve",
+    "catalogo:build": "ladle build"
   },
   "dependencies": {
+    "@conferai/ui-tokens": "workspace:*",
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/literata": "5.3.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@ladle/react": "5.1.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0"
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5"
   }
 }

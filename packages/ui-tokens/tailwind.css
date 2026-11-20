@@ -1,0 +1,162 @@
+/* Gerado por scripts/gerar.ts a partir de src/. Não edite: rode `pnpm --filter @conferai/ui-tokens gerar`. */
+/* Tema do Tailwind v4: apaga a paleta, as fontes, os raios e as sombras padrão e aponta tudo para
+   as variáveis de tokens.css (que trocam com o tema). Importe depois de "tailwindcss" e de tokens.css. */
+
+@theme inline {
+  --color-*: initial;
+  --color-papel: var(--cor-papel);
+  --color-painel: var(--cor-painel);
+  --color-realce: var(--cor-realce);
+  --color-elevada: var(--cor-elevada);
+  --color-tinta: var(--cor-tinta);
+  --color-grafite: var(--cor-grafite);
+  --color-borda: var(--cor-borda);
+  --color-divisor: var(--cor-divisor);
+  --color-foco: var(--cor-foco);
+  --color-marca: var(--cor-marca);
+  --color-nota: var(--cor-nota);
+  --color-acao-fundo: var(--cor-acao-fundo);
+  --color-acao-texto: var(--cor-acao-texto);
+  --color-estado-sugerida-texto: var(--cor-estado-sugerida-texto);
+  --color-estado-sugerida-fundo: var(--cor-estado-sugerida-fundo);
+  --color-estado-a-revisar-texto: var(--cor-estado-a-revisar-texto);
+  --color-estado-a-revisar-fundo: var(--cor-estado-a-revisar-fundo);
+  --color-estado-confirmada-texto: var(--cor-estado-confirmada-texto);
+  --color-estado-confirmada-fundo: var(--cor-estado-confirmada-fundo);
+  --color-estado-divergente-texto: var(--cor-estado-divergente-texto);
+  --color-estado-divergente-fundo: var(--cor-estado-divergente-fundo);
+  --color-erro-texto: var(--cor-erro-texto);
+  --color-erro-fundo: var(--cor-erro-fundo);
+  --color-aviso-texto: var(--cor-aviso-texto);
+  --color-aviso-fundo: var(--cor-aviso-fundo);
+  --color-sucesso-texto: var(--cor-sucesso-texto);
+  --color-sucesso-fundo: var(--cor-sucesso-fundo);
+
+  --font-*: initial;
+  --font-titulo: var(--fonte-titulo);
+  --font-ui: var(--fonte-ui);
+  --font-mono: var(--fonte-mono);
+  --font-sans: var(--fonte-ui);
+  --default-font-family: var(--fonte-ui);
+  --default-mono-font-family: var(--fonte-mono);
+
+  --text-*: initial;
+  --text-sm: var(--tamanho-sm);
+  --text-base: var(--tamanho-base);
+  --text-lg: var(--tamanho-lg);
+  --text-xl: var(--tamanho-xl);
+  --text-2xl: var(--tamanho-2xl);
+  --text-3xl: var(--tamanho-3xl);
+
+  --radius-*: initial;
+  --radius-nenhum: var(--raio-nenhum);
+  --radius-sm: var(--raio-sm);
+  --radius-md: var(--raio-md);
+  --radius-lg: var(--raio-lg);
+  --radius-pleno: var(--raio-pleno);
+
+  --shadow-*: initial;
+  --shadow-popover: var(--sombra-popover);
+  --shadow-dialogo: var(--sombra-dialogo);
+
+  --ease-*: initial;
+  --ease-saida: var(--easing-saida);
+  --ease-padrao: var(--easing-padrao);
+  --default-transition-duration: var(--duracao-base);
+  --default-transition-timing-function: var(--easing-padrao);
+}
+
+@theme {
+  --spacing: 0.25rem;
+}
+
+@utility texto-display {
+  font-family: var(--fonte-titulo);
+  font-size: var(--tamanho-3xl);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+@utility texto-titulo-pagina {
+  font-family: var(--fonte-titulo);
+  font-size: var(--tamanho-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+@utility texto-titulo-secao {
+  font-family: var(--fonte-titulo);
+  font-size: var(--tamanho-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0em;
+}
+
+@utility texto-titulo-bloco {
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0em;
+}
+
+@utility texto-corpo {
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-base);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0em;
+}
+
+@utility texto-rotulo {
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0em;
+}
+
+@utility texto-legenda {
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-sm);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0em;
+}
+
+@utility texto-tabela {
+  font-family: var(--fonte-ui);
+  font-size: var(--tamanho-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0em;
+}
+
+@utility texto-numero {
+  font-family: var(--fonte-mono);
+  font-size: var(--tamanho-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility texto-codigo {
+  font-family: var(--fonte-mono);
+  font-size: var(--tamanho-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility texto-numero-grande {
+  font-family: var(--fonte-mono);
+  font-size: var(--tamanho-xl);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0em;
+  font-variant-numeric: tabular-nums;
+}

@@ -12,3 +12,6 @@ coverage/
 # Next.js
 next-env.d.ts
 *.tsbuildinfo
+
+# Ladle
+apps/web/build/

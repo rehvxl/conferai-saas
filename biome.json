@@ -1,6 +1,8 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!.claude", "!**/*.md", "!pnpm-lock.yaml"] },
+  "files": {
+    "includes": ["**", "!.claude", "!**/*.md", "!pnpm-lock.yaml", "!packages/ui-tokens/*.css"]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 100 }
 }
