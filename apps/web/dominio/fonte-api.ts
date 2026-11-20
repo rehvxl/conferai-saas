@@ -3,7 +3,9 @@
 // já consumia dos protótipos.
 import type {
   ContaDoAdmin as ContaDoAdminDaApi,
+  ContagemDeItens,
   EmpresaAtendida as EmpresaDaApi,
+  Item as ItemDaApi,
   PlanoDaConta,
 } from "@conferai/contratos";
 import { cache } from "react";
@@ -11,7 +13,15 @@ import { mascararCnpj } from "../componentes/ui/cnpj";
 import { api, apiIntegrada, ErroDaApi } from "./api";
 import { conta } from "./fixtures";
 import { dataCivilDe } from "./formatar";
-import type { Assinatura, Concessao, ContaNaLista, EmpresaAtendida, Uso } from "./tipos";
+import type {
+  Assinatura,
+  Concessao,
+  ContagemPorEstado,
+  ContaNaLista,
+  EmpresaAtendida,
+  Item,
+  Uso,
+} from "./tipos";
 
 // O shell do painel não pode cair junto com a API nem exigir login (ele serve também as telas públicas):
 // sem API ou sem sessão ele só fica sem os dados da Conta; qualquer outro erro segue.
@@ -128,9 +138,22 @@ export const obterUsoNaBarra = async () => {
 
 // ---- Empresas atendidas (E1 a E4) --------------------------------------------------------------
 
-// Itens e Classificações ainda não existem na API (módulo `catalogo`): contagens e pendências ficam zeradas
-// até lá, sem inventar número.
-const paraEmpresa = (e: EmpresaDaApi): EmpresaAtendida => ({
+const SEM_ITENS: ContagemDeItens = {
+  todos: 0,
+  semClassificacao: 0,
+  sugeridas: 0,
+  aRevisar: 0,
+  confirmadas: 0,
+};
+
+// Contagens de Itens por Empresa atendida da Conta, numa chamada só por requisição.
+const contagensDaConta = cache(async () => {
+  const { empresas } = await api.contagensDeItens();
+  return new Map(empresas.map((c) => [c.empresaId, c.contagens]));
+});
+
+// `afetadosPorVersao` fica em zero até as Classificações existirem (#30).
+const paraEmpresa = (e: EmpresaDaApi, itens: ContagemDeItens = SEM_ITENS): EmpresaAtendida => ({
   id: e.id,
   razaoSocial: e.razaoSocial,
   nomeFantasia: e.nomeFantasia,
@@ -142,12 +165,20 @@ const paraEmpresa = (e: EmpresaDaApi): EmpresaAtendida => ({
   uf: e.uf,
   situacaoCadastral: e.situacaoCadastral,
   arquivada: e.arquivada,
-  totalItens: 0,
-  pendencias: { semClassificacao: 0, sugeridas: 0, aRevisar: 0, afetadosPorVersao: 0 },
+  totalItens: itens.todos,
+  pendencias: {
+    semClassificacao: itens.semClassificacao,
+    sugeridas: itens.sugeridas,
+    aRevisar: itens.aRevisar,
+    afetadosPorVersao: 0,
+  },
 });
 
 // Várias partes da mesma requisição (cabeçalho, título, página) pedem a mesma Empresa: uma chamada só.
-export const obterEmpresaDaApi = cache(async (id: string) => paraEmpresa(await api.empresa(id)));
+export const obterEmpresaDaApi = cache(async (id: string) => {
+  const [empresa, contagens] = await Promise.all([api.empresa(id), contagensDaConta()]);
+  return paraEmpresa(empresa, contagens.get(id));
+});
 
 export const listarEmpresasDaApi = async (
   f: {
@@ -159,17 +190,20 @@ export const listarEmpresasDaApi = async (
   },
   tamanhoPagina: number,
 ) => {
-  const r = await api.empresas({
-    q: f.q?.trim(),
-    situacao: f.situacao,
-    regime: f.regime,
-    // Sem Itens, não há pendências para ordenar: cai na razão social.
-    ordem: f.ordem === "regime" ? "regime" : "razao",
-    pagina: f.pagina ?? 1,
-    tamanhoPagina,
-  });
+  const [r, contagens] = await Promise.all([
+    api.empresas({
+      q: f.q?.trim(),
+      situacao: f.situacao,
+      regime: f.regime,
+      // A API ainda não ordena por pendências: cai na razão social.
+      ordem: f.ordem === "regime" ? "regime" : "razao",
+      pagina: f.pagina ?? 1,
+      tamanhoPagina,
+    }),
+    contagensDaConta(),
+  ]);
   return {
-    linhas: r.empresas.map(paraEmpresa),
+    linhas: r.empresas.map((e) => paraEmpresa(e, contagens.get(e.id))),
     total: r.paginacao.totalItens,
     pagina: r.paginacao.pagina,
     paginas: Math.max(1, r.paginacao.totalPaginas),
@@ -184,7 +218,9 @@ export const listarEmpresasRecentesDaApi = async (opcional: boolean) => {
     { situacao: "todas", ordem: "recentes", tamanhoPagina: 100 },
     opcional,
   );
-  return r.empresas.map(paraEmpresa).sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
+  return r.empresas
+    .map((e) => paraEmpresa(e))
+    .sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
 };
 
 // Uso do limite de Empresas atendidas, para o aviso de E1 e E2.
@@ -192,3 +228,55 @@ export const obterUsoDeEmpresas = async () => {
   const p = await api.meuPlano();
   return { ...p.uso.empresas, plano: p.plano === "pro" ? ("Pro" as const) : ("Gratuito" as const) };
 };
+
+// ---- Itens (I1 a I3) ---------------------------------------------------------------------------
+
+// NCM 0000.00.00 e NBS 0.0000.00.00, como o contador digita; a API guarda só os dígitos.
+const mascararCodigoDoItem = (tipo: "mercadoria" | "servico", d: string) =>
+  tipo === "servico"
+    ? d.replace(/^(\d)(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3.$4")
+    : d.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3");
+
+// Sem Classificação: o estado real, a base legal e o histórico vêm do módulo `classificacao` (#30).
+const paraItem = (i: ItemDaApi): Item => ({
+  id: i.id,
+  empresaId: i.empresaId,
+  descricao: i.descricao,
+  tipo: i.tipo,
+  codigoInformado: i.codigo ? mascararCodigoDoItem(i.tipo, i.codigo) : undefined,
+  unidade: i.unidade,
+  historico: [],
+});
+
+const contagemParaTela = (c: ContagemDeItens): ContagemPorEstado => ({
+  ...c,
+  afetadosPorVersao: 0,
+});
+
+const ESTADOS = ["sem-classificacao", "sugerida", "a-revisar", "confirmada"];
+const ORDENS = ["descricao", "-descricao", "codigo", "-codigo", "estado", "-estado"];
+
+export const listarItensDaApi = async (
+  empresaId: string,
+  f: { q?: string; estado?: string; ordem?: string; pagina?: number },
+  tamanhoPagina: number,
+) => {
+  // Valor fora do contrato (URL editada à mão) é ignorado, não vira erro da página.
+  const r = await api.itens(empresaId, {
+    q: f.q?.trim(),
+    estado: ESTADOS.includes(f.estado ?? "") ? f.estado : undefined,
+    ordem: ORDENS.includes(f.ordem ?? "") ? f.ordem : undefined,
+    pagina: f.pagina ?? 1,
+    tamanhoPagina,
+  });
+  return {
+    linhas: r.itens.map(paraItem),
+    total: r.paginacao.totalItens,
+    pagina: r.paginacao.pagina,
+    paginas: Math.max(1, r.paginacao.totalPaginas),
+    contagens: contagemParaTela(r.contagens),
+  };
+};
+
+export const obterItemDaApi = async (empresaId: string, id: string) =>
+  paraItem(await api.item(empresaId, id));

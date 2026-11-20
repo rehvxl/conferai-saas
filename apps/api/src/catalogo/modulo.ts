@@ -1,0 +1,15 @@
+import { definirModulo } from "../modulo.ts";
+import { registrarCatalogo } from "./rotas.ts";
+import { type Catalogo, criarCatalogo } from "./servico.ts";
+
+declare module "../modulo.ts" {
+  interface ServicosDosModulos {
+    catalogo: Catalogo;
+  }
+}
+
+export const moduloCatalogo = definirModulo({
+  nome: "catalogo",
+  criar: ({ db, servicos }) => criarCatalogo({ db, empresasAtendidas: servicos.empresasAtendidas }),
+  rotas: (app) => registrarCatalogo(app),
+});

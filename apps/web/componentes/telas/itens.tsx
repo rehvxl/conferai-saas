@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { editarItem, excluirItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import {
   type ContagemPorEstado,
   type EmpresaAtendida,
@@ -46,6 +47,7 @@ export const TelaItens = ({
   versaoVigente,
   itemAberto,
   tabelasDesatualizadas,
+  integrado,
 }: {
   empresa: EmpresaAtendida;
   pagina: {
@@ -60,6 +62,8 @@ export const TelaItens = ({
   versaoVigente: VersaoDasTabelas;
   itemAberto: Item | null;
   tabelasDesatualizadas: boolean;
+  // Com a API: Itens reais (criar, editar e excluir gravam); a Classificação segue ilustrativa até a #30.
+  integrado: boolean;
 }) => {
   const router = useRouter();
   const base = `/empresas/${empresa.id}/itens`;
@@ -73,6 +77,7 @@ export const TelaItens = ({
   const [menuAberto, setMenuAberto] = useState(false);
   const [excluido, setExcluido] = useState<{ id: string; descricao: string } | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
+  const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
 
   const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
   const atual = (id: string, item: Item) => {
@@ -139,15 +144,29 @@ export const TelaItens = ({
     reabrir: () => registrar(i, reabrir(i)),
     manter: () => registrar(i, manterConfirmada(i)),
     corrigir: (c) => registrar(i, corrigir(i, c)),
-    editar: (d) =>
+    editar: async (d) => {
+      if (integrado) {
+        const r = await editarItem(empresa.id, i.id, {
+          descricao: d.descricao,
+          codigo: d.codigoInformado,
+          unidade: d.unidade,
+        });
+        return r.ok ? undefined : r.erro;
+      }
       registrar(i, {
         ...i,
         descricao: d.descricao,
         codigoInformado: d.codigoInformado || undefined,
         unidade: d.unidade,
-      }),
-    excluir: () => {
-      registrar(i, "excluido");
+      });
+      return undefined;
+    },
+    excluir: async () => {
+      setErroDaAcao(null);
+      if (integrado) {
+        const r = await excluirItem(empresa.id, i.id);
+        if (!r.ok) return setErroDaAcao(r.erro);
+      } else registrar(i, "excluido");
       setExcluido({ id: i.id, descricao: i.descricao });
       router.replace(montarUrl(base, params, { item: undefined }));
       setTimeout(() => setExcluido((e) => (e?.id === i.id ? null : e)), 8000);
@@ -303,10 +322,17 @@ export const TelaItens = ({
           </span>
           <Botao
             variante="secundario"
-            onClick={() => {
-              for (const i of linhas.filter((x) => selecionadas.has(x.id)))
-                registrar(i, "excluido");
-              setExcluido({ id: "varios", descricao: `${selecionadas.size} Itens` });
+            onClick={async () => {
+              setErroDaAcao(null);
+              const marcados = linhas.filter((x) => selecionadas.has(x.id));
+              for (const i of marcados) {
+                if (!integrado) registrar(i, "excluido");
+                else {
+                  const r = await excluirItem(empresa.id, i.id);
+                  if (!r.ok) return setErroDaAcao(r.erro);
+                }
+              }
+              setExcluido({ id: "varios", descricao: `${marcados.length} Itens` });
               setSelecionadas(new Set());
               setTimeout(() => setExcluido(null), 8000);
             }}
@@ -489,28 +515,41 @@ export const TelaItens = ({
           aoCancelar={() => setTarefa(null)}
         />
       )}
+      {integrado && (
+        <Aviso tom="info" titulo="A Classificação ainda é ilustrativa">
+          Os Itens, a busca e os filtros são reais. O estado, a base legal e as ações de
+          Classificação (sugerir, confirmar, corrigir) não são salvos até a issue #30.
+        </Aviso>
+      )}
+      {erroDaAcao && (
+        <Aviso tom="erro" titulo="Não foi possível excluir">
+          {erroDaAcao}
+        </Aviso>
+      )}
       {excluido && (
         <Aviso
           tom="sucesso"
           titulo={`Excluímos ${excluido.descricao}`}
           acao={
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                setSubst((s) => {
-                  const resto = { ...s };
-                  for (const k of Object.keys(resto))
-                    if (resto[k]?.item === "excluido") delete resto[k];
-                  return resto;
-                });
-                setExcluido(null);
-              }}
-            >
-              Desfazer
-            </Botao>
+            integrado ? undefined : (
+              <Botao
+                variante="secundario"
+                onClick={() => {
+                  setSubst((s) => {
+                    const resto = { ...s };
+                    for (const k of Object.keys(resto))
+                      if (resto[k]?.item === "excluido") delete resto[k];
+                    return resto;
+                  });
+                  setExcluido(null);
+                }}
+              >
+                Desfazer
+              </Botao>
+            )
           }
         >
-          Dá para desfazer por alguns segundos.
+          {integrado ? "A exclusão é definitiva." : "Dá para desfazer por alguns segundos."}
         </Aviso>
       )}
       {mensagem && (

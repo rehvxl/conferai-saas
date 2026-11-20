@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { editarItem, excluirItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import { formatarData } from "../../dominio/formatar";
 import type { EmpresaAtendida, Item, VersaoDasTabelas } from "../../dominio/tipos";
 import { confirmar, corrigir, manterConfirmada, reabrir, sugerir } from "../../dominio/transicoes";
@@ -26,16 +27,20 @@ export const PaginaDoItem = ({
   versaoVigente,
   estado,
   tabelasDesatualizadas,
+  integrado,
 }: {
   item: Item;
   empresa: EmpresaAtendida;
   versaoVigente: VersaoDasTabelas;
   estado: string;
   tabelasDesatualizadas: boolean;
+  // Com a API: editar e excluir gravam; a Classificação segue ilustrativa até a #30.
+  integrado: boolean;
 }) => {
   const router = useRouter();
   const [item, setItem] = useState(inicial);
   const [pedindo, setPedindo] = useState(false);
+  const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
   const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
   const voltar = `/empresas/${empresa.id}/itens`;
   return (
@@ -75,6 +80,17 @@ export const PaginaDoItem = ({
         {tabelasDesatualizadas && (
           <AvisoTabelasDesatualizadas ultimaSincronizacao="12/11/2026" versaoId="T-0043" />
         )}
+        {integrado && (
+          <Aviso tom="info" titulo="A Classificação ainda é ilustrativa">
+            O Item é real. O estado, a base legal e as ações de Classificação não são salvos até a
+            issue #30.
+          </Aviso>
+        )}
+        {erroDaAcao && (
+          <Aviso tom="erro" titulo="Não foi possível excluir">
+            {erroDaAcao}
+          </Aviso>
+        )}
         <PainelDoItem
           item={item}
           versaoVigente={versaoVigente}
@@ -87,14 +103,29 @@ export const PaginaDoItem = ({
             reabrir: () => setItem(reabrir(item)),
             manter: () => setItem(manterConfirmada(item)),
             corrigir: (c) => setItem(corrigir(item, c)),
-            editar: (d) =>
+            editar: async (d) => {
+              if (integrado) {
+                const r = await editarItem(empresa.id, item.id, {
+                  descricao: d.descricao,
+                  codigo: d.codigoInformado,
+                  unidade: d.unidade,
+                });
+                if (!r.ok) return r.erro;
+              }
               setItem({
                 ...item,
                 descricao: d.descricao,
                 codigoInformado: d.codigoInformado || undefined,
                 unidade: d.unidade,
-              }),
-            excluir: () => router.push(voltar),
+              });
+            },
+            excluir: async () => {
+              if (integrado) {
+                const r = await excluirItem(empresa.id, item.id);
+                if (!r.ok) return setErroDaAcao(r.erro);
+              }
+              router.push(voltar);
+            },
             pedir: () => {
               setPedindo(true);
               setTimeout(() => {
