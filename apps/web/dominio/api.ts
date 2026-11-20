@@ -6,11 +6,13 @@ import type {
   AcaoDaSessaoSimulada,
   AcaoDoPainelSimulado,
   AutorizarGoogleSimulado,
+  ClassificacaoAvulsaEntrada,
   Problema,
   SimulacaoSimplesEntrada,
 } from "@conferai/contratos";
 import {
   CClassTribDetalheSchema,
+  ClassificacaoAvulsaSchema,
   ClassificacaoSchema,
   ClassificacaoSimplesDetalheSchema,
   ContaDoAdminSchema,
@@ -23,6 +25,7 @@ import {
   HistoricoDeConcessoesSchema,
   HistoricoDoCodigoSchema,
   ImportacaoSchema,
+  IniciarClassificarTodosSchema,
   ItemSchema,
   ListaAtividadesSimplesSchema,
   ListaCClassTribSchema,
@@ -43,6 +46,7 @@ import {
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
   SimulacaoSimplesSchema,
+  TarefaClassificarTodosSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -289,6 +293,29 @@ export const api = {
       `${caminhoDaClassificacao(empresaId, id)}${acao && `/${acao}`}`,
       {},
       { ...daConta, metodo: "POST", ...(corpo && { corpo }) },
+    ),
+  // Classificar todos os Itens sem Classificação (I1, 7.3): job no worker; o POST devolve o id da tarefa e a
+  // consulta traz o progresso. A consulta avulsa (I6) não grava Item nem histórico, mas consome o Plano.
+  iniciarClassificarTodos: (empresaId: string) =>
+    chamar(
+      IniciarClassificarTodosSchema,
+      `/empresas-atendidas/${seg(empresaId)}/classificacoes/classificar-todos`,
+      {},
+      { ...daConta, metodo: "POST" },
+    ),
+  tarefaClassificarTodos: (empresaId: string, tarefaId: string) =>
+    chamar(
+      TarefaClassificarTodosSchema,
+      `/empresas-atendidas/${seg(empresaId)}/classificacoes/classificar-todos/${seg(tarefaId)}`,
+      {},
+      daConta,
+    ),
+  classificacaoAvulsa: (corpo: ClassificacaoAvulsaEntrada) =>
+    chamar(
+      ClassificacaoAvulsaSchema,
+      "/classificacoes/avulsa",
+      {},
+      { ...daConta, metodo: "POST", corpo },
     ),
   excluirItem: (empresaId: string, id: string) =>
     chamar(
