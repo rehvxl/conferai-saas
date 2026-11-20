@@ -1,6 +1,8 @@
 import { resolve } from "node:path";
 import type { ComparacaoSimulacao, ListaSimulacoes, Simulacao } from "@conferai/contratos";
 import { calcularTributos } from "@conferai/motor";
+import readXlsxFile from "read-excel-file/node";
+import { extractText, getDocumentProxy } from "unpdf";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { paraSaida } from "../../../packages/motor/oraculo/comparar.ts";
 import { extrairRetrato } from "../src/tabelas/retrato.ts";
@@ -257,6 +259,111 @@ describe("Simulação CBS/IBS/IS", () => {
       (await enviar(conta, "PUT", `/empresas-atendidas/${empresa.id}/simulacoes/${s.id}`, {}))
         .status,
     ).toBe(404);
+  });
+});
+
+describe("exportação de Simulação gravada", () => {
+  it("gera PDF com Versão das tabelas em todas as páginas e totais iguais aos salvos", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const criar = await enviar(
+      conta,
+      "POST",
+      `/empresas-atendidas/${empresa.id}/simulacoes`,
+      entradaBase(),
+    );
+    const s = (await criar.json()) as Simulacao;
+    const r = await conta.requisitar(`/simulacoes/${s.id}/exportar.pdf`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toContain("application/pdf");
+    const pdf = await getDocumentProxy(new Uint8Array(await r.arrayBuffer()));
+    const { text, totalPages } = await extractText(pdf, { mergePages: false });
+    expect(totalPages).toBeGreaterThan(0);
+    for (const pagina of text) {
+      expect(pagina).toContain("Versão das tabelas");
+    }
+    const texto = text.join("\n");
+    expect(texto).toContain(s.resultado.totais.devido);
+    expect(texto).toContain(s.resultado.totais.cbs);
+    expect(texto).toContain(s.resultado.totais.ibs);
+  });
+
+  it("gera XLSX com totais numéricos iguais aos salvos", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const criar = await enviar(
+      conta,
+      "POST",
+      `/empresas-atendidas/${empresa.id}/simulacoes`,
+      entradaBase(),
+    );
+    const s = (await criar.json()) as Simulacao;
+    const r = await conta.requisitar(`/simulacoes/${s.id}/exportar.xlsx`);
+    expect(r.status).toBe(200);
+    const bruto = await readXlsxFile(await r.arrayBuffer());
+    const planilha = (
+      Array.isArray(bruto) &&
+      bruto[0] &&
+      typeof bruto[0] === "object" &&
+      bruto[0] !== null &&
+      "data" in bruto[0]
+        ? (bruto as { data: (string | number | null)[][] }[])[0]?.data
+        : bruto
+    ) as (string | number | null)[][];
+    const totaisLinha = planilha.find((row) => row[0] === "Totais");
+    expect(totaisLinha).toBeDefined();
+    const devido = Number(totaisLinha?.[11]);
+    expect(devido).toBeCloseTo(Number.parseFloat(s.resultado.totais.devido), 2);
+    const cab = String(planilha[0]?.[0] ?? "");
+    expect(cab).toContain("Versão das tabelas");
+  });
+
+  it("gera CSV com BOM e separador ;", async () => {
+    const { conta, empresa } = await contaComEmpresa();
+    const criar = await enviar(
+      conta,
+      "POST",
+      `/empresas-atendidas/${empresa.id}/simulacoes`,
+      entradaBase(),
+    );
+    const s = (await criar.json()) as Simulacao;
+    const r = await conta.requisitar(`/simulacoes/${s.id}/exportar.csv`);
+    expect(r.status).toBe(200);
+    const bruto = Buffer.from(await r.arrayBuffer());
+    expect(bruto[0]).toBe(0xef);
+    expect(bruto[1]).toBe(0xbb);
+    expect(bruto[2]).toBe(0xbf);
+    const texto = bruto.toString("utf8");
+    expect(texto).toContain(";");
+    expect(texto).toContain("Versão das tabelas");
+    expect(texto).toContain(`;${Number.parseFloat(s.resultado.totais.devido)}`);
+  });
+
+  it("devolve 404 para Simulação inexistente", async () => {
+    const { conta } = await contaComEmpresa();
+    expect((await conta.requisitar("/simulacoes/inexistente-id/exportar.pdf")).status).toBe(404);
+  });
+
+  it("devolve 404 na exportação para outra Conta", async () => {
+    const [dona, intrusa] = await Promise.all([h.criarConta(), h.criarConta()]);
+    await enviar(dono, "POST", `/admin/contas/${dona.id}/plano`, { plano: "pro", motivo: "Teste" });
+    const er = await enviar(dona, "POST", "/empresas-atendidas", {
+      cnpj: gerarCnpj(cnpjs++),
+      razaoSocial: "Exportação Ltda",
+      nomeFantasia: "",
+      cnae: "4691-5/00",
+      municipio: "Campinas",
+      uf: "SP",
+      regime: "Lucro Presumido",
+    });
+    expect(er.status).toBe(201);
+    const empresaId = ((await er.json()) as { id: string }).id;
+    const criar = await enviar(
+      dona,
+      "POST",
+      `/empresas-atendidas/${empresaId}/simulacoes`,
+      entradaBase(),
+    );
+    const s = (await criar.json()) as Simulacao;
+    expect((await intrusa.requisitar(`/simulacoes/${s.id}/exportar.pdf`)).status).toBe(404);
   });
 });
 

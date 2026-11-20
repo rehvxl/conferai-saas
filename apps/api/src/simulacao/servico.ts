@@ -30,6 +30,7 @@ import {
   SimulacaoNaoEncontrada,
   TabelasDoMotorIndisponiveis,
 } from "./erros.ts";
+import type { ContextoExportacao } from "./exportacao/contexto.ts";
 import { simulacao as tabela } from "./schema.ts";
 
 type Db = ReturnType<typeof drizzle>;
@@ -342,6 +343,35 @@ export const criarSimulacao = ({
     return paraSimulacao(linha);
   };
 
+  const obterPorId = async (contaId: string, id: string) => {
+    const [linha] = await db
+      .select()
+      .from(tabela)
+      .where(and(eq(tabela.contaId, contaId), eq(tabela.id, id)));
+    if (!linha) throw new SimulacaoNaoEncontrada();
+    return linha;
+  };
+
+  const contextoExportacao = async (
+    contaId: string,
+    simulacaoId: string,
+    nomeEscritorio: string,
+  ): Promise<ContextoExportacao> => {
+    const linha = await obterPorId(contaId, simulacaoId);
+    if (!linha.empresaId) throw new SimulacaoNaoEncontrada();
+    const empresa = await empresasAtendidas.obter(contaId, linha.empresaId);
+    return {
+      escritorio: { nome: nomeEscritorio, crc: null },
+      empresa: {
+        razaoSocial: empresa.razaoSocial,
+        cnpj: empresa.cnpj,
+        municipio: empresa.municipio,
+        uf: empresa.uf,
+      },
+      simulacao: paraSimulacao(linha),
+    };
+  };
+
   return {
     async criar(contaId: string, empresaId: string, entrada: EntradaSimulacao) {
       await exigirEscrita(contaId, empresaId);
@@ -421,6 +451,8 @@ export const criarSimulacao = ({
     },
 
     obter: buscar,
+    obterPorId,
+    contextoExportacao,
 
     async refazer(contaId: string, empresaId: string, id: string): Promise<ComparacaoSimulacao> {
       await exigirEscrita(contaId, empresaId);

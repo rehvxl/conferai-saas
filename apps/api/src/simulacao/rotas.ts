@@ -1,6 +1,7 @@
 import {
   ComparacaoSimulacaoSchema,
   EntradaSimulacaoSchema,
+  IdSimulacaoExportacaoSchema,
   ListaSimulacoesSchema,
   ProblemaSchema,
   SimulacaoSchema,
@@ -9,6 +10,9 @@ import {
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Ambiente } from "../ambiente.ts";
 import { exigirConta } from "../contas/index.ts";
+import { nomeBaseExportacao } from "./exportacao/contexto.ts";
+import { gerarPdf } from "./exportacao/pdf.ts";
+import { gerarCsv, gerarXlsx } from "./exportacao/planilha.ts";
 import type { Simulacoes } from "./servico.ts";
 
 const problema = (descricao: string) => ({
@@ -33,6 +37,9 @@ export const registrarSimulacao = (app: OpenAPIHono<Ambiente>, simulacao: Simula
   app.use("/empresas-atendidas/*/simulacoes", exigirConta);
   app.use("/empresas-atendidas/*/simulacoes/*", exigirConta);
   app.use("/simulacoes/avulsas", exigirConta);
+  app.use("/simulacoes/:simulacaoId/exportar.pdf", exigirConta);
+  app.use("/simulacoes/:simulacaoId/exportar.xlsx", exigirConta);
+  app.use("/simulacoes/:simulacaoId/exportar.csv", exigirConta);
 
   app.openapi(
     createRoute({
@@ -142,5 +149,105 @@ export const registrarSimulacao = (app: OpenAPIHono<Ambiente>, simulacao: Simula
       },
     }),
     async (c) => c.json(await simulacao.avulsa(c.get("contaId"), c.req.valid("json")), 200),
+  );
+
+  const arquivo = (nome: string, tipo: string, corpo: Uint8Array | string) =>
+    new Response(corpo, {
+      headers: {
+        "content-type": tipo,
+        "content-disposition": `attachment; filename="${nome}"`,
+      },
+    });
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/simulacoes/{simulacaoId}/exportar.pdf",
+      tags,
+      summary: "Exporta a Simulação gravada em PDF",
+      security: sessaoRequerida,
+      request: { params: IdSimulacaoExportacaoSchema },
+      responses: {
+        200: {
+          description: "PDF da Simulação",
+          content: { "application/pdf": { schema: z.string() } },
+        },
+        401: problema("Sem sessão"),
+        404: naoEncontrada,
+      },
+    }),
+    async (c) => {
+      const { simulacaoId } = c.req.valid("param");
+      const ctx = await simulacao.contextoExportacao(
+        c.get("contaId"),
+        simulacaoId,
+        c.get("conta").name,
+      );
+      const pdf = await gerarPdf(ctx);
+      return arquivo(`${nomeBaseExportacao(ctx)}.pdf`, "application/pdf", pdf);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/simulacoes/{simulacaoId}/exportar.xlsx",
+      tags,
+      summary: "Exporta a Simulação gravada em planilha (XLSX)",
+      security: sessaoRequerida,
+      request: { params: IdSimulacaoExportacaoSchema },
+      responses: {
+        200: {
+          description: "Planilha da Simulação",
+          content: {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              schema: z.string(),
+            },
+          },
+        },
+        401: problema("Sem sessão"),
+        404: naoEncontrada,
+      },
+    }),
+    async (c) => {
+      const { simulacaoId } = c.req.valid("param");
+      const ctx = await simulacao.contextoExportacao(
+        c.get("contaId"),
+        simulacaoId,
+        c.get("conta").name,
+      );
+      const xlsx = await gerarXlsx(ctx);
+      return arquivo(
+        `${nomeBaseExportacao(ctx)}.xlsx`,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        xlsx,
+      );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/simulacoes/{simulacaoId}/exportar.csv",
+      tags,
+      summary: "Exporta os Itens da Simulação gravada em CSV",
+      security: sessaoRequerida,
+      request: { params: IdSimulacaoExportacaoSchema },
+      responses: {
+        200: { description: "CSV da Simulação", content: { "text/csv": { schema: z.string() } } },
+        401: problema("Sem sessão"),
+        404: naoEncontrada,
+      },
+    }),
+    async (c) => {
+      const { simulacaoId } = c.req.valid("param");
+      const ctx = await simulacao.contextoExportacao(
+        c.get("contaId"),
+        simulacaoId,
+        c.get("conta").name,
+      );
+      const csv = gerarCsv(ctx);
+      return arquivo(`${nomeBaseExportacao(ctx)}.csv`, "text/csv; charset=utf-8", csv);
+    },
   );
 };

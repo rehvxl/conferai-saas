@@ -257,6 +257,10 @@ export const SimulacoesQuerySchema = PaginacaoQuerySchema.extend({
   }),
 }).meta({ id: "SimulacoesQuery" });
 
+export const IdSimulacaoExportacaoSchema = z
+  .object({ simulacaoId: z.string().min(1) })
+  .meta({ id: "IdSimulacaoExportacao" });
+
 export const DiferencaTributoSchema = z.object({
   antes: z.string(),
   depois: z.string(),
