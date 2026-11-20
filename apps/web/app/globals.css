@@ -6,6 +6,8 @@
 /* Hallmark · waive 78 · o DESIGN.md é sistema travado e o display de 2,4 rem é o teto da escala (38,4 px) · o título de seção da landing usa o título de página de 1,7 rem, um degrau abaixo do display */
 /* Hallmark · waive 44c · hero: Banner em /precos, título e uma frase com os Planos logo abaixo da dobra de cima · a postura Banner dispensa a dobra cheia e /precos é página utilitária */
 /* Hallmark · dismissed 58 · a janela de /precos reúne duas listas de rótulo e valor, que o contador conta como texto corrido, e passa pouco de 80; a landing foi cortada até ficar abaixo de 80 */
+/* Hallmark · dismissed 58 · landing: o Douglas pediu a landing rica em informação, com tudo o que o produto entrega; a trilha é uma lista de rótulos curtos por tarefa, enxugada ao mínimo que ainda diz o que cada coisa faz */
+/* Hallmark · dismissed 77 · landing: a faixa em tinta é uma declaração com o aviso ao lado, e a de preços é o fecho com a ação; as duas ocupam a largura toda de propósito */
 /* Hallmark · dismissed 77 · /precos é página utilitária em postura Banner, com título, dois Planos, perguntas e fecho: quatro seções bastam para o que ela diz */
 @import "tailwindcss";
 @import "@conferai/ui-tokens/tokens.css";
@@ -126,5 +128,38 @@ body {
 
   .folha:last-child {
     break-after: auto;
+  }
+}
+
+/* Landing, documento vivo: a faixa troca de cor com o estado do Item e o carimbo da Confirmada "bate" uma vez.
+   Só cor, transform e opacidade; com movimento reduzido as durações caem a quase zero (tokens.css). */
+.faixa-fase {
+  transition-property: background-color;
+  transition-duration: var(--duracao-lenta);
+  transition-timing-function: var(--easing-padrao);
+}
+
+.carimbo-entra {
+  animation: carimbo-entra var(--duracao-lenta) var(--easing-saida) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faixa-fase {
+    transition: none;
+  }
+
+  .carimbo-entra {
+    animation: none;
+  }
+}
+
+@keyframes carimbo-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.35) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

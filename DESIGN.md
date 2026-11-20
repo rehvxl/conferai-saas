@@ -416,7 +416,9 @@ Decisões da issue #16 (revisão em `docs/design/revisao-cruzada-landing.md`), v
 - **Controles:** as páginas públicas usam a densidade "confortável" (44 px, `data-densidade="confortavel"` no `body`); o painel segue com 36 px.
 - **Preço:** número em mono tabular no passo 3xl (2,4 rem, peso 500) da escala; é a única exceção à regra de que o número grande é um por tela (a página de preços mostra dois, um por Plano).
 - **Botão no cabeçalho:** secundário; o primário da tela fica no corpo da página.
-- **Amostra do produto:** enquanto o motor não gera Classificação, o bloco de rastreabilidade na landing leva valores de preenchimento e a legenda "Exemplo da forma, com valores de preenchimento." no topo da figura.
+- **Amostra do produto:** com o motor gerando Classificação, a landing mostra uma Classificação real (NCM 0401.10.10, cClassTrib 200003, LC 214/2025, art. 125, tabelas V0073 de 09/11/2026), com legenda que diz a Versão e a data. Valor que não vem do motor (o aviso de exemplo, quem confirmou) é marcado como exemplo ou fica genérico.
+- **Documento vivo (overdrive da landing):** uma cena só, guiada pela rolagem, leva o mesmo Item de sem Classificação a Sugerida e a Confirmada; o fundo da faixa toma a cor do estado do Item (`painel`, `sugerida.fundo`, `confirmada.fundo`) e o carimbo da Confirmada entra uma vez (escala e opacidade, `lenta`, curva `saida`). Abaixo de 1024 px, sem JavaScript ou com movimento reduzido, cada passo mostra o próprio documento parado.
+- **Cor por região nas páginas públicas:** além do papel, as faixas podem usar `acao.fundo` (declaração em tinta, que inverte no escuro), `aviso.fundo` (o que o produto não sabe) e os fundos de estado, sempre com o significado do matiz; o tijolo segue só na marca.
 
 ## O que não foi verificado
 
