@@ -111,17 +111,39 @@ test("I1 a I3: cadastra, busca, filtra, edita e exclui Itens; a contagem da Empr
   await expect(page.getByRole("heading", { name: "Caixa de papelão 40x30" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Caixa de papelão 40x30/ })).toBeVisible();
 
-  // I2: a mesma informação na página inteira.
+  // Excluir, pelo teclado, desfaz por alguns segundos, sem diálogo (7.5): a linha sai, o foco volta à
+  // lista e a API só apaga depois da janela; Desfazer a impede.
   const itemId = new URL(page.url()).searchParams.get("item") as string;
+  const existe = async () =>
+    (
+      await page.context().request.get(`${URL_API}/empresas-atendidas/${empresaId}/itens/${itemId}`)
+    ).status();
+  await page.getByRole("button", { name: "Excluir Item" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Excluímos Caixa de papelão 40x30")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Caixa de papelão/ })).toHaveCount(0);
+  await expect(page.locator("tbody a").first()).toBeFocused();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByRole("row", { name: /Caixa de papelão 40x30/ })).toBeVisible();
+  await page.waitForTimeout(9000); // passa a janela: o que foi desfeito nunca chegou à API
+  expect(await existe()).toBe(200);
+
+  // I2: a mesma informação na página inteira; excluir tem a mesma janela de Desfazer e depois volta à lista.
   await abrir(page, `${itens}/${itemId}`);
   await expect(
     page.getByRole("heading", { name: "Caixa de papelão 40x30", exact: true }),
   ).toBeVisible();
   await semViolacoes(page);
   await page.getByRole("button", { name: "Excluir Item" }).click();
-  await expect(page).toHaveURL(itens);
+  await expect(page.getByRole("button", { name: "Desfazer" })).toBeFocused();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByRole("button", { name: "Excluir Item" })).toBeVisible();
+  await page.getByRole("button", { name: "Excluir Item" }).click();
+  await expect(page).toHaveURL(itens, { timeout: 15_000 });
   await expect(page.getByRole("row", { name: /Caixa de papelão/ })).toHaveCount(0);
   await expect(page.getByRole("row")).toHaveCount(3);
+  expect(await existe()).toBe(404);
 });
 
 test("Item de outra Conta e de outra Empresa atendida é 404", async ({ browser }) => {

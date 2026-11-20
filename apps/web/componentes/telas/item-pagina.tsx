@@ -8,6 +8,7 @@ import { formatarData } from "../../dominio/formatar";
 import type { EmpresaAtendida, Item, VersaoDasTabelas } from "../../dominio/tipos";
 import { confirmar, corrigir, manterConfirmada, reabrir, sugerir } from "../../dominio/transicoes";
 import { PainelDoItem } from "../itens/painel-do-item";
+import { useExclusaoAdiada } from "../itens/usar-exclusao-adiada";
 import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso, AvisoLimitePlano, AvisoTabelasDesatualizadas } from "../ui/aviso";
 import { Botao } from "../ui/botao";
@@ -41,8 +42,21 @@ export const PaginaDoItem = ({
   const [item, setItem] = useState(inicial);
   const [pedindo, setPedindo] = useState(false);
   const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
-  const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
+  const [excluindo, setExcluindo] = useState(false);
   const voltar = `/empresas/${empresa.id}/itens`;
+  // Excluir desfaz por alguns segundos, sem diálogo (7.5): a exclusão só vai à API depois da janela.
+  const exclusao = useExclusaoAdiada({
+    excluir: async (id) => {
+      const r = await excluirItem(empresa.id, id);
+      return r.ok ? undefined : r.erro;
+    },
+    aoConcluir: () => router.push(voltar),
+    aoFalhar: (_, erro) => {
+      setExcluindo(false);
+      setErroDaAcao(erro);
+    },
+  });
+  const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
   return (
     <RegiaoComEstados
       estado={estado === "carregando" || estado === "erro" ? estado : "completo"}
@@ -91,50 +105,70 @@ export const PaginaDoItem = ({
             {erroDaAcao}
           </Aviso>
         )}
-        <PainelDoItem
-          item={item}
-          versaoVigente={versaoVigente}
-          limite={limite}
-          tabelasDesatualizadas={tabelasDesatualizadas}
-          pedindo={pedindo}
-          erroDaIa={estado === "erro-ia"}
-          acoes={{
-            confirmar: () => setItem(confirmar(item)),
-            reabrir: () => setItem(reabrir(item)),
-            manter: () => setItem(manterConfirmada(item)),
-            corrigir: (c) => setItem(corrigir(item, c)),
-            editar: async (d) => {
-              if (integrado) {
-                const r = await editarItem(empresa.id, item.id, {
+        {excluindo ? (
+          <Aviso
+            tom="sucesso"
+            titulo={`Excluímos ${item.descricao}`}
+            acao={
+              <Botao
+                variante="secundario"
+                // O botão "Excluir Item" saiu da tela: o foco vai para quem desfaz.
+                autoFocus
+                onClick={() => {
+                  exclusao.cancelar(item.id);
+                  setExcluindo(false);
+                }}
+              >
+                Desfazer
+              </Botao>
+            }
+          >
+            Dá para desfazer por alguns segundos; depois voltamos à lista de Itens.
+          </Aviso>
+        ) : (
+          <PainelDoItem
+            item={item}
+            versaoVigente={versaoVigente}
+            limite={limite}
+            tabelasDesatualizadas={tabelasDesatualizadas}
+            pedindo={pedindo}
+            erroDaIa={estado === "erro-ia"}
+            acoes={{
+              confirmar: () => setItem(confirmar(item)),
+              reabrir: () => setItem(reabrir(item)),
+              manter: () => setItem(manterConfirmada(item)),
+              corrigir: (c) => setItem(corrigir(item, c)),
+              editar: async (d) => {
+                if (integrado) {
+                  const r = await editarItem(empresa.id, item.id, {
+                    descricao: d.descricao,
+                    codigo: d.codigoInformado,
+                    unidade: d.unidade,
+                  });
+                  if (!r.ok) return r.erro;
+                }
+                setItem({
+                  ...item,
                   descricao: d.descricao,
-                  codigo: d.codigoInformado,
+                  codigoInformado: d.codigoInformado || undefined,
                   unidade: d.unidade,
                 });
-                if (!r.ok) return r.erro;
-              }
-              setItem({
-                ...item,
-                descricao: d.descricao,
-                codigoInformado: d.codigoInformado || undefined,
-                unidade: d.unidade,
-              });
-            },
-            excluir: async () => {
-              if (integrado) {
-                const r = await excluirItem(empresa.id, item.id);
-                if (!r.ok) return setErroDaAcao(r.erro);
-              }
-              router.push(voltar);
-            },
-            pedir: () => {
-              setPedindo(true);
-              setTimeout(() => {
-                setItem((i) => sugerir(i, "ia"));
-                setPedindo(false);
-              }, 1100);
-            },
-          }}
-        />
+              },
+              excluir: () => {
+                setErroDaAcao(null);
+                setExcluindo(true);
+                exclusao.agendar(item.id);
+              },
+              pedir: () => {
+                setPedindo(true);
+                setTimeout(() => {
+                  setItem((i) => sugerir(i, "ia"));
+                  setPedindo(false);
+                }, 1100);
+              },
+            }}
+          />
+        )}
         <p className="texto-legenda text-grafite">
           Esta página é a mesma informação do painel da lista de Itens, na mesma ordem.{" "}
           {item.classificacao?.confirmadaEm && (
