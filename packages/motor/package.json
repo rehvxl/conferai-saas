@@ -9,8 +9,9 @@
   "scripts": {
     "tipos": "tsc && tsc -p tsconfig.oraculo.json",
     "test": "vitest run",
-    "oraculo": "./oraculo/construir-jar.sh && tsx oraculo/oraculo.ts",
-    "test:diferencial": "vitest run --config vitest.diferencial.config.ts"
+    "oraculo": "./oraculo/construir-jar.sh && tsx oraculo/oraculo.ts && pnpm oraculo:simples",
+    "test:diferencial": "vitest run --config vitest.diferencial.config.ts",
+    "oraculo:simples": "./oraculo/simples/construir-jar.sh && tsx oraculo/simples/oraculo.ts && tsx oraculo/simples/alterar.ts && ORACULO_SIMPLES_SAIDA=.oraculo/simples-alterado tsx oraculo/simples/oraculo.ts"
   },
   "dependencies": {
     "decimal.js": "10.6.0"

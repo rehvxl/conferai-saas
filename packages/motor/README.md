@@ -34,6 +34,10 @@ As alíquotas de IS na tabela oficial (V0073) estão todas nulas: a bateria mand
 
 Limitações conhecidas: a Alíquota padrão por UF/município (`ALIQUOTA_PADRAO`), a alíquota ad valorem de serviços por NBS (`ALIQUOTA_AD_VALOREM_SERVICO`) e as tabelas de IS de serviço (`ALIQUOTA_AD_REM_SERVICO` e as exceções de serviço) vêm vazias e não estão portadas; a extração do oráculo falha se qualquer uma deixar de ser vazia. O percentual de transferência da CBS só é buscado com ente governamental (o JAR o busca sempre e falha fora de 2026–2033). A base do Imposto Seletivo omitida não chega ao domínio no JAR: o Bean Validation responde HTTP 400 (`must not be null`) antes; a bateria não manda esse corpo. O modo rígido de nomenclatura fora do trio NF-e/NFC-e/NFS-e não é o call site do JAR 1.7.2 (fica fixo em permissivo).
 
+## Simples Nacional
+
+`calcularSimples`, `listarAtividades`/`buscarAtividade` e `consultarClassificacao` (em `src/simples/`) portam a `calculadora-rtc-simples-nacional` (ADR 0008). **A alíquota efetiva do PGDAS-D não é coberta**: todo resultado traz `pgdasD: { aliquotaEfetivaCoberta: false, aviso }`. Escopo, oráculo (duas baterias contra o JAR 1.0.2), de onde vem o banco, mutações e limitações: [`README-simples.md`](README-simples.md).
+
 ## Oráculo: o JAR oficial como teste
 
 A cada mudança, uma bateria de casos gerados das tabelas oficiais passa pelo motor e pelo JAR oficial; qualquer divergência falha o build e mostra o caso (entrada, esperado pelo JAR, obtido pelo motor).
@@ -57,7 +61,7 @@ Precisa de Java 25 (o `RTC_JAVA` de `versao.env`, o que o `pom.xml` do repositó
 
 ```bash
 pnpm install
-pnpm --filter @conferai/motor oraculo           # constrói o JAR (1ª vez, ~2 min), gera e responde a bateria (~10 s)
+pnpm --filter @conferai/motor oraculo           # constrói o JAR (1ª vez, ~2 min), gera e responde a bateria (~10 s); depois roda o do Simples
 pnpm --filter @conferai/motor test:diferencial  # compara motor × JAR
 ```
 

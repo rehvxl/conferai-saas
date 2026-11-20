@@ -71,8 +71,9 @@ jobs:
             apps/web/playwright-report-prototipos
           retention-days: 7
 
-  # Teste diferencial do motor (ADR 0001): constrói o JAR oficial do commit fixado em
-  # packages/motor/oraculo/versao.env, gera a bateria e compara caso a caso com o motor em TypeScript.
+  # Teste diferencial do motor (ADR 0001): constrói os JAR oficiais dos commits fixados em
+  # packages/motor/oraculo/versao.env (regime regular) e oraculo/simples/versao.env (Simples Nacional), gera as
+  # baterias e compara caso a caso com o motor em TypeScript.
   motor-oraculo:
     runs-on: ubuntu-latest
     steps:
@@ -82,7 +83,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      # Java 25 é o RTC_JAVA de versao.env; mantenha os dois iguais.
+      # Java 25 é o RTC_JAVA de versao.env e o SIMPLES_JAVA de simples/versao.env; mantenha os três iguais.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -90,7 +91,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: packages/motor/.oraculo
-          key: oraculo-${{ hashFiles('packages/motor/oraculo/versao.env') }}
+          key: oraculo-${{ hashFiles('packages/motor/oraculo/versao.env', 'packages/motor/oraculo/simples/versao.env') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @conferai/motor oraculo
       - run: pnpm --filter @conferai/motor test:diferencial

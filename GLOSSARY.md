@@ -44,6 +44,14 @@ _Avoid_: Base, release, versão do banco
 O cálculo de CBS, IBS e Imposto Seletivo para uma operação, com memória de cálculo, incluindo os anos de transição até 2033.
 _Avoid_: Cálculo, estimativa, projeção
 
+**Alíquota efetiva do Simples Nacional**:
+O percentual de CBS e de IBS que o contribuinte do Simples Nacional paga sobre a receita, calculado pelo PGDAS-D (RBT12, faixa e dedução). O motor não a calcula: a Simulação do Simples usa a que o usuário informa e avisa, em todo resultado, que a apuração continua no PGDAS-D.
+_Avoid_: Alíquota nominal, alíquota do Simples (sem "efetiva")
+
+**Atividade do Simples Nacional**:
+O código oficial (cAtivSN, "01" a "14" e "90") que decide o anexo (I a V), se o fator r se aplica e qual par de alíquotas vale para o Item. É um dado do documento fiscal, distinto do CNAE.
+_Avoid_: CNAE, anexo (o anexo é consequência da atividade)
+
 **Memória de cálculo**:
 O passo a passo de cada tributo na Simulação: base, alíquotas publicadas, reduções, expressões aplicadas e valores intermediários. A base legal e a Versão das tabelas ficam no bloco de rastreabilidade; o motor só devolve o identificador da versão que recebeu.
 _Avoid_: Demonstrativo, extrato

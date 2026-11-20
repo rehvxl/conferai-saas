@@ -29,6 +29,7 @@ export type {
   MemoriaTributo,
   PassoMemoria,
 } from "./memoria.ts";
+export * from "./simples/index.ts";
 export type { Data, TabelasCbsIbs, Tributo, Vigencia } from "./tabelas.ts";
 export type { ComponentesBaseCalculo, EntradaValidada } from "./validacao.ts";
 export { validarEntrada } from "./validacao.ts";

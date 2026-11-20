@@ -29,6 +29,10 @@ export const multiplicarPorCem = (v: Valor): Valor => v.mul(CEM);
 export const arredondarValorFiscal = (v: Valor): Valor =>
   v.toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN);
 
+/** Alíquota arredondada às casas que o leiaute do documento fixa (NFS-e: 2), HALF_EVEN (`arredondarAliquota` do JAR). */
+export const arredondarAliquotaCasas = (v: Valor, casas: number): Valor =>
+  v.toDecimalPlaces(casas, Decimal.ROUND_HALF_EVEN);
+
 /** Alíquota ou percentual publicado, em pontos percentuais: 4 casas, HALF_EVEN (`arredondarAliquotaPublicada`). */
 export const arredondarAliquotaPublicada = (v: Valor): Valor =>
   v.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN);
