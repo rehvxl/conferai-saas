@@ -107,3 +107,42 @@ export type OrigemDaClassificacao = z.infer<typeof OrigemDaClassificacaoSchema>;
 export type AcaoDaClassificacao = z.infer<typeof AcaoDaClassificacaoSchema>;
 export type ResumoDaClassificacao = z.infer<typeof ResumoDaClassificacaoSchema>;
 export type Classificacao = z.infer<typeof ClassificacaoSchema>;
+
+export const ProgressoClassificarTodosSchema = z
+  .object({
+    total: z.number().int().nonnegative(),
+    feitos: z.number().int().nonnegative(),
+    sugeridos: z.number().int().nonnegative(),
+    aRevisar: z.number().int().nonnegative(),
+    semVaga: z.number().int().nonnegative(),
+    erros: z.number().int().nonnegative(),
+    pendentes: z.number().int().nonnegative(),
+  })
+  .meta({ id: "ProgressoClassificarTodos" });
+
+export const ParadaClassificarTodosSchema = z
+  .object({
+    motivo: z.enum(["limite_do_plano", "orcamento_de_ia"]),
+    pendentes: z.number().int().nonnegative(),
+  })
+  .meta({ id: "ParadaClassificarTodos" });
+
+export const TarefaClassificarTodosSchema = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(["pendente", "processando", "concluido", "falhou"]),
+    versao: VersaoDaClassificacaoSchema,
+    progresso: ProgressoClassificarTodosSchema,
+    parada: ParadaClassificarTodosSchema.nullable(),
+    iniciadaEm: z.iso.datetime(),
+    atualizadaEm: z.iso.datetime(),
+    concluidaEm: z.iso.datetime().nullable(),
+  })
+  .meta({ id: "TarefaClassificarTodos" });
+
+export const IniciarClassificarTodosSchema = z
+  .object({ tarefaId: z.uuid() })
+  .meta({ id: "IniciarClassificarTodos" });
+
+export type ProgressoClassificarTodos = z.infer<typeof ProgressoClassificarTodosSchema>;
+export type TarefaClassificarTodos = z.infer<typeof TarefaClassificarTodosSchema>;

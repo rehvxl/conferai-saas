@@ -70,6 +70,50 @@ export const concluirJob = async (sql: postgres.Sql, jobId: string) => {
   `;
 };
 
+export const atualizarPayload = async (sql: postgres.Sql, jobId: string, payload: unknown) => {
+  await sql`
+    update jobs.fila_job
+    set payload = ${JSON.stringify(payload)}::jsonb
+    where id = ${jobId}
+  `;
+};
+
+export const obterJob = async (sql: postgres.Sql, jobId: string) => {
+  const [job] = await sql<
+    {
+      id: string;
+      tipo: string;
+      payload: unknown;
+      status: string;
+      criadoEm: Date;
+      concluidoEm: Date | null;
+    }[]
+  >`
+    select id, tipo, payload, status, criado_em as "criadoEm", concluido_em as "concluidoEm"
+    from jobs.fila_job
+    where id = ${jobId}
+  `;
+  return job ?? null;
+};
+
+export const jobClassificarTodosAtivo = async (
+  sql: postgres.Sql,
+  contaId: string,
+  empresaId: string,
+) => {
+  const [job] = await sql<{ id: string }[]>`
+    select id
+    from jobs.fila_job
+    where tipo = 'classificar_todos'
+      and status in ('pendente', 'processando')
+      and payload->>'contaId' = ${contaId}
+      and payload->>'empresaId' = ${empresaId}
+    order by criado_em
+    limit 1
+  `;
+  return job?.id ?? null;
+};
+
 export const falharJob = async (
   sql: postgres.Sql,
   jobId: string,
