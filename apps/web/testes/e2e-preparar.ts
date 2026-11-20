@@ -226,17 +226,12 @@ export default async function preparar() {
     };
     filhos.push(
       subir(resolve(api, "node_modules/.bin/tsx"), ["src/main.ts"], api, ambienteDaApi),
-      // O worker roda os jobs da fila (classificar todos); sem chave da Anthropic a IA é a simulada.
+      // Um único worker roda os jobs da fila (classificar todos, exportação LGPD); sem chave da Anthropic a IA é
+      // a simulada. A sincronização diária das Tabelas aponta para uma porta fechada: se o horário dela cair no
+      // meio do e2e, falha sem tocar nas Versões plantadas.
       subir(resolve(api, "node_modules/.bin/tsx"), ["src/worker/main.ts"], api, {
         ...ambienteDaApi,
         WORKER_POLL_MS: "500",
-      }),
-      // Worker dos jobs (exportação LGPD). A sincronização diária das Tabelas aponta para uma porta fechada:
-      // se o horário dela cair no meio do e2e, falha sem tocar nas Versões plantadas.
-      subir(resolve(api, "node_modules/.bin/tsx"), ["src/worker/main.ts"], api, {
-        DATABASE_URL,
-        LOG_LEVEL: "silent",
-        WORKER_POLL_MS: "250",
         RECEITA_BASE_URL: "http://127.0.0.1:1",
       }),
       subir(resolve(web, "node_modules/.bin/next"), ["start", "-p", String(PORTA_DA_WEB)], web, {
