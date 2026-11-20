@@ -7,8 +7,6 @@ import { PORTA_DA_WEB } from "./testes/e2e-portas";
 export default defineConfig({
   testDir: "testes",
   testMatch: "**/e2e.*.spec.ts",
-  // A central de avisos tem a sua própria config (`playwright.avisos.config.ts`).
-  testIgnore: "**/e2e.avisos.spec.ts",
   globalSetup: "./testes/e2e-preparar.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
