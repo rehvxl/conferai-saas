@@ -24,6 +24,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 - Um módulo **não lê nem escreve tabelas de outro**: chama a interface pública dele.
 - Interfaces separadas (portas) **só para serviços externos**: IA (Anthropic), Stripe, fonte de CNPJ, endpoints da Receita, e-mail. O resto é código direto, sem camadas de cerimônia.
 - Rotas são finas: validam entrada, chamam o caso de uso, devolvem a resposta.
+- **Registro de módulos**: cada módulo descreve a si mesmo em `src/<módulo>/modulo.ts` (rotas, serviço, portas, esquema Zod de `ambiente`, jobs do worker) e entra em `src/modulos.ts` com uma linha, em ordem alfabética. O núcleo (`app.ts`, `main.ts`, `config.ts`, worker, harness) só percorre a lista: **não edite os arquivos centrais para acrescentar um módulo**. O que o módulo acrescenta aos tipos do núcleo ele declara no próprio `modulo.ts` (declaration merging); o fake de testes dele fica em `test/harness/modulos/<módulo>.ts`. Detalhes em `docs/arquitetura.md`.
 
 ## Contratos
 
@@ -72,6 +73,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 ## Configuração e segredos
 
 - Variáveis de ambiente validadas com Zod na subida da aplicação; a aplicação não sobe com configuração inválida.
+- O esquema Zod das variáveis de um módulo mora no módulo (`ambiente` do `modulo.ts`); `config.ts` só compõe. O `.env.example` tem uma seção por módulo, em ordem alfabética.
 - Segredos só em variáveis de ambiente (Coolify em produção, `.env` local fora do git). Nunca em código, log ou issue.
 
 ## Observabilidade
@@ -103,9 +105,10 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 - O PR referencia a issue (`Closes #N`) e é revisado com `/code-review` antes do merge.
 - **GitHub Actions**: tipos, Biome, testes da API, testes diferenciais do motor e ponta a ponta.
 - Merge na `main` publica automaticamente pelo Coolify.
+- O job `e2e` do CI roda toda `apps/web/playwright.*.config.ts`, menos a dos protótipos: e2e novo é uma config nova (`outputDir: test-results-e2e-<nome>`, portas em `apps/web/testes/e2e-portas.ts`), sem editar o `ci.yml`.
 
 ## Documentação
 
-- O PR que muda um comportamento **atualiza a documentação afetada** no mesmo PR: `README.md`, `docs/arquitetura.md`, este arquivo, `GLOSSARY.md`, roteiros em `docs/operacao/`.
+- O PR que muda um comportamento **atualiza a documentação afetada** no mesmo PR: `README.md`, a página do módulo em `docs/arquitetura/<módulo>.md` (o `docs/arquitetura.md` é só o índice), este arquivo, `GLOSSARY.md`, roteiros em `docs/operacao/`.
 - Decisão difícil de reverter, surpreendente e com alternativas reais vira ADR em `docs/adr/`.
-- Termo novo do domínio entra no `GLOSSARY.md` antes de virar nome no código.
+- Termo novo do domínio entra no `GLOSSARY.md` antes de virar nome no código, na ordem alfabética da seção.

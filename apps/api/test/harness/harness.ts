@@ -1,22 +1,21 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { Writable } from "node:stream";
 import postgres from "postgres";
 import { inject, vi } from "vitest";
 import { criarApp } from "../../src/app.ts";
 import { aplicarMigracoes } from "../../src/banco/migrar.ts";
-import { criarGoogleSimulado } from "../../src/contas/index.ts";
-import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
+import type { Dependencias, Modulo } from "../../src/modulo.ts";
+import { modulos } from "../../src/modulos.ts";
 import type { Portas } from "../../src/portas.ts";
-import { criarCnpjFake } from "./cnpj-fake.ts";
-import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
-import { criarGoogleFake, type PerfilGoogle } from "./google-fake.ts";
-import { assinarCorpo, criarStripeFake, PRECO_PRO, SEGREDO_DO_WEBHOOK } from "./stripe-fake.ts";
+import { EMAIL_DO_DONO, SENHA_DE_TESTE, URL_WEB } from "./constantes.ts";
+import { tokenDoEmail } from "./email-fake.ts";
+import type { CriarFake, FakeDeModulo, FakesDosModulos, OpcoesDoHarness } from "./fake.ts";
+import type { PerfilGoogle } from "./google-fake.ts";
+import { assinarCorpo } from "./stripe-fake.ts";
 
-export const URL_WEB = "http://web.teste";
-export const SENHA_DE_TESTE = "senha-forte-123";
-// Quem se cadastra com este e-mail é administrador nos testes (ADMIN_EMAILS).
-export const EMAIL_DO_DONO = "dono@exemplo.teste";
+export { EMAIL_DO_DONO, SENHA_DE_TESTE, URL_WEB };
 
 const json = (corpo: unknown): RequestInit => ({
   method: "POST",
@@ -32,48 +31,27 @@ const cookieDe = (resposta: Response) =>
     .filter((c) => c && !c.endsWith("="))
     .join("; ");
 
-// Monta o app real sobre um Postgres de verdade (banco exclusivo do arquivo de teste, com as migrations
-// aplicadas) e fakes das portas externas. Chame no `beforeAll` e feche no `afterAll`.
-const CONFIG_CONTAS_PADRAO = {
-  segredo: "s".repeat(32),
-  termosUsoVersao: "1",
-  politicaPrivacidadeVersao: "1",
-  proxyConfiavel: false,
-  administradores: [EMAIL_DO_DONO],
+// O fake de um módulo mora em `modulos/<nome>.ts` (ver `fake.ts`); módulo sem arquivo não tem fake.
+const fakeDo = async (
+  modulo: Modulo,
+  opcoes: OpcoesDoHarness,
+): Promise<FakeDeModulo | undefined> => {
+  if (!existsSync(new URL(`./modulos/${modulo.nome}.ts`, import.meta.url))) return undefined;
+  const { default: criar } = (await import(`./modulos/${modulo.nome}.ts`)) as {
+    default: CriarFake;
+  };
+  return criar(opcoes);
 };
 
-// A suíte de Conta cria muitas Contas no mesmo IP; não exercitamos o limite a menos que o teste peça.
-const LIMITES_TESTE = Object.fromEntries(
-  Object.entries(LIMITES_PADRAO).map(([acao, limite]) => [acao, { ...limite, maximo: 10_000 }]),
-) as typeof LIMITES_PADRAO;
-
+// Monta o app real sobre um Postgres de verdade (banco exclusivo do arquivo de teste, com as migrations
+// aplicadas) e fakes das portas externas, um por módulo da lista. Chame no `beforeAll` e feche no `afterAll`.
 export const criarHarness = async (
-  fakes: Partial<Portas> = {},
-  {
-    urlApi = "http://api.teste",
-    agora,
-    contarEmpresas,
-    semStripe = false,
-    contas: contasExtra = {},
-    limitesTentativas = LIMITES_TESTE,
-    google = false,
-    simulado = false,
-  }: {
-    google?: boolean;
-    // Modo `PROVEDORES_SIMULADOS`: Google e Stripe simulados no lugar dos fakes de porta.
-    simulado?: boolean;
-    urlApi?: string;
-    agora?: () => Date;
-    contarEmpresas?: (contaId: string) => Promise<number>;
-    // Stripe não configurado: a Assinatura fica indisponível.
-    semStripe?: boolean;
-    contas?: Partial<typeof CONFIG_CONTAS_PADRAO> & {
-      termosUsoVersao?: string;
-      politicaPrivacidadeVersao?: string;
-    };
-    limitesTentativas?: Parameters<typeof criarApp>[0]["limitesTentativas"];
-  } = {},
+  portasExtras: Partial<Portas> = {},
+  opcoes: OpcoesDoHarness = {},
+  // Só o teste do próprio registro muda a lista de módulos.
+  lista: readonly Modulo[] = modulos,
 ) => {
+  const { agora } = opcoes;
   const urlAdmin = inject("urlBancoAdmin");
   const admin = postgres(urlAdmin);
   const banco = `teste_${randomUUID().replaceAll("-", "")}`;
@@ -94,33 +72,25 @@ export const criarHarness = async (
   });
   const log = criarLogger("info", destino);
 
-  const googleSimulado = simulado ? criarGoogleSimulado() : undefined;
-  const desfazerFetchSimulado = googleSimulado?.instalar();
-  const email = criarEmailFake();
-  const cnpj = criarCnpjFake();
-  const stripe = criarStripeFake();
-  const app = criarApp({
-    sql,
-    log,
-    portas: {
-      email: email.porta,
-      cnpj: cnpj.porta,
-      ...(!semStripe && { stripe: stripe.porta }),
-      ...fakes,
-    },
-    assinaturas: semStripe
-      ? undefined
-      : { precoPro: PRECO_PRO, segredoDoWebhook: SEGREDO_DO_WEBHOOK },
-    contas: { ...CONFIG_CONTAS_PADRAO, ...contasExtra, urlApi, urlWeb: URL_WEB },
-    limitesTentativas,
-    agora,
-    contarEmpresas,
-    provedoresSimulados: googleSimulado && { google: googleSimulado },
-    provedoresSociais: google
-      ? { google: { clientId: "id-de-teste", clientSecret: "segredo-de-teste" } }
-      : undefined,
-  });
-  const googleFake = google ? criarGoogleFake() : undefined;
+  // Cada módulo da lista traz o seu fake (portas, configuração de teste) e o que o teste enxerga dele.
+  const fakesDeModulo = (
+    await Promise.all(lista.map(async (m) => [m.nome, await fakeDo(m, opcoes)] as const))
+  ).flatMap(([nome, fake]) => (fake ? [{ nome, ...fake }] : []));
+  const fakes = Object.fromEntries(
+    fakesDeModulo.map((f) => [f.nome, f.expor]),
+  ) as unknown as FakesDosModulos;
+  const app = criarApp(
+    {
+      sql,
+      log,
+      agora,
+      portas: Object.assign({}, ...fakesDeModulo.map((f) => f.portas), portasExtras),
+      ...Object.assign({}, ...fakesDeModulo.map((f) => f.dependencias)),
+    } as Dependencias,
+    lista,
+  );
+  const { email, empresasAtendidas: cnpj, assinaturas: stripe, contas } = fakes;
+  const googleFake = contas?.google;
 
   // Requisição como a web faria: JSON, com a origem confiável e, se houver, o cookie da sessão.
   const requisitar = (caminho: string, init: RequestInit = {}, cookie?: string) => {
@@ -221,6 +191,8 @@ export const criarHarness = async (
     sql,
     entrarComGoogle,
     requisitar,
+    // Os fakes dos módulos (`modulos/<nome>.ts`); `cnpj` e `stripe` são atalhos dos de Empresas atendidas e Assinaturas.
+    fakes,
     cnpj,
     stripe,
     enviarWebhook,
@@ -233,8 +205,7 @@ export const criarHarness = async (
     json,
     logs: () => linhasDeLog.flatMap((l) => l.split("\n").filter(Boolean)).map((l) => JSON.parse(l)),
     encerrar: async () => {
-      googleFake?.restaurar();
-      desfazerFetchSimulado?.();
+      for (const f of fakesDeModulo) f.encerrar?.();
       await sql.end();
     },
   };

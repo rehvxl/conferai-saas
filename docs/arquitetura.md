@@ -52,58 +52,42 @@ flowchart LR
 
 ## Módulos da API
 
-| Módulo | Responsável por | Onda |
-|---|---|---|
-| `contas` | Conta, login (e-mail e senha, Google; Apple na onda 4), aceite dos termos | 1 |
-| `planos` | Plano, Conta de teste, limites e consumo | 1 |
-| `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 |
-| `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 |
-| `catalogo` | Itens por Empresa atendida, importação de planilha | 1 |
-| `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 |
-| `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 |
-| `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 |
-| `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 |
-| `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 |
+| Módulo | Responsável por | Onda | Documentação |
+|---|---|---|---|
+| `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 | a criar com o módulo |
+| `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 | [`docs/arquitetura/assinaturas.md`](arquitetura/assinaturas.md) |
+| `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 | a criar com o módulo |
+| `catalogo` | Itens por Empresa atendida, importação de planilha | 1 | a criar com o módulo |
+| `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 | [`docs/arquitetura/classificacao.md`](arquitetura/classificacao.md) |
+| `contas` | Conta, login (e-mail e senha, Google; Apple na onda 4), aceite dos termos | 1 | [`docs/arquitetura/contas.md`](arquitetura/contas.md) |
+| `email` | Porta de e-mail (SMTP; Mailpit em desenvolvimento) | 1 | a criar com o módulo |
+| `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 | [`docs/arquitetura/empresasAtendidas.md`](arquitetura/empresasAtendidas.md) |
+| `planos` | Plano, Conta de teste, limites e consumo | 1 | [`docs/arquitetura/planos.md`](arquitetura/planos.md) |
+| `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 | [`docs/arquitetura/simulacao.md`](arquitetura/simulacao.md) |
+| `simulados` | Google e Stripe simulados para uso local (`PROVEDORES_SIMULADOS`) | 1 | [`docs/arquitetura/simulados.md`](arquitetura/simulados.md) |
+| `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 | [`docs/arquitetura/tabelas.md`](arquitetura/tabelas.md) |
 
-Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. O `contas` expõe `exigirConta`, que entrega o `contaId` da sessão aos demais módulos, e `exigirAdministrador` (404 para quem não é o dono do produto, ver `ADMIN_EMAILS`); `exigirConta` também recusa com 403 a Conta que ainda não aceitou os termos (a do Google, antes da tela A2).
+Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. Cada módulo tem a sua página em `docs/arquitetura/<módulo>.md` (regras, decisões e caminhos principais dele); este índice só aponta.
 
-**Planos e limites.** O Plano é derivado, não guardado: sem Assinatura vigente nem concessão ativa a Conta é Gratuita (Assinatura vigente vence a concessão: origem `assinatura`). O `planos` guarda só as concessões da Conta de teste (histórico só de acréscimo: concedida e revogada, com motivo, data de fim opcional e quem agiu) e o consumo mensal (`planos.consumo`: Conta, mês de Brasília e recurso). Limites: Gratuito 1 Empresa atendida (arquivadas contam, Q12), 20 Classificações e 20 Simulações por mês; Pro Empresas atendidas e Simulações ilimitadas e 1.000 Classificações por mês. Os módulos de Empresas atendidas, Classificação e Simulação chamam `exigirVagaParaEmpresa`, `verificar` e `registrarConsumo` no ponto de uso; o registro confere e soma numa instrução só (`insert ... on conflict do update ... where usadas + n <= limite`), então requisições simultâneas nunca passam do limite. Passar do limite lança `LimiteDoPlanoAtingido` (RFC 9457, `402`, com `recurso`, `plano`, `limite` e `usadas`). O aviso de proximidade (`proximo`) começa em 80% do limite (suposição 5 de `docs/design/arquitetura-informacao.md`). Ler, editar e exportar o que já existe nunca passa por essas funções (história 18). Empresas atendidas não vive no `planos`: a contagem entra por `contarEmpresas` em `criarApp`, para o módulo dono da tabela fornecer.
+### Registro de módulos
 
-**Assinaturas.** O módulo `assinaturas` é o único que fala do Stripe, pela porta `PortaStripe` (Checkout e portal do assinante; adaptador HTTP sem SDK, fake nos testes). O estado da Assinatura vem **só de webhooks** (`POST /webhooks/stripe`): a assinatura `Stripe-Signature` é verificada (HMAC-SHA256 sobre o corpo bruto, tolerância de 5 minutos) antes de qualquer leitura; `customer.subscription.created`, `.updated` e `.deleted` gravam o espelho em `assinaturas.assinatura` (uma linha por Conta, ligada pelo metadado `contaId` posto no Checkout), e o id de cada evento em `assinaturas.evento_stripe` na mesma transação, o que torna a reentrega inofensiva; evento mais antigo que o último aplicado é ignorado. O `planos` pergunta `situacaoDe(contaId)` e deriva o Pro: `active`/`trialing` vale; cancelamento agendado vale até o fim do período; `past_due`/`unpaid` vale pelo Prazo de tolerância (7 dias a partir da primeira falha, com e-mail ao contador) e depois a Conta volta ao Gratuito, sem apagar nada (só a criação é bloqueada pelos limites). Sem `STRIPE_*` a Assinatura fica indisponível (`503 assinatura_indisponivel`, botão desabilitado na C2).
+Módulo novo da API = **um diretório novo e uma linha** em `apps/api/src/modulos.ts` (ordem alfabética); nenhum outro arquivo central muda. O descritor mora em `apps/api/src/<módulo>/modulo.ts` (`definirModulo`, tipos em `src/modulo.ts`) e declara só o que o módulo tem:
 
-**Empresas atendidas.** O módulo `empresasAtendidas` (schema Postgres `empresas_atendidas`) cadastra pelo CNPJ, numérico ou alfanumérico, validado pelos dígitos verificadores em `@conferai/contratos/cnpj` (a mesma regra na API e na web). Os dados públicos (razão social, nome fantasia, CNAE, município, UF, situação cadastral e, se optante, o Simples Nacional) vêm da **fonte de CNPJ**, uma porta própria (`PortaCnpj`) cuja implementação real consulta a BrasilAPI (gratuita, sem chave, com limite de tempo); indisponibilidade vira `503` (`fonte_de_cnpj_indisponivel`) e CNPJ desconhecido, `404`. O regime tributário não vem da fonte fora do Simples: o contador o escolhe. CNPJ baixado não é cadastrado (`422`, a situação é a da fonte no momento do cadastro, não a do corpo); inapto e suspenso entram com aviso. O CNPJ é único por Conta (arquivadas inclusive) e viaja só no corpo das requisições e na coluna do banco: as rotas usam o id opaco (`/empresas-atendidas/{id}`), e o CNPJ nunca entra em URL nem em log. Na busca de E1, o termo com cara de CNPJ (8+ caracteres de CNPJ e ao menos 4 dígitos) não é gravado na URL da página: a tela o envia numa ação do servidor (corpo de POST) e mantém o resultado no estado; só termos de razão social e nome fantasia ficam em `?q=`. Cadastrar chama `exigirVagaParaEmpresa` do `planos` dentro de uma transação com trava por Conta (dois cadastros ao mesmo tempo não passam do limite), e `contarEmpresas` em `criarApp` é a contagem real, arquivadas inclusive (Q12). Arquivar e desarquivar (`PATCH` com `arquivada`) não passam pelo limite: a empresa já conta; empresa arquivada é só leitura até desarquivar. Itens e pendências por Empresa entram com o módulo `catalogo`: até lá a web mostra zero.
+- `ambiente`: esquema Zod das variáveis de ambiente do módulo (`config.ts` só compõe); a seção do módulo no `.env.example`, em ordem alfabética, é dele.
+- `portas` e `dependencias`: do ambiente para as implementações reais das portas e a configuração que `criarApp` recebe (`main.ts` só junta).
+- `criar`: o serviço do módulo, criado na primeira leitura (`contexto.servicos.<nome>`), então a ordem da lista não importa; chega às rotas pelo contexto do Hono com o nome do módulo.
+- `middleware` e `rotas`: o que o módulo registra na API.
+- `worker`: variáveis, portas, jobs por tipo e agendamentos do worker.
 
-**Provedores simulados.** Com `PROVEDORES_SIMULADOS=true` (padrão em desenvolvimento sem credenciais; a configuração recusa o valor com `NODE_ENV=production`) a API usa um Google e um Stripe locais no lugar dos reais, pelas mesmas portas e pelo mesmo caminho: o Google simulado intercepta só a troca de código do Better Auth e a URL do Google vira a tela de consentimento da web (`/simulado/google`); o Stripe simulado implementa `PortaStripe` com páginas locais (`/simulado/stripe/<sessão>`) e, ao agir, monta o evento `customer.subscription.*` assinado com o segredo do webhook e o entrega a `processarWebhook`, de modo que o estado da Assinatura continua vindo só de evento verificado. As rotas `/simulado/*` só existem com o modo ligado e os simuladores são os mesmos dos testes da API.
+O que o módulo acrescenta aos tipos do núcleo (`Dependencias`, `Portas`, `PortasObrigatorias`, variáveis do contexto) ele declara no próprio `modulo.ts`, por declaration merging. O harness de testes percorre a lista e, para cada módulo, usa o fake dele em `apps/api/test/harness/modulos/<módulo>.ts`, se existir. `apps/api/test/modulos.test.ts` mostra um módulo de exemplo entrando só pelo descritor e pela linha na lista.
 
-O navegador só fala com a origem da web: o `proxy.ts` do Next encaminha `/contas/*` à API e protege as rotas do painel. O cookie de sessão fica na origem da web, e o servidor do Next o usa para perguntar à API quem é a Conta (guarda do painel em `dominio/sessao.ts`).
+### Web
+
+O mesmo princípio vale nos registros que toda tela editava: cada área declara os seus itens em arquivo próprio e o arquivo central só agrega, uma linha por área em ordem alfabética: telas dos protótipos em `apps/web/prototipo/areas/<área>.ts` (agregadas em `prototipo/rotas.ts`), destinos e ações da paleta de comandos em `apps/web/componentes/painel/paleta/<área>.ts` (`paleta.ts`) e abas da Empresa atendida em `apps/web/componentes/painel/abas/<área>.ts` (`abas-da-empresa.tsx`). A posição dos itens da paleta e das abas vem do campo `ordem` de cada um.
 
 ## Caminhos principais
 
-**Classificação de um Item**
-
-1. `classificacao` busca a Versão das tabelas vigente em `tabelas`.
-2. Se o NCM tem cClassTrib único, a regra responde; senão, o Haiku sugere com a base legal recuperada (RAG).
-3. A sugestão é validada contra a Versão das tabelas; inválida ou de baixa confiança fica "a revisar".
-4. Grava como **sugerida**, com a Versão das tabelas; só a Conta a torna **confirmada**.
-
-**Simulação**
-
-1. `simulacao` monta a operação a partir dos Itens e suas Classificações.
-2. Chama o `motor` com a operação e a Versão das tabelas. O motor devolve o resultado, a memória de cálculo e o identificador da versão que usou.
-3. Grava entrada, resultado, memória de cálculo e versão; marca se usou Classificação não confirmada.
-
-**Sincronização das tabelas** (diária, no worker)
-
-1. Consulta `dados-abertos/versao` e, se a versão mudou, baixa o pacote offline público (`download/url`).
-2. Se mudou, grava nova Versão das tabelas imutável e calcula o diff entre a vigente anterior e a nova.
-3. Registra alerta operacional para o dono em falha ou formato inesperado; nova versão também gera alerta até existir AD3.
-
-**Consulta por data, diferenças e histórico** (módulo `tabelas`, leitura pública por ora)
-
-- **Por data:** `em=AAAA-MM-DD` nas consultas resolve a Versão vigente na data (a de `data_publicacao` mais recente até ela; antes da primeira, `404 versao_tabelas_inexistente_para_data`). No detalhe de um código, `em` também escolhe a linha de vigência que cobre a data; sem linha que cubra, vale a mais recente.
-- **Diferenças:** `GET /tabelas/diferencas?de=&para=` lista, por tabela (NCM, NBS, CST, cClassTrib), os códigos acrescentados, removidos e alterados entre duas Versões quaisquer, com o antes e o depois de cada campo alterado (descrição, vigência, fundamentação legal, CST, tipo de alíquota, alíquotas, cClassTrib vinculados). Cada tabela lista no máximo 500 mudanças (`truncado`); os totais são completos. O par que a sincronização acabou de calcular (a anterior e a nova) vem de `tabelas.diff_versao`, onde o resumo completo é gravado; qualquer outro par, ou linha em formato antigo, é calculado na hora (as Versões são imutáveis, então o resultado não muda).
-- **Histórico:** `GET /tabelas/{ncm|nbs|c-class-trib}/{codigo}/historico` devolve as Versões em que o código muda em relação à Versão guardada logo antes dela, da mais nova para a mais antiga; a primeira Versão guardada é só ponto de partida.
-- **Estado da sincronização:** `GET /tabelas/sincronizacao` devolve a última sincronização bem-sucedida (sem nenhuma, a carga da Versão mais recente), a falha mais recente ainda sem sucesso depois dela (só o instante, nunca a mensagem) e `desatualizada`: mais de 48 horas sem sucesso (padrão 7.7 da arquitetura de informação). É o que a web usa para a faixa "as tabelas podem estar desatualizadas".
+Ficam na página do módulo que os têm como dono: [`classificacao`](arquitetura/classificacao.md) (Classificação de um Item), [`simulacao`](arquitetura/simulacao.md) (Simulação) e [`tabelas`](arquitetura/tabelas.md) (sincronização das tabelas, consulta por data, diferenças e histórico).
 
 ## Infraestrutura
 

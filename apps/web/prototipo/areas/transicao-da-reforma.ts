@@ -1,0 +1,103 @@
+// Telas do protótipo da área "Transição da reforma". Área nova: arquivo novo em `areas/` e uma linha em `rotas.ts`.
+import { E, regioes, type TelaPrototipada } from "./comuns";
+
+export const telasTransicaoDaReforma: TelaPrototipada[] = [
+  {
+    id: "R1",
+    titulo: "Transição de uma Simulação",
+    rota: `${E}/simulacoes/s_0005?visao=transicao`,
+    estados: ["completo", "carregando", "erro", "desatualizadas"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R1b",
+    titulo: "Transição, sem carga atual informada",
+    rota: `${E}/simulacoes/s_0001?visao=transicao`,
+    estados: ["completo"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R1c",
+    titulo: "Transição, Simulação de Versão anterior",
+    rota: `${E}/simulacoes/s_0003?visao=transicao`,
+    estados: ["completo"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R1r",
+    titulo: "Relatório da transição, prévia do PDF",
+    rota: `${E}/simulacoes/s_0005/relatorio`,
+    estados: ["completo", "carregando", "erro"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R2",
+    titulo: "Transição, Cenários",
+    rota: `${E}/transicao`,
+    estados: regioes,
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R3",
+    titulo: "Cenário",
+    rota: `${E}/transicao/cenarios/c_0002`,
+    estados: ["completo", "carregando", "erro-motor", "limite", "desatualizadas"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R3b",
+    titulo: "Novo Cenário, sem Itens",
+    rota: `${E}/transicao/cenarios/novo`,
+    estados: ["completo", "limite"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R3c",
+    titulo: "Cenário com Itens sugeridos",
+    rota: `${E}/transicao/cenarios/c_0004`,
+    estados: ["completo"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R4",
+    titulo: "Comparar três Cenários",
+    rota: `${E}/transicao/comparar?ids=c_0002,c_0003,c_0004`,
+    estados: ["completo", "carregando", "vazio", "erro", "desatualizadas"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R4b",
+    titulo: "Comparar dois Cenários",
+    rota: `${E}/transicao/comparar?ids=c_0002,c_0001`,
+    estados: ["completo"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R4r",
+    titulo: "Relatório da comparação, prévia do PDF",
+    rota: `${E}/transicao/comparar/relatorio?ids=c_0002,c_0003,c_0004`,
+    estados: ["completo", "carregando", "erro"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R5",
+    titulo: "Projeção da Empresa atendida",
+    rota: `${E}/transicao/projecao`,
+    estados: ["completo", "carregando", "vazio", "erro", "desatualizadas"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R5b",
+    titulo: "Projeção, Empresa sem catálogo",
+    rota: "/empresas/e_1y9z3k/transicao/projecao",
+    estados: ["completo"],
+    grupo: "Transição da reforma",
+  },
+  {
+    id: "R5r",
+    titulo: "Relatório da Projeção, prévia do PDF",
+    rota: `${E}/transicao/projecao/relatorio`,
+    estados: ["completo", "carregando", "erro"],
+    grupo: "Transição da reforma",
+  },
+];

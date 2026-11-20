@@ -3,7 +3,7 @@
 // (Testcontainers) usa porta aleatória, e o SMTP da API aponta para uma porta fechada de propósito (o e-mail
 // não é entregue no e2e). As faixas são: 61000 catálogo, 61001 protótipos e 61002 API falsa deles (literais
 // nas configs e em `api-falsa.mjs`); 61003 a 61008 o e2e de acesso (abaixo); 62012 a 62016 o e2e da pilha
-// real. Faixas e jobs do CI diferentes nunca rodam juntos, mas dentro de uma suíte nada se repete.
+// real. As configs de e2e rodam uma depois da outra no job `e2e` do CI, que descobre `playwright.*.config.ts` sozinho; nenhuma porta se repete.
 export const PORTA_DA_API = 62012;
 export const PORTA_DA_WEB = 62013;
 export const PORTA_DA_WEB_SEM_API = 62014;

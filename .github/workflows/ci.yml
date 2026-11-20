@@ -71,46 +71,18 @@ jobs:
             apps/web/playwright-report-prototipos
           retention-days: 7
 
-  # Telas de tabelas ligadas à API (issue #22): `next build`, Postgres de teste (testcontainers), carga inicial da
-  # Versão oficial (banco do oráculo, Java 25), a API e o Next; Playwright confere busca, detalhe, Versões, erro e
-  # axe contra dados reais. A mesma pilha atende o e2e de Plano e uso e de Contas e Planos (issue #25).
-  e2e-tabelas:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      # Java 25 é o RTC_JAVA de packages/motor/oraculo/versao.env.
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: actions/cache@v4
-        with:
-          path: packages/motor/.oraculo
-          key: oraculo-${{ hashFiles('packages/motor/oraculo/versao.env', 'packages/motor/oraculo/simples/versao.env') }}
-      - run: pnpm install --frozen-lockfile
-      - run: bash oraculo/construir-jar.sh
-        working-directory: packages/motor
-      - run: pnpm --filter @conferai/web exec next build
-      - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @conferai/web exec playwright test -c playwright.e2e.config.ts
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: e2e-tabelas-resultados
-          path: |
-            apps/web/test-results-e2e
-            apps/web/playwright-report-e2e
-          retention-days: 7
-
-  # Ponta a ponta do acesso (issues #20 e #21): API de verdade sobre Postgres, e-mails no Mailpit e a web pelo
-  # build de produção. Cadastro, confirmação pelo e-mail, entrar, sair, recuperar senha e o login com Google
-  # (redirecionamento ao Google interceptado) e os provedores simulados (issue #104): Google e Stripe locais.
-  e2e-acesso:
+  # Ponta a ponta com a pilha de verdade: roda toda `apps/web/playwright.*.config.ts`, menos a dos protótipos
+  # (job `prototipos`; a do catálogo, `playwright.config.ts`, nem casa com o padrão). E2e novo = config nova
+  # (`playwright.<nome>.config.ts`, com `outputDir: test-results-e2e-<nome>`) e portas em
+  # apps/web/testes/e2e-portas.ts; este arquivo não muda. Cada config faz `next build` e roda em seguida; uma que
+  # falha não impede as outras. Hoje:
+  # - `playwright.e2e.config.ts` (issues #22, #25): telas de tabelas, Plano e uso, Contas e Planos, Empresas
+  #   atendidas, com Postgres de teste (testcontainers), carga inicial da Versão oficial (banco do oráculo,
+  #   Java 25), a API e o Next; axe contra dados reais.
+  # - `playwright.acesso.config.ts` (issues #20, #21, #104): API de verdade sobre Postgres, e-mails no Mailpit e
+  #   a web pelo build de produção; cadastro, confirmação pelo e-mail, entrar, sair, recuperar senha, login com
+  #   Google (redirecionamento ao Google interceptado) e provedores simulados (Google e Stripe locais).
+  e2e:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -133,16 +105,37 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Java 25 é o RTC_JAVA de packages/motor/oraculo/versao.env.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache@v4
+        with:
+          path: packages/motor/.oraculo
+          key: oraculo-${{ hashFiles('packages/motor/oraculo/versao.env', 'packages/motor/oraculo/simples/versao.env') }}
       - run: pnpm install --frozen-lockfile
+      - run: bash oraculo/construir-jar.sh
+        working-directory: packages/motor
       - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @conferai/web e2e:acesso
+      - name: Rodar as configs de e2e
+        working-directory: apps/web
+        run: |
+          falhou=0
+          for config in playwright.*.config.ts; do
+            [ "$config" = playwright.prototipos.config.ts ] && continue
+            echo "::group::e2e $config"
+            pnpm exec next build && pnpm exec playwright test -c "$config" || { falhou=1; echo "::error::e2e falhou: $config"; }
+            echo "::endgroup::"
+          done
+          exit $falhou
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-acesso-resultados
+          name: e2e-resultados
           path: |
-            apps/web/test-results-e2e-acesso
-            apps/web/playwright-report-e2e-acesso
+            apps/web/test-results-e2e*
+            apps/web/playwright-report-e2e*
           retention-days: 7
 
   # Protótipo do app (issue #19): exporta o Expo web, roda o axe em toda tela nos dois aparelhos e nos

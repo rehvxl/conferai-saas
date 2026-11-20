@@ -1,24 +1,19 @@
 import postgres from "postgres";
 import { processarProximoJob } from "../fila/executar.ts";
 import { criarLogger } from "../logs.ts";
+import { modulos } from "../modulos.ts";
 import type { Portas } from "../portas.ts";
-import { criarPortaReceitaHttp } from "../tabelas/porta-receita.ts";
-import { enfileirarSincronizacaoDiariaSeNecessario, iniciarAgendamentoDiario } from "./agendar.ts";
 import { carregarConfigWorker } from "./config.ts";
 
 const config = carregarConfigWorker(process.env);
 const log = criarLogger(config.LOG_LEVEL).child({ servico: "worker", workerId: config.WORKER_ID });
 const sql = postgres(config.DATABASE_URL, { max: 4 });
 
-const portas: Portas = {
-  email: { enviar: async () => {} },
-  receita: criarPortaReceitaHttp(config.RECEITA_BASE_URL),
-};
-
-const pararAgendamento = iniciarAgendamentoDiario(config.SINCRONIZACAO_CRON_UTC_HORA, async () => {
-  await enfileirarSincronizacaoDiariaSeNecessario(sql);
-  log.info("sincronização diária das tabelas enfileirada");
-});
+// Cada módulo declara as portas, os agendamentos e os jobs do worker (`worker` do `modulo.ts` dele).
+const portas = Object.assign({}, ...modulos.map((m) => m.worker?.portas?.(config))) as Portas;
+const pararAgendamentos = modulos.flatMap(
+  (m) => m.worker?.agendar?.({ sql, log, env: config }) ?? [],
+);
 
 let ativo = true;
 
@@ -33,7 +28,7 @@ const loop = async () => {
 
 const encerrar = async () => {
   ativo = false;
-  pararAgendamento();
+  for (const parar of pararAgendamentos) parar();
   await sql.end();
 };
 

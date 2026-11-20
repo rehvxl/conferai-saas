@@ -1,13 +1,10 @@
-// Manifesto dos protótipos da onda 3, Auditoria (issue #18). Fica em arquivo próprio para a onda 3 e a
-// onda 2 não editarem a mesma lista; `rotas.ts` só o reúne. Mesmos campos e mesma regra: tela nova entra
-// aqui uma vez e passa a ser conferida pelo axe, pelo teclado e pelo índice `/prototipos`.
-import type { TelaPrototipada } from "./rotas";
+// Telas do protótipo da área "Auditoria". Área nova: arquivo novo em `areas/` e uma linha em `rotas.ts`.
+import { E, type TelaPrototipada } from "./comuns";
 
-const E = "/empresas/e_7k2m9q";
 const A = `${E}/auditorias`;
 const R = `${A}/aud_5k8n2`;
 
-export const telasDaOnda3: TelaPrototipada[] = [
+export const telasAuditoria: TelaPrototipada[] = [
   {
     id: "U1",
     titulo: "Auditorias da Empresa atendida",

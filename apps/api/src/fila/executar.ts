@@ -1,7 +1,8 @@
 import type postgres from "postgres";
 import type { Logger } from "../logs.ts";
+import type { Modulo } from "../modulo.ts";
+import { modulos } from "../modulos.ts";
 import type { Portas } from "../portas.ts";
-import { executarSincronizacaoComPortas } from "../tabelas/sincronizar.ts";
 import { concluirJob, falharJob, type JobReservado, reservarProximo } from "./fila.ts";
 
 export const executarJobReservado = async (
@@ -9,14 +10,12 @@ export const executarJobReservado = async (
   log: Logger,
   portas: Portas,
   job: JobReservado,
+  lista: readonly Modulo[] = modulos,
 ) => {
-  switch (job.tipo) {
-    case "sincronizar_tabelas":
-      await executarSincronizacaoComPortas(sql, log, portas);
-      return;
-    default:
-      throw new Error(`tipo de job desconhecido: ${job.tipo}`);
-  }
+  // Cada módulo declara os tipos de job que executa (`worker.jobs` do `modulo.ts` dele).
+  const executar = lista.find((m) => m.worker?.jobs?.[job.tipo])?.worker?.jobs?.[job.tipo];
+  if (!executar) throw new Error(`tipo de job desconhecido: ${job.tipo}`);
+  await executar({ sql, log, portas });
 };
 
 export const processarProximoJob = async (
@@ -24,12 +23,13 @@ export const processarProximoJob = async (
   log: Logger,
   portas: Portas,
   reservadoPor: string,
+  lista: readonly Modulo[] = modulos,
 ) => {
   const job = await reservarProximo(sql, reservadoPor);
   if (!job) return false;
 
   try {
-    await executarJobReservado(sql, log, portas, job);
+    await executarJobReservado(sql, log, portas, job, lista);
     await concluirJob(sql, job.id);
     log.info({ jobId: job.id, tipo: job.tipo }, "job concluído");
   } catch (erro) {
