@@ -198,7 +198,9 @@ test("S3: simula avulsa sem gravar e salva numa Empresa atendida", async ({ brow
 
   await expect(page.getByRole("heading", { name: "Resultado da Simulação avulsa" })).toBeVisible();
   await expect(page.getByText("Esta Simulação não está salva")).toBeVisible();
-  const resultadoDaAvulsa = page.getByRole("region", { name: "CBS, IBS e Imposto Seletivo por Item" });
+  const resultadoDaAvulsa = page.getByRole("region", {
+    name: "CBS, IBS e Imposto Seletivo por Item",
+  });
   await expect(resultadoDaAvulsa.getByRole("row", { name: /Leite avulso/ })).toContainText(
     "Informada à mão",
   );
