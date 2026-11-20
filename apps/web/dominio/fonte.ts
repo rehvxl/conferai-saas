@@ -41,6 +41,11 @@ import {
   obterImportacaoDaApi,
   obterItemDaApi,
 } from "./fonte-api";
+import {
+  itensParaSimularDaApi,
+  listarSimulacoesDaApi,
+  obterSimulacaoDaApi,
+} from "./fonte-simulacao";
 import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
 import {
   type Assinatura,
@@ -54,6 +59,7 @@ import {
   type NomeTabela,
   type ProjecaoDaEmpresa,
   type ResultadoConsultaCnpj,
+  type ResumoDeSimulacao,
   type Simulacao,
   type Transicao,
   type Uso,
@@ -238,7 +244,8 @@ export const obterImportacao = async (
 export const listarSimulacoes = async (
   empresaId: string,
   f: { q?: string; desatualizadas?: boolean; pagina?: number },
-) => {
+): Promise<Pagina<ResumoDeSimulacao> & { totalSalvas: number }> => {
+  if (apiIntegrada()) return listarSimulacoesDaApi(empresaId, f, TAMANHO_DA_PAGINA);
   const q = sem((f.q ?? "").trim());
   const todas = simulacoes.filter((s) => s.empresaId === empresaId);
   const lista = todas
@@ -246,23 +253,39 @@ export const listarSimulacoes = async (
     .filter(
       (s) =>
         !q || s.numero.includes(q) || sem(s.itens.map((i) => i.descricao).join(" ")).includes(q),
-    );
+    )
+    .map((s) => ({
+      id: s.id,
+      numero: s.numero,
+      dataOperacao: s.dataOperacao,
+      uf: s.uf,
+      totalItens: s.itens.length,
+      devido: s.totais.devido,
+      versao: s.versao,
+    }));
   return { ...paginar(lista, f.pagina ?? 1), totalSalvas: todas.length };
 };
 
+// Com a API, a Simulação avulsa não é gravada: não há o que ler dela.
 export const obterSimulacao = async (
   empresaId: string | undefined,
   id: string,
-): Promise<Simulacao | null> =>
-  simulacoes.find((s) => s.empresaId === empresaId && (s.id === id || s.numero === id)) ??
-  (id === "avulsa" ? (simulacoes.find((s) => s.id === "s_avulsa") ?? null) : null);
+): Promise<Simulacao | null> => {
+  if (apiIntegrada()) return empresaId ? obterSimulacaoDaApi(empresaId, id) : null;
+  return (
+    simulacoes.find((s) => s.empresaId === empresaId && (s.id === id || s.numero === id)) ??
+    (id === "avulsa" ? (simulacoes.find((s) => s.id === "s_avulsa") ?? null) : null)
+  );
+};
 
 export const refazerComVersaoVigente = async (s: Simulacao) => simulacaoDaVersaoVigente(s);
 
 export const itensParaSimular = async (empresaId: string) =>
-  itensDaEmpresa(empresaId)
-    .filter((i) => i.classificacao)
-    .slice(0, 12);
+  apiIntegrada()
+    ? itensParaSimularDaApi(empresaId)
+    : itensDaEmpresa(empresaId)
+        .filter((i) => i.classificacao)
+        .slice(0, 12);
 
 // ---- Tabelas e Versões -------------------------------------------------------------------------
 

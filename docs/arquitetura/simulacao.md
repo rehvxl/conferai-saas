@@ -33,3 +33,15 @@ Os arquivos são gerados **a partir do que está salvo**; não recalculam tribut
 - CSV: somente a aba de Itens, com o mesmo cabeçalho textual.
 
 Implementação: `apps/api/src/simulacao/exportacao/` (`pdf.ts`, `planilha.ts`, `contexto.ts`, `fontes.ts`). Caso de uso exposto em `Simulacoes.contextoExportacao`.
+## Listagem
+
+`GET /empresas-atendidas/{empresaId}/simulacoes` devolve a lista paginada com UF e total de Itens por linha e `totalSalvas`. `q` busca pelo número ou pela descrição de um Item; `desatualizadas=1` traz só as de Versão anterior à vigente.
+
+## Telas (S1 a S5)
+
+Com `API_URL` as telas de Simulação leem e gravam pela API (`apps/web/dominio/fonte-simulacao.ts`, ações em `apps/web/app/(painel)/simulacao/acoes.ts`); sem ela valem os dados ilustrativos dos protótipos.
+
+- **S2 e S3** mandam só Itens do catálogo (`itemId`) ou, na avulsa, NCM/NBS e cClassTrib; o CST vem da tabela do cClassTrib na data da operação. A Versão dita antes de simular é a vigente na data escolhida. A recusa do motor aponta a linha pelo caminho `#/itens/{indice}`.
+- **S4** mostra a memória de cálculo completa por Item (base, alíquota, redução, diferimento e a fórmula de cada etapa) e o bloco de rastreabilidade. Código informado à mão não tem estado de Classificação nem base legal. O menu Exportar baixa PDF, planilha e CSV pela rota `/simulacoes/{id}/exportar.*` da web, que repassa a sessão à API.
+- **S5**: refazer grava uma Simulação nova (consome o limite do Plano), então a tela pede para refazer e só depois abre a comparação (`?refeita=`). Salvar uma Simulação avulsa grava a mesma entrada na Empresa atendida e consome mais uma Simulação do limite.
+- A aba Transição (onda 2) fica fora com a API.
