@@ -47,6 +47,12 @@ export type Contexto = {
 
 export type ContextoDeJob = { sql: postgres.Sql; log: Logger; portas: Portas; job: JobReservado };
 
+// Objeto JSON serializável com os dados de uma Conta num módulo (exportação LGPD).
+export type DadosExportacaoConta = Record<string, unknown>;
+type Db = ReturnType<typeof drizzle>;
+// Transação Drizzle passada entre os ganchos de exclusão LGPD na mesma `db.transaction`.
+export type TransacaoDoModulo = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 // A parte do módulo que roda no worker (`pnpm worker`).
 export type ModuloWorker<B extends z.ZodType = z.ZodType> = {
   // Variáveis de ambiente que só o worker lê.
@@ -76,6 +82,10 @@ export type Modulo<A extends z.ZodType = z.ZodType, B extends z.ZodType = z.ZodT
   criar?(contexto: Contexto): unknown;
   rotas?(app: OpenAPIHono<Ambiente>, contexto: Contexto): void;
   worker?: ModuloWorker<B>;
+  // LGPD: exportação e exclusão de dados da Conta (docs/arquitetura/lgpd.md). Módulos sem dado de Conta
+  // não declaram os ganchos; o orquestrador `lgpd` percorre `modulos` e chama quem tiver.
+  exportarDadosDaConta?(contaId: string, db: Contexto["db"]): Promise<DadosExportacaoConta>;
+  excluirDadosDaConta?(contaId: string, tx: TransacaoDoModulo): Promise<void>;
 };
 
 // União de tipos para interseção (a configuração de todos os módulos numa só).

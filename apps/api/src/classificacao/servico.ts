@@ -620,7 +620,22 @@ export const criarClassificacao = ({
     return tarefa;
   };
 
-  const avulsa = async (contaId: string, entrada: ClassificacaoAvulsaEntrada) => {
+  type OpcoesClassificacaoAvulsa = {
+    consumirPlano?: boolean;
+    ia?: { ignorarOrcamento?: boolean; registrarCusto?: boolean };
+  };
+
+  type ResultadoClassificacaoAvulsa = ClassificacaoAvulsa & {
+    confiancaNumerica?: number;
+    custoEstimadoUsd?: number;
+  };
+
+  const classificarAvulsa = async (
+    contaId: string,
+    entrada: ClassificacaoAvulsaEntrada,
+    opcoes: OpcoesClassificacaoAvulsa = {},
+  ): Promise<ResultadoClassificacaoAvulsa> => {
+    const consumirPlano = opcoes.consumirPlano !== false;
     const codigo = normalizarCodigoDoItem(entrada.tipo, entrada.codigo ?? null);
     if (codigo === undefined)
       throw new RequisicaoInvalida([
@@ -640,7 +655,7 @@ export const criarClassificacao = ({
         });
         const [unico] = candidatos;
         if (candidatos.length === 1 && unico) {
-          await planos.registrarConsumo(contaId, "classificacao");
+          if (consumirPlano) await planos.registrarConsumo(contaId, "classificacao");
           return sugestaoAvulsaDe("regra", codigo, {
             versao,
             cClassTrib: unico,
@@ -653,12 +668,15 @@ export const criarClassificacao = ({
     }
 
     const { id: versaoId } = await tabelas.resolverVersao({});
-    const sugestao = await sugestaoIa().sugerirClassificacao({
-      contaId,
-      empresaAtendidaId: contaId,
-      item: itemSugestao,
-      versaoTabelasId: versaoId,
-    });
+    const sugestao = await sugestaoIa().sugerirClassificacao(
+      {
+        contaId,
+        empresaAtendidaId: contaId,
+        item: itemSugestao,
+        versaoTabelasId: versaoId,
+      },
+      opcoes.ia,
+    );
     const ncmNbs = codigo ?? sugestao.ncm?.replace(/\D/g, "") ?? sugestao.nbs ?? "";
     if (!ncmNbs) throw new ItemSemCodigo();
     const resposta = await conferirNaVersao(
@@ -668,20 +686,33 @@ export const criarClassificacao = ({
       versaoId,
     );
     if (!resposta) throw new CClassTribInexistente();
-    await planos.registrarConsumo(contaId, "classificacao");
+    if (consumirPlano) await planos.registrarConsumo(contaId, "classificacao");
     const motivoRevisao =
       sugestao.aRevisar && sugestao.motivoRevisao
         ? sugestao.motivoRevisao
         : sugestao.aRevisar
           ? "A validação da sugestão por IA pediu revisão humana."
           : null;
-    return sugestaoAvulsaDe("ia", ncmNbs, resposta, {
-      aRevisarMotivo: motivoRevisao,
-      justificativa: sugestao.justificativa,
-      confianca: confiancaPorExtenso(sugestao.confianca),
-      modelo: sugestao.modelo,
-    });
+    return {
+      ...sugestaoAvulsaDe("ia", ncmNbs, resposta, {
+        aRevisarMotivo: motivoRevisao,
+        justificativa: sugestao.justificativa,
+        confianca: confiancaPorExtenso(sugestao.confianca),
+        modelo: sugestao.modelo,
+      }),
+      confiancaNumerica: sugestao.confianca,
+      custoEstimadoUsd: sugestao.custoEstimadoUsd,
+    };
   };
+
+  const avulsa = (contaId: string, entrada: ClassificacaoAvulsaEntrada) =>
+    classificarAvulsa(contaId, entrada);
+
+  const avaliarCaso = (contaId: string, entrada: ClassificacaoAvulsaEntrada) =>
+    classificarAvulsa(contaId, entrada, {
+      consumirPlano: false,
+      ia: { ignorarOrcamento: true, registrarCusto: false },
+    });
 
   return {
     obter,
@@ -698,6 +729,7 @@ export const criarClassificacao = ({
     iniciarClassificarTodos,
     obterTarefaClassificarTodos,
     avulsa,
+    avaliarCaso,
   };
 };
 

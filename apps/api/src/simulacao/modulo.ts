@@ -1,3 +1,4 @@
+import { ganchosLgpdSimulacao } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { registrarSimulacao } from "./rotas.ts";
 import { criarSimulacao, type Simulacoes } from "./servico.ts";
@@ -21,4 +22,5 @@ export const moduloSimulacao = definirModulo({
       agora,
     }),
   rotas: (app, { servicos }) => registrarSimulacao(app, servicos.simulacao),
+  ...ganchosLgpdSimulacao,
 });

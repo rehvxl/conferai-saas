@@ -10,4 +10,6 @@ export type PortaStripe = {
     urlCancelamento: string;
   }): Promise<{ url: string }>;
   criarSessaoDoPortal(pedido: { clienteId: string; urlRetorno: string }): Promise<{ url: string }>;
+  // Encerra a cobrança imediatamente (exclusão LGPD da Conta; issue #38).
+  cancelarAssinatura(assinaturaStripeId: string): Promise<void>;
 };

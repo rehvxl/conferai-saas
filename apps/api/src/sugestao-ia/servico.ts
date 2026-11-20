@@ -90,13 +90,17 @@ export const criarSugestaoIa = ({
     });
   };
 
-  const sugerirClassificacao = async (params: {
-    contaId: string;
-    empresaAtendidaId: string;
-    item: ItemSugestao;
-    versaoTabelasId: string;
-  }): Promise<SugestaoClassificacao> => {
+  const sugerirClassificacao = async (
+    params: {
+      contaId: string;
+      empresaAtendidaId: string;
+      item: ItemSugestao;
+      versaoTabelasId: string;
+    },
+    opcoes?: { ignorarOrcamento?: boolean; registrarCusto?: boolean },
+  ): Promise<SugestaoClassificacao> => {
     void params.empresaAtendidaId;
+    const deveRegistrarCusto = opcoes?.registrarCusto !== false;
     try {
       await tabelas.resolverVersao({ versaoId: params.versaoTabelasId });
     } catch {
@@ -135,7 +139,7 @@ export const criarSugestaoIa = ({
       candidatosIniciais,
     );
 
-    await exigirOrcamento(params.contaId, 0.001);
+    if (!opcoes?.ignorarOrcamento) await exigirOrcamento(params.contaId, 0.001);
 
     const chamadaModelo = await modeloIA.sugerir({
       descricao: params.item.descricao,
@@ -174,14 +178,16 @@ export const criarSugestaoIa = ({
     };
 
     await db.insert(cacheEntrada).values({ hash, resultado }).onConflictDoNothing();
-    await registrarCusto(
-      params.contaId,
-      hash,
-      chamadaModelo.modelo,
-      chamadaModelo.tokensEntrada,
-      chamadaModelo.tokensSaida,
-      chamadaModelo.custoEstimadoUsd,
-    );
+    if (deveRegistrarCusto) {
+      await registrarCusto(
+        params.contaId,
+        hash,
+        chamadaModelo.modelo,
+        chamadaModelo.tokensEntrada,
+        chamadaModelo.tokensSaida,
+        chamadaModelo.custoEstimadoUsd,
+      );
+    }
 
     log.info(
       {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ganchosLgpdAssinaturas } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { opcional } from "../opcional.ts";
 import type { PortaStripe } from "./porta-stripe.ts";
@@ -76,4 +77,5 @@ export const moduloAssinaturas = definirModulo({
     });
   },
   rotas: (app) => registrarAssinaturas(app),
+  ...ganchosLgpdAssinaturas,
 });

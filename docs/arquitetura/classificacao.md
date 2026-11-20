@@ -40,6 +40,8 @@ O histórico não se apaga, e o `registro` referencia o Item **sem `cascade`**. 
 
 Alternativa não adotada: arquivar o Item. Pediria estado e filtro novos no catálogo; fica como evolução se o contador precisar tirar da lista um Item com histórico. Excluir a Conta ou a Empresa atendida continua apagando tudo (`on delete cascade` das duas), como a saída de dados da LGPD exige. Não há trigger no Postgres impedindo `update`/`delete` em `registro`: a garantia está em o módulo só inserir.
 
+**Exceção (exclusão LGPD da Conta, história 8).** Quando a Conta exerce o direito de exclusão (`POST /contas/eu/exclusao`), o gancho `excluirDadosDaConta` apaga **todos** os registros da Conta, inclusive confirmados — única situação em que o histórico deixa de ser só acréscimo. Ver [`lgpd.md`](lgpd.md).
+
 ## Interface pública
 
 `obter`, `pedir`, `confirmar`, `reabrir`, `corrigir`, `revisar` (rotas sob `/empresas-atendidas/{empresaId}/itens/{itemId}/classificacao`), e, para o `catalogo`: `atuais` (estado e resumo de cada Item da Empresa), `contagensDaConta`, `exigirCodigoLivre`, `reavaliar` e `liberarParaExclusao`. O `catalogo` e este módulo se usam um ao outro; o `catalogo` pega o serviço deste módulo por função (`() => servicos.classificacao`) para a criação dos dois não virar ciclo.

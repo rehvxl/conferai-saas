@@ -1,3 +1,4 @@
+import { ganchosLgpdImportacao } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { registrarImportacao } from "./rotas.ts";
 import { criarImportacao, type ImportacaoDeItens } from "./servico.ts";
@@ -17,4 +18,5 @@ export const moduloImportacao = definirModulo({
       empresasAtendidas: servicos.empresasAtendidas,
     }),
   rotas: (app) => registrarImportacao(app),
+  ...ganchosLgpdImportacao,
 });
