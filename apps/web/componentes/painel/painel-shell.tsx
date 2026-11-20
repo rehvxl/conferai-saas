@@ -27,8 +27,8 @@ const link =
 
 // Destinos da paleta e dos atalhos `g` (arquitetura de informação, 4.2 e 4.3). `i`, `s` e `a` valem para a
 // Empresa ativa; sem ela, levam à lista de Empresas atendidas.
-const irParaDestinos = (ativaId: string) => {
-  const e = (secao: string) => `/empresas/${ativaId}/${secao}`;
+const irParaDestinos = (ativaId?: string) => {
+  const e = (secao: string) => (ativaId ? `/empresas/${ativaId}/${secao}` : "/empresas");
   return [
     { id: "empresas", rotulo: "Empresas atendidas", atalho: "g e", href: "/empresas" },
     { id: "itens", rotulo: "Itens", atalho: "g i", href: e("itens") },
@@ -41,13 +41,16 @@ const irParaDestinos = (ativaId: string) => {
   ];
 };
 
-const acoesDaPaleta = (ativaId: string) => [
-  { id: "nova-empresa", rotulo: "Nova Empresa atendida", href: "/empresas/nova" },
-  { id: "novo-item", rotulo: "Novo Item", href: `/empresas/${ativaId}/itens/novo` },
-  { id: "importar", rotulo: "Importar planilha", href: `/empresas/${ativaId}/itens/importar` },
-  { id: "nova-simulacao", rotulo: "Nova Simulação", href: `/empresas/${ativaId}/simulacoes/nova` },
-  { id: "nova-auditoria", rotulo: "Nova Auditoria", href: `/empresas/${ativaId}/auditorias/nova` },
-];
+const acoesDaPaleta = (ativaId?: string) => {
+  const e = (secao: string) => (ativaId ? `/empresas/${ativaId}/${secao}` : "/empresas");
+  return [
+    { id: "nova-empresa", rotulo: "Nova Empresa atendida", href: "/empresas/nova" },
+    { id: "novo-item", rotulo: "Novo Item", href: e("itens/novo") },
+    { id: "importar", rotulo: "Importar planilha", href: e("itens/importar") },
+    { id: "nova-simulacao", rotulo: "Nova Simulação", href: e("simulacoes/nova") },
+    { id: "nova-auditoria", rotulo: "Nova Auditoria", href: e("auditorias/nova") },
+  ];
+};
 
 export const gruposDeAtalhos: GrupoDeAtalhos[] = [
   {
@@ -176,11 +179,11 @@ const Interior = ({
     router.refresh();
   };
 
-  const ativa =
-    empresas.find((e) => e.id === empresaId) ??
-    (empresas.find((e) => !e.arquivada) as EmpresaAtendida);
-  const destinos = useMemo(() => irParaDestinos(ativa.id), [ativa.id]);
-  const acoes = useMemo(() => acoesDaPaleta(ativa.id), [ativa.id]);
+  // Carteira vazia (primeiro uso, ou sem sessão numa tela pública): sem Empresa ativa, os destinos por
+  // Empresa levam à lista.
+  const ativa = empresas.find((e) => e.id === empresaId) ?? empresas.find((e) => !e.arquivada);
+  const destinos = useMemo(() => irParaDestinos(ativa?.id), [ativa?.id]);
+  const acoes = useMemo(() => acoesDaPaleta(ativa?.id), [ativa?.id]);
   useAtalhosGlobais({
     destinos: Object.fromEntries(destinos.map((d) => [d.atalho.slice(2), d.href])),
     aoPedirAjuda: () => setAtalhosAbertos(true),
@@ -217,11 +220,15 @@ const Interior = ({
       className="min-w-0 max-w-full gap-2"
     >
       <IconeBusca className="shrink-0 lg:hidden" />
-      <span className="truncate max-lg:sr-only">{ativa.nomeCurto}</span>
-      <span className="texto-codigo hidden xl:inline">{ativa.cnpj}</span>
+      <span className="truncate max-lg:sr-only">
+        {ativa ? ativa.nomeCurto : "Nenhuma Empresa atendida"}
+      </span>
+      {ativa && <span className="texto-codigo hidden xl:inline">{ativa.cnpj}</span>}
       {/* O nome acessível começa pelo texto visível (WCAG 2.5.3) e diz o que o botão faz. */}
       <span className="sr-only">
-        , trocar de Empresa atendida. Ativa: {ativa.razaoSocial}, CNPJ {ativa.cnpj}
+        {ativa
+          ? `, trocar de Empresa atendida. Ativa: ${ativa.razaoSocial}, CNPJ ${ativa.cnpj}`
+          : ", busca e comandos. Cadastre uma Empresa atendida para começar"}
       </span>
     </Botao>
   );

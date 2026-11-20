@@ -24,7 +24,7 @@ describe("GET /saude", () => {
     const app = criarApp({
       sql: semBanco,
       log: criarLogger("silent"),
-      portas: { email: { enviar: async () => {} } },
+      portas: { email: { enviar: async () => {} }, cnpj: { consultar: async () => null } },
       contas: {
         segredo: "s".repeat(32),
         urlApi: "http://api.teste",

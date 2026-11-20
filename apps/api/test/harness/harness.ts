@@ -7,6 +7,7 @@ import { aplicarMigracoes } from "../../src/banco/migrar.ts";
 import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
+import { criarCnpjFake } from "./cnpj-fake.ts";
 import { criarEmailFake, tokenDoEmail } from "./email-fake.ts";
 import { criarGoogleFake, type PerfilGoogle } from "./google-fake.ts";
 import { assinarCorpo, criarStripeFake, PRECO_PRO, SEGREDO_DO_WEBHOOK } from "./stripe-fake.ts";
@@ -90,11 +91,17 @@ export const criarHarness = async (
   const log = criarLogger("info", destino);
 
   const email = criarEmailFake();
+  const cnpj = criarCnpjFake();
   const stripe = criarStripeFake();
   const app = criarApp({
     sql,
     log,
-    portas: { email: email.porta, ...(!semStripe && { stripe: stripe.porta }), ...fakes },
+    portas: {
+      email: email.porta,
+      cnpj: cnpj.porta,
+      ...(!semStripe && { stripe: stripe.porta }),
+      ...fakes,
+    },
     assinaturas: semStripe
       ? undefined
       : { precoPro: PRECO_PRO, segredoDoWebhook: SEGREDO_DO_WEBHOOK },
@@ -207,6 +214,7 @@ export const criarHarness = async (
     sql,
     entrarComGoogle,
     requisitar,
+    cnpj,
     stripe,
     enviarWebhook,
     cadastrar,

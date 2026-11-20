@@ -2,6 +2,7 @@
 // contratos Zod de `@conferai/contratos` passam a ser a fonte e estes tipos viram `z.infer` deles, sem
 // mudar as telas. Termos do `GLOSSARY.md`. Dinheiro e alíquota viajam como texto decimal ("1250.00",
 // "9.0000"), nunca como `number` (CODING_STANDARDS.md, Dinheiro e cálculo).
+import type { SituacaoCadastral } from "@conferai/contratos";
 import type { BaseLegal } from "../componentes/ui/citacao-base-legal";
 import type { EtapaCalculo } from "../componentes/ui/memoria-calculo";
 import type { EmpresaAtendida as EmpresaDaPaleta } from "../componentes/ui/paleta-comandos";
@@ -31,16 +32,20 @@ export type EmpresaAtendida = EmpresaDaPaleta & {
   cnae: string;
   municipio: string;
   uf: string;
-  situacaoCadastral: "ativa" | "baixada";
+  situacaoCadastral: SituacaoCadastral;
   arquivada: boolean;
   totalItens: number;
   pendencias: Pendencias;
 };
 
-export type DadosPublicosDoCnpj = Pick<
-  EmpresaAtendida,
-  "razaoSocial" | "nomeFantasia" | "cnae" | "municipio" | "uf" | "regime" | "situacaoCadastral"
->;
+// O regime não vem da fonte pública (só a opção pelo Simples Nacional): quando falta, o contador escolhe.
+export type DadosPublicosDoCnpj = Omit<
+  Pick<
+    EmpresaAtendida,
+    "razaoSocial" | "nomeFantasia" | "cnae" | "municipio" | "uf" | "regime" | "situacaoCadastral"
+  >,
+  "regime"
+> & { regime: string | null };
 
 export type ResultadoConsultaCnpj =
   | { tipo: "ok"; dados: DadosPublicosDoCnpj }

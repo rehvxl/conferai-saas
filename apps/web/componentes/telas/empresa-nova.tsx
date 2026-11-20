@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
-import { consultarCnpj } from "../../dominio/fonte";
-import type { DadosPublicosDoCnpj, ResultadoConsultaCnpj } from "../../dominio/tipos";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  cadastrarEmpresa,
+  consultarCnpjDaEmpresa,
+  type DadosDaEmpresaNoForm,
+} from "../../app/(painel)/empresas/acoes";
+import type { DadosPublicosDoCnpj } from "../../dominio/tipos";
 import { Aviso, AvisoLimitePlano } from "../ui/aviso";
 import { Botao } from "../ui/botao";
-import { Campo, CampoCnpj, CampoTexto, Select } from "../ui/campo";
+import { Campo, CampoCnpj } from "../ui/campo";
 import { limparCnpj, mascararCnpj, mensagemDoCnpj, problemaDoCnpj } from "../ui/cnpj";
+import { CamposDaEmpresa } from "./empresa-campos";
 
 const _link = "text-nota underline underline-offset-2 rounded-sm";
 const verPlano = (
@@ -34,30 +39,39 @@ type Fase =
   | "nao-encontrado"
   | "indisponivel";
 
+// `uso` é o do Plano da Conta (a API faz valer o limite de qualquer forma); nos protótipos vale 1 de 1.
 export const FormularioNovaEmpresa = ({
   limite,
   consultaIndisponivel,
+  uso = { usadas: 1, limite: 1, plano: "Gratuito" },
 }: {
   limite: boolean;
   consultaIndisponivel: boolean;
+  uso?: { usadas: number; limite: number; plano: string };
 }) => {
   const router = useRouter();
   const [cnpj, setCnpj] = useState("");
   const [erroCnpj, setErroCnpj] = useState<string>();
   const [fase, setFase] = useState<Fase>("digitando");
-  const [dados, setDados] = useState<DadosPublicosDoCnpj>();
-  const [regime, setRegime] = useState("");
+  const [situacao, setSituacao] = useState<DadosPublicosDoCnpj["situacaoCadastral"]>();
+  const [valores, setValores] = useState<DadosDaEmpresaNoForm>();
+  const [erroAoSalvar, setErroAoSalvar] = useState<string>();
+  const [salvando, setSalvando] = useState(false);
+  // Resposta de uma consulta antiga não pode sobrescrever a do CNPJ que o contador digitou depois.
+  const ultimaConsulta = useRef(0);
 
   const consultar = async (texto: string) => {
+    const minha = ++ultimaConsulta.current;
     setFase("consultando");
-    // Latência simulada: o estado "consultando" precisa existir de verdade na integração.
-    await new Promise((r) => setTimeout(r, 500));
-    const r: ResultadoConsultaCnpj = consultaIndisponivel
-      ? { tipo: "indisponivel" }
-      : await consultarCnpj(texto);
+    setErroAoSalvar(undefined);
+    const r = consultaIndisponivel
+      ? ({ tipo: "indisponivel" } as const)
+      : await consultarCnpjDaEmpresa(texto);
+    if (minha !== ultimaConsulta.current) return;
     if (r.tipo === "ok" || r.tipo === "baixado") {
-      setDados(r.dados);
-      setRegime(r.dados.regime);
+      const { situacaoCadastral, regime, ...resto } = r.dados;
+      setSituacao(situacaoCadastral);
+      setValores({ ...resto, regime: regime ?? "" });
     }
     setFase(r.tipo === "ok" ? "preenchido" : r.tipo);
   };
@@ -78,6 +92,7 @@ export const FormularioNovaEmpresa = ({
   }, []);
 
   const aoMudarCnpj = (v: string) => {
+    ultimaConsulta.current++;
     setCnpj(v);
     setErroCnpj(undefined);
     setFase("digitando");
@@ -89,16 +104,44 @@ export const FormularioNovaEmpresa = ({
     }
   };
 
-  const salvar = (e: FormEvent) => {
+  const salvar = async (e: FormEvent) => {
     e.preventDefault();
-    router.push("/empresas/e_1y9z3k");
+    if (!valores) return;
+    setSalvando(true);
+    setErroAoSalvar(undefined);
+    const r = await cadastrarEmpresa(limparCnpj(cnpj), {
+      ...valores,
+      razaoSocial: valores.razaoSocial.trim(),
+      cnae: valores.cnae.trim(),
+      municipio: valores.municipio.trim(),
+      uf: valores.uf.trim(),
+    });
+    if (r.ok) router.push(`/empresas/${r.id}`);
+    else {
+      setErroAoSalvar(r.erro);
+      setSalvando(false);
+    }
   };
 
-  const podeSalvar = fase === "preenchido" && !limite;
+  const podeSalvar =
+    fase === "preenchido" &&
+    !limite &&
+    !salvando &&
+    !!valores?.regime &&
+    !!valores.razaoSocial.trim() &&
+    !!valores.cnae.trim() &&
+    !!valores.municipio.trim() &&
+    valores.uf.trim().length === 2;
   return (
     <form noValidate onSubmit={salvar} className="flex max-w-2xl flex-col gap-6">
       {limite && (
-        <AvisoLimitePlano recurso="empresa" usado={1} limite={1} plano="Gratuito" acao={verPlano} />
+        <AvisoLimitePlano
+          recurso="empresa"
+          usado={uso.usadas}
+          limite={uso.limite}
+          plano={uso.plano}
+          acao={verPlano}
+        />
       )}
       <Campo
         rotulo="CNPJ"
@@ -137,42 +180,33 @@ export const FormularioNovaEmpresa = ({
           O CNPJ digitado foi mantido.
         </Aviso>
       )}
-      {fase === "preenchido" && dados && (
+      {fase === "preenchido" && valores && (
         <>
-          <Aviso tom="sucesso" titulo="Dados preenchidos a partir dos dados públicos">
-            Confira e corrija o que estiver desatualizado antes de salvar.
-          </Aviso>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo rotulo="Razão social">
-              {(p) => <CampoTexto {...p} defaultValue={dados.razaoSocial} />}
-            </Campo>
-            <Campo rotulo="Nome fantasia">
-              {(p) => <CampoTexto {...p} defaultValue={dados.nomeFantasia} />}
-            </Campo>
-            <Campo rotulo="CNAE principal">
-              {(p) => <CampoTexto {...p} className="texto-codigo" defaultValue={dados.cnae} />}
-            </Campo>
-            <Campo rotulo="Regime">
-              {(p) => (
-                <Select
-                  {...p}
-                  value={regime}
-                  onValueChange={setRegime}
-                  opcoes={["Lucro Presumido", "Lucro Real", "Simples Nacional"].map((r) => ({
-                    valor: r,
-                    rotulo: r,
-                  }))}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Município">
-              {(p) => <CampoTexto {...p} defaultValue={dados.municipio} />}
-            </Campo>
-            <Campo rotulo="UF">
-              {(p) => <CampoTexto {...p} defaultValue={dados.uf} maxLength={2} />}
-            </Campo>
-          </div>
+          {situacao === "inapta" || situacao === "suspensa" ? (
+            <Aviso
+              tom="aviso"
+              titulo={`Este CNPJ está ${situacao === "inapta" ? "inapto" : "suspenso"} na Receita`}
+            >
+              Dá para cadastrar, mas confira a situação do cliente. Corrija o que estiver
+              desatualizado antes de salvar.
+            </Aviso>
+          ) : (
+            <Aviso tom="sucesso" titulo="Dados preenchidos a partir dos dados públicos">
+              Confira e corrija o que estiver desatualizado antes de salvar.
+            </Aviso>
+          )}
+          {!valores.regime && (
+            <Aviso tom="info" titulo="Escolha o regime tributário">
+              Os dados públicos não informam o regime fora do Simples Nacional.
+            </Aviso>
+          )}
+          <CamposDaEmpresa valores={valores} aoMudar={setValores} />
         </>
+      )}
+      {erroAoSalvar && (
+        <Aviso tom="erro" titulo="Não foi possível cadastrar a Empresa atendida">
+          {erroAoSalvar}
+        </Aviso>
       )}
       <div className="flex flex-wrap gap-2">
         <Botao

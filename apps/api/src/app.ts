@@ -16,6 +16,11 @@ import {
   exigirOrigemConfiavel,
   registrarContas,
 } from "./contas/index.ts";
+import {
+  contarEmpresasDaConta,
+  criarEmpresasAtendidas,
+  registrarEmpresasAtendidas,
+} from "./empresas-atendidas/index.ts";
 import { converterErro, RequisicaoInvalida, RotaNaoEncontrada } from "./erros.ts";
 import type { Logger } from "./logs.ts";
 import { criarPlanos, registrarPlanos } from "./planos/index.ts";
@@ -26,7 +31,8 @@ import { registrarRotasTabelas } from "./tabelas/rotas.ts";
 export type Dependencias = {
   sql: postgres.Sql;
   log: Logger;
-  portas: Portas;
+  // A API exige a fonte de CNPJ; o worker (que não atende rotas) não a usa.
+  portas: Portas & Required<Pick<Portas, "cnpj">>;
   contas: ConfigContas;
   // Login com Google: `{ google: { clientId, clientSecret } }`. Sem isso o provedor fica desligado.
   provedoresSociais?: DependenciasAuth["provedoresSociais"];
@@ -34,8 +40,7 @@ export type Dependencias = {
   assinaturas?: Pick<ConfigAssinaturas, "precoPro" | "segredoDoWebhook">;
   // Relógio injetável: o mês do consumo e o fim das concessões dependem dele.
   agora?: () => Date;
-  // Empresas atendidas da Conta, arquivadas inclusive (Q12). O módulo de Empresas atendidas entra aqui
-  // quando existir; até lá nenhuma Conta tem Empresa atendida.
+  // Substitui a contagem real de Empresas atendidas (arquivadas inclusive, Q12): só para o teste de Planos.
   contarEmpresas?: (contaId: string) => Promise<number>;
 };
 
@@ -48,7 +53,7 @@ export const criarApp = ({
   contas: configContas,
   assinaturas: configAssinaturas,
   agora,
-  contarEmpresas = async () => 0,
+  contarEmpresas,
   limitesTentativas,
   provedoresSociais,
 }: Dependencias & { limitesTentativas?: LimitesTentativasContas }) => {
@@ -75,8 +80,9 @@ export const criarApp = ({
     contas,
     assinaturas,
     agora,
-    contarEmpresas,
+    contarEmpresas: contarEmpresas ?? ((contaId) => contarEmpresasDaConta(db, contaId)),
   });
+  const empresasAtendidas = criarEmpresasAtendidas({ db, planos, cnpj: portas.cnpj });
   const app = new OpenAPIHono<Ambiente>({
     defaultHook: (resultado) => {
       if (!resultado.success) {
@@ -97,6 +103,7 @@ export const criarApp = ({
   app.use(async (c, next) => {
     c.set("contas", contas);
     c.set("planos", planos);
+    c.set("empresasAtendidas", empresasAtendidas);
     c.set("assinaturas", assinaturas);
     await next();
   });
@@ -122,6 +129,7 @@ export const criarApp = ({
   registrarSaude(app, sql);
   registrarContas(app);
   registrarPlanos(app);
+  registrarEmpresasAtendidas(app);
   registrarAssinaturas(app);
   registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {

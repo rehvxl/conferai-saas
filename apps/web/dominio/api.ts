@@ -5,10 +5,13 @@ import {
   CClassTribDetalheSchema,
   ContaDoAdminSchema,
   ContaSchema,
+  DadosPublicosDoCnpjSchema,
+  EmpresaAtendidaSchema,
   HistoricoDeConcessoesSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaDeContasDoAdminSchema,
+  ListaDeEmpresasAtendidasSchema,
   ListaNbsSchema,
   ListaNcmSchema,
   ListaVersoesTabelasSchema,
@@ -52,7 +55,7 @@ type Parametros = Record<string, string | number | undefined>;
 // escrita). Sem sessão a Conta vai para o login, salvo `"opcional"` (o shell do painel também serve as
 // telas públicas, como as tabelas: sem sessão ele só fica sem os dados da Conta); "não encontrado" numa
 // leitura vira o 404 da página.
-type Opcoes = { sessao?: boolean | "opcional"; metodo?: "GET" | "POST"; corpo?: unknown };
+type Opcoes = { sessao?: boolean | "opcional"; metodo?: "GET" | "POST" | "PATCH"; corpo?: unknown };
 
 const chamar = async <T>(
   esquema: { parse: (dado: unknown) => T },
@@ -103,6 +106,15 @@ const daConta = { sessao: true } as const;
 const daContaSeHouver = { sessao: "opcional" } as const;
 
 const seg = encodeURIComponent;
+
+type DadosDaEmpresa = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnae: string;
+  municipio: string;
+  uf: string;
+  regime: string;
+};
 
 export const api = {
   versoes: () => pegar(ListaVersoesTabelasSchema, "/tabelas/versoes"),
@@ -155,5 +167,35 @@ export const api = {
         metodo: "POST",
         corpo: { motivo },
       },
+    ),
+  // Empresas atendidas (E1 a E4). O CNPJ só viaja no corpo; as rotas usam o id opaco.
+  empresas: (c: Parametros, opcional = false) =>
+    chamar(
+      ListaDeEmpresasAtendidasSchema,
+      "/empresas-atendidas",
+      c,
+      opcional ? daContaSeHouver : daConta,
+    ),
+  empresa: (id: string) =>
+    chamar(EmpresaAtendidaSchema, `/empresas-atendidas/${seg(id)}`, {}, daConta),
+  consultarCnpj: (cnpj: string) =>
+    chamar(
+      DadosPublicosDoCnpjSchema,
+      "/empresas-atendidas/consulta-cnpj",
+      {},
+      {
+        ...daConta,
+        metodo: "POST",
+        corpo: { cnpj },
+      },
+    ),
+  cadastrarEmpresa: (corpo: DadosDaEmpresa & { cnpj: string }) =>
+    chamar(EmpresaAtendidaSchema, "/empresas-atendidas", {}, { ...daConta, metodo: "POST", corpo }),
+  editarEmpresa: (id: string, corpo: Partial<DadosDaEmpresa> & { arquivada?: boolean }) =>
+    chamar(
+      EmpresaAtendidaSchema,
+      `/empresas-atendidas/${seg(id)}`,
+      {},
+      { ...daConta, metodo: "PATCH", corpo },
     ),
 };

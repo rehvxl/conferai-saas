@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ControlesPrototipo } from "../../../../../componentes/painel/controles-prototipo";
 import { DadosDaEmpresa } from "../../../../../componentes/telas/empresa-dados";
+import { apiIntegrada } from "../../../../../dominio/api";
 import { obterEmpresa } from "../../../../../dominio/fonte";
 import { simulado } from "../../../../../prototipo/simulado";
 
@@ -27,12 +28,14 @@ export default async function Dados({
   if (!empresa) notFound();
   return (
     <>
-      <ControlesPrototipo
-        base={`/empresas/${empresaId}/dados`}
-        params={query}
-        estados={["completo", "carregando", "erro"]}
-      />
-      <DadosDaEmpresa empresa={empresa} estado={simulado(query)} />
+      {!apiIntegrada() && (
+        <ControlesPrototipo
+          base={`/empresas/${empresaId}/dados`}
+          params={query}
+          estados={["completo", "carregando", "erro"]}
+        />
+      )}
+      <DadosDaEmpresa empresa={empresa} estado={apiIntegrada() ? "completo" : simulado(query)} />
     </>
   );
 }

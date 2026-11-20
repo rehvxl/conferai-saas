@@ -1,11 +1,17 @@
 // Leituras integradas à API (C2 e AD1 por ora), só no servidor: dependem da sessão da requisição. Ficam fora
 // de `fonte.ts`, que também é importado por componentes de cliente. Cada função devolve o formato que a tela
 // já consumia dos protótipos.
-import type { ContaDoAdmin as ContaDoAdminDaApi, PlanoDaConta } from "@conferai/contratos";
+import type {
+  ContaDoAdmin as ContaDoAdminDaApi,
+  EmpresaAtendida as EmpresaDaApi,
+  PlanoDaConta,
+} from "@conferai/contratos";
+import { cache } from "react";
+import { mascararCnpj } from "../componentes/ui/cnpj";
 import { api, apiIntegrada, ErroDaApi } from "./api";
 import { conta } from "./fixtures";
 import { dataCivilDe } from "./formatar";
-import type { Assinatura, Concessao, ContaNaLista, Uso } from "./tipos";
+import type { Assinatura, Concessao, ContaNaLista, EmpresaAtendida, Uso } from "./tipos";
 
 // O shell do painel não pode cair junto com a API nem exigir login (ele serve também as telas públicas):
 // sem API ou sem sessão ele só fica sem os dados da Conta; qualquer outro erro segue.
@@ -118,4 +124,71 @@ export const obterUsoNaBarra = async () => {
     usadas: p.uso.classificacoes.usadas,
     limite: p.uso.classificacoes.limite ?? 0,
   };
+};
+
+// ---- Empresas atendidas (E1 a E4) --------------------------------------------------------------
+
+// Itens e Classificações ainda não existem na API (módulo `catalogo`): contagens e pendências ficam zeradas
+// até lá, sem inventar número.
+const paraEmpresa = (e: EmpresaDaApi): EmpresaAtendida => ({
+  id: e.id,
+  razaoSocial: e.razaoSocial,
+  nomeFantasia: e.nomeFantasia,
+  nomeCurto: e.nomeFantasia || e.razaoSocial,
+  cnpj: mascararCnpj(e.cnpj),
+  regime: e.regime,
+  cnae: e.cnae,
+  municipio: e.municipio,
+  uf: e.uf,
+  situacaoCadastral: e.situacaoCadastral,
+  arquivada: e.arquivada,
+  totalItens: 0,
+  pendencias: { semClassificacao: 0, sugeridas: 0, aRevisar: 0, afetadosPorVersao: 0 },
+});
+
+// Várias partes da mesma requisição (cabeçalho, título, página) pedem a mesma Empresa: uma chamada só.
+export const obterEmpresaDaApi = cache(async (id: string) => paraEmpresa(await api.empresa(id)));
+
+export const listarEmpresasDaApi = async (
+  f: {
+    q?: string;
+    situacao?: "ativas" | "arquivadas";
+    regime?: string;
+    ordem?: "razao" | "regime" | "pendencias";
+    pagina?: number;
+  },
+  tamanhoPagina: number,
+) => {
+  const r = await api.empresas({
+    q: f.q?.trim(),
+    situacao: f.situacao,
+    regime: f.regime,
+    // Sem Itens, não há pendências para ordenar: cai na razão social.
+    ordem: f.ordem === "regime" ? "regime" : "razao",
+    pagina: f.pagina ?? 1,
+    tamanhoPagina,
+  });
+  return {
+    linhas: r.empresas.map(paraEmpresa),
+    total: r.paginacao.totalItens,
+    pagina: r.paginacao.pagina,
+    paginas: Math.max(1, r.paginacao.totalPaginas),
+  };
+};
+
+// Para a paleta Ctrl/⌘ K: a mais recente primeiro e as arquivadas por último.
+// shortcut: recência é a data do cadastro e só as 100 primeiras entram na paleta; vira último acesso e
+// busca no servidor quando houver carteiras maiores.
+export const listarEmpresasRecentesDaApi = async (opcional: boolean) => {
+  const r = await api.empresas(
+    { situacao: "todas", ordem: "recentes", tamanhoPagina: 100 },
+    opcional,
+  );
+  return r.empresas.map(paraEmpresa).sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
+};
+
+// Uso do limite de Empresas atendidas, para o aviso de E1 e E2.
+export const obterUsoDeEmpresas = async () => {
+  const p = await api.meuPlano();
+  return { ...p.uso.empresas, plano: p.plano === "pro" ? ("Pro" as const) : ("Gratuito" as const) };
 };

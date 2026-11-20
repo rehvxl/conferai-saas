@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { PORTA_DA_WEB } from "./testes/e2e-preparar";
+import { PORTA_DA_WEB } from "./testes/e2e-portas";
 
 // Ponta a ponta das telas ligadas à API (issue #22): `next build` feito, e `testes/e2e-preparar.ts` sobe o
 // Postgres de teste com a carga inicial, a API e o Next. Precisa de Docker e do banco oficial do oráculo

@@ -5,6 +5,7 @@ import { criarStripeHttp } from "./assinaturas/index.ts";
 import { aplicarMigracoes } from "./banco/migrar.ts";
 import { carregarConfig } from "./config.ts";
 import { criarEmailSmtp } from "./email/smtp.ts";
+import { criarFonteCnpjBrasilApi } from "./empresas-atendidas/index.ts";
 import { criarLogger } from "./logs.ts";
 
 const config = carregarConfig(process.env);
@@ -16,6 +17,7 @@ const app = criarApp({
   log,
   portas: {
     email: criarEmailSmtp(config.SMTP_URL, config.EMAIL_REMETENTE),
+    cnpj: criarFonteCnpjBrasilApi({ url: config.FONTE_CNPJ_URL, log }),
     stripe: config.STRIPE_SECRET_KEY
       ? criarStripeHttp(config.STRIPE_SECRET_KEY, config.STRIPE_API_URL)
       : undefined,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limparCnpj, mascararCnpj, problemaDoCnpj } from "./cnpj";
+import { limparCnpj, mascararCnpj, pareceCnpj, problemaDoCnpj } from "./cnpj";
 
 describe("CNPJ", () => {
   it("aplica a máscara enquanto digita", () => {
@@ -23,5 +23,25 @@ describe("CNPJ", () => {
     expect(problemaDoCnpj("11.111.111/1111-11")).toBe("repetido");
     // Letra nos dígitos verificadores não vale.
     expect(problemaDoCnpj("12.ABC.345/01DE-3A")).toBe("incompleto");
+  });
+});
+
+describe("termo de busca com cara de CNPJ (nunca vai à URL)", () => {
+  it("reconhece CNPJ completo ou parcial, com ou sem pontuação, numérico ou alfanumérico", () => {
+    for (const t of [
+      "11.222.333/0001-81",
+      "11222333",
+      "11.222.333/",
+      "12.ABC.345/01DE-35",
+      "12ABC345",
+    ]) {
+      expect(pareceCnpj(t)).toBe(true);
+    }
+  });
+
+  it("deixa razão social e nome fantasia irem à URL", () => {
+    for (const t of ["Embalagens", "embalagens exemplo", "Alfa 11", "11.222", "ltda"]) {
+      expect(pareceCnpj(t)).toBe(false);
+    }
   });
 });

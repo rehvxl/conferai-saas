@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
+import { PORTA_DO_STRIPE } from "./e2e-portas";
 
-export const PORTA_DO_STRIPE = 62015;
 export const URL_DO_STRIPE = `http://localhost:${PORTA_DO_STRIPE}`;
 // Configuração de teste da API (as três variáveis do Stripe) e o segredo com que o e2e assina os webhooks.
 export const CHAVE_DO_STRIPE = "sk_test_e2e";

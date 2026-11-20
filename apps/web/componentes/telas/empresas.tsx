@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { buscarEmpresasPorCnpj } from "../../app/(painel)/empresas/acoes";
 import type { EmpresaAtendida } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { useAtalho } from "../painel/atalhos";
@@ -10,6 +12,7 @@ import { useBuscaNaUrl } from "../painel/usar-busca-na-url";
 import { AvisoLimitePlano, AvisoTabelasDesatualizadas } from "../ui/aviso";
 import { Botao } from "../ui/botao";
 import { Campo, Select } from "../ui/campo";
+import { pareceCnpj } from "../ui/cnpj";
 import { Paginacao } from "../ui/paginacao";
 import { CampoBuscaTabela, type Coluna, TabelaDensa } from "../ui/tabela";
 
@@ -66,30 +69,65 @@ const Pendencias = ({ p }: { p: Pendente }) => {
   );
 };
 
+const semResultado = { linhas: [], total: 0, pagina: 1, paginas: 1 };
+
 export const TelaEmpresas = ({
   pagina,
   params,
   estado,
   regimes,
+  uso = { usadas: 1, limite: 1, plano: "Gratuito" },
 }: {
   pagina: { linhas: EmpresaAtendida[]; total: number; pagina: number; paginas: number };
   params: Params;
   estado: string;
   regimes: string[];
+  // Uso do Plano da Conta; nos protótipos vale 1 de 1.
+  uso?: { usadas: number; limite: number; plano: string };
 }) => {
   const router = useRouter();
-  const [busca, setBusca] = useBuscaNaUrl("/empresas", params);
+  const [busca, setBusca] = useBuscaNaUrl("/empresas", params, "q", pareceCnpj);
   const situacao = params.situacao === "arquivadas" ? "arquivadas" : "ativas";
   const regime = typeof params.regime === "string" ? params.regime : "todos";
   const ordem = typeof params.ordem === "string" ? params.ordem : "razao";
+  // Busca por CNPJ não vai à URL (Q4): o resultado vem de uma ação do servidor e fica no estado da tela.
+  // `undefined`: buscando; `null`: a API falhou.
+  const porCnpj = pareceCnpj(busca);
+  const [achadas, setAchadas] = useState<typeof pagina | null>();
+  useEffect(() => {
+    setAchadas(undefined);
+    if (!porCnpj) return;
+    let vale = true;
+    const espera = setTimeout(async () => {
+      const r = await buscarEmpresasPorCnpj({
+        q: busca,
+        situacao,
+        regime: regime === "todos" ? undefined : regime,
+        ordem: ordem === "regime" || ordem === "pendencias" ? ordem : "razao",
+      });
+      if (vale) setAchadas(r);
+    }, 300);
+    return () => {
+      vale = false;
+      clearTimeout(espera);
+    };
+  }, [porCnpj, busca, situacao, regime, ordem]);
+  const lista = porCnpj ? (achadas ?? semResultado) : pagina;
+  const estadoDaLista = porCnpj
+    ? achadas === undefined
+      ? "carregando"
+      : achadas === null
+        ? "erro"
+        : estado
+    : estado;
   const filtrado = !!(busca || regime !== "todos" || situacao === "arquivadas");
   const limite = estado === "limite";
   const atual: "carregando" | "vazio" | "vazio-filtro" | "erro" | "completo" =
-    estado === "carregando" || estado === "erro"
-      ? estado
-      : estado === "vazio"
+    estadoDaLista === "carregando" || estadoDaLista === "erro"
+      ? estadoDaLista
+      : estadoDaLista === "vazio"
         ? "vazio"
-        : pagina.total === 0
+        : lista.total === 0
           ? filtrado
             ? "vazio-filtro"
             : "vazio"
@@ -151,9 +189,9 @@ export const TelaEmpresas = ({
         <div id="motivo-limite">
           <AvisoLimitePlano
             recurso="empresa"
-            usado={1}
-            limite={1}
-            plano="Gratuito"
+            usado={uso.usadas}
+            limite={uso.limite}
+            plano={uso.plano}
             acao={verPlano}
           />
         </div>
@@ -215,7 +253,7 @@ export const TelaEmpresas = ({
       <TabelaDensa
         rotulo="Tabela de Empresas atendidas"
         colunas={colunas}
-        linhas={atual === "completo" ? pagina.linhas : []}
+        linhas={atual === "completo" ? lista.linhas : []}
         idDa={(e) => e.id}
         rotuloDaLinha={(e) => e.razaoSocial}
         ordenacao={{ coluna: ordem, sentido: "asc" }}
@@ -256,7 +294,7 @@ export const TelaEmpresas = ({
           )
         }
       />
-      {atual === "completo" && (
+      {atual === "completo" && !porCnpj && (
         <Paginacao
           pagina={pagina.pagina}
           paginas={pagina.paginas}

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { type DadosDaEmpresaNoForm, editarEmpresa } from "../../app/(painel)/empresas/acoes";
 import type { EmpresaAtendida } from "../../dominio/tipos";
 import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
-import { Campo, CampoTexto, Select } from "../ui/campo";
+import { Campo, CampoTexto } from "../ui/campo";
+import { CamposDaEmpresa } from "./empresa-campos";
 
 const _link = "text-nota underline underline-offset-2 rounded-sm";
 const _verPlano = (
@@ -31,9 +34,53 @@ export const DadosDaEmpresa = ({
   empresa: EmpresaAtendida;
   estado: string;
 }) => {
+  const router = useRouter();
   const [arquivada, setArquivada] = useState(empresa.arquivada);
+  const [valores, setValores] = useState<DadosDaEmpresaNoForm>({
+    razaoSocial: empresa.razaoSocial,
+    nomeFantasia: empresa.nomeFantasia,
+    cnae: empresa.cnae,
+    municipio: empresa.municipio,
+    uf: empresa.uf,
+    regime: empresa.regime,
+  });
   const [salvo, setSalvo] = useState(false);
-  const [regime, setRegime] = useState(empresa.regime);
+  const [feito, setFeito] = useState<"arquivada" | "desarquivada">();
+  const [erro, setErro] = useState<string>();
+  const [ocupado, setOcupado] = useState(false);
+
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    setOcupado(true);
+    setSalvo(false);
+    setErro(undefined);
+    const r = await editarEmpresa(empresa.id, {
+      ...valores,
+      razaoSocial: valores.razaoSocial.trim(),
+      cnae: valores.cnae.trim(),
+      municipio: valores.municipio.trim(),
+      uf: valores.uf.trim(),
+    });
+    setOcupado(false);
+    if (r.ok) {
+      setSalvo(true);
+      router.refresh();
+    } else setErro(r.erro);
+  };
+
+  const arquivar = async (arquivar: boolean, desfazendo = false) => {
+    setOcupado(true);
+    setSalvo(false);
+    setErro(undefined);
+    const r = await editarEmpresa(empresa.id, { arquivada: arquivar });
+    setOcupado(false);
+    if (r.ok) {
+      setArquivada(arquivar);
+      setFeito(desfazendo ? undefined : arquivar ? "arquivada" : "desarquivada");
+      router.refresh();
+    } else setErro(r.erro);
+  };
+
   return (
     <RegiaoComEstados
       estado={estado}
@@ -52,72 +99,37 @@ export const DadosDaEmpresa = ({
             Os Itens, as Classificações e as Simulações continuam guardados. Desarquive para editar.
           </Aviso>
         )}
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSalvo(true);
-          }}
-          className="flex flex-col gap-4"
-        >
+        <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
           <p className="texto-legenda text-grafite">
             Preenchidos a partir dos dados públicos do CNPJ. Corrija o que estiver desatualizado.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo
-              rotulo="CNPJ"
-              ajuda="O CNPJ não muda. Para outro CNPJ, cadastre outra Empresa atendida."
-            >
-              {(p) => <CampoTexto {...p} className="texto-codigo" readOnly value={empresa.cnpj} />}
-            </Campo>
-            <Campo rotulo="Razão social">
-              {(p) => <CampoTexto {...p} disabled={arquivada} defaultValue={empresa.razaoSocial} />}
-            </Campo>
-            <Campo rotulo="Nome fantasia">
-              {(p) => (
-                <CampoTexto {...p} disabled={arquivada} defaultValue={empresa.nomeFantasia} />
-              )}
-            </Campo>
-            <Campo rotulo="CNAE principal">
-              {(p) => (
-                <CampoTexto
-                  {...p}
-                  className="texto-codigo"
-                  disabled={arquivada}
-                  defaultValue={empresa.cnae}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Regime">
-              {(p) => (
-                <Select
-                  {...p}
-                  disabled={arquivada}
-                  value={regime}
-                  onValueChange={setRegime}
-                  opcoes={["Lucro Presumido", "Lucro Real", "Simples Nacional"].map((r) => ({
-                    valor: r,
-                    rotulo: r,
-                  }))}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Município">
-              {(p) => <CampoTexto {...p} disabled={arquivada} defaultValue={empresa.municipio} />}
-            </Campo>
-            <Campo rotulo="UF">
-              {(p) => (
-                <CampoTexto {...p} disabled={arquivada} defaultValue={empresa.uf} maxLength={2} />
-              )}
-            </Campo>
-          </div>
+          <CamposDaEmpresa
+            valores={valores}
+            aoMudar={setValores}
+            desabilitado={arquivada}
+            antes={
+              <Campo
+                rotulo="CNPJ"
+                ajuda="O CNPJ não muda. Para outro CNPJ, cadastre outra Empresa atendida."
+              >
+                {(p) => (
+                  <CampoTexto {...p} className="texto-codigo" readOnly value={empresa.cnpj} />
+                )}
+              </Campo>
+            }
+          />
           {salvo && (
             <Aviso tom="sucesso" titulo="Dados salvos">
               As próximas Classificações e Simulações já usam estes dados.
             </Aviso>
           )}
+          {erro && (
+            <Aviso tom="erro" titulo="Não foi possível concluir">
+              {erro}
+            </Aviso>
+          )}
           <div>
-            <Botao variante="primario" type="submit" disabled={arquivada}>
+            <Botao variante="primario" type="submit" disabled={arquivada || ocupado}>
               Salvar
             </Botao>
           </div>
@@ -129,21 +141,29 @@ export const DadosDaEmpresa = ({
               : "Para de aparecer entre as Empresas atendidas ativas e fica só leitura, sem perder o histórico. Arquivadas continuam contando no limite de Empresas atendidas do Plano Gratuito."}
           </p>
           <div>
-            <Botao variante="secundario" onClick={() => setArquivada(!arquivada)}>
+            <Botao variante="secundario" disabled={ocupado} onClick={() => arquivar(!arquivada)}>
               {arquivada ? "Desarquivar Empresa atendida" : "Arquivar Empresa atendida"}
             </Botao>
           </div>
-          {arquivada !== empresa.arquivada && (
+          {feito && (
             <Aviso
               tom="sucesso"
-              titulo={arquivada ? "Empresa atendida arquivada" : "Empresa atendida desarquivada"}
+              titulo={
+                feito === "arquivada"
+                  ? "Empresa atendida arquivada"
+                  : "Empresa atendida desarquivada"
+              }
               acao={
-                <Botao variante="secundario" onClick={() => setArquivada(empresa.arquivada)}>
+                <Botao
+                  variante="secundario"
+                  disabled={ocupado}
+                  onClick={() => arquivar(feito === "desarquivada", true)}
+                >
                   Desfazer
                 </Botao>
               }
             >
-              {arquivada
+              {feito === "arquivada"
                 ? "Ela aparece em Arquivadas, na lista de Empresas atendidas."
                 : "Ela voltou à lista de ativas."}
             </Aviso>

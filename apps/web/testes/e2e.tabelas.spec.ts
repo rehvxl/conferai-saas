@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { PORTA_DA_WEB_SEM_API } from "./e2e-preparar";
+import { PORTA_DA_WEB_SEM_API } from "./e2e-portas";
 
 // Telas de tabelas (T1 a T4) contra a API real, com Postgres de teste e a carga inicial da Versão oficial
 // (`e2e-preparar.ts`). Os dados são os da Receita: confira pelo que é estável (NCM de leite UHT, cClassTrib

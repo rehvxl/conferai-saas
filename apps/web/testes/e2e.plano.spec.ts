@@ -1,57 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { EMAIL_DO_DONO, PORTA_DA_API, PORTA_DA_WEB } from "./e2e-preparar";
+import { expect, test } from "@playwright/test";
+import { entrarComo, hidratada, semViolacoes, sql, URL_API } from "./e2e-apoio";
+import { EMAIL_DO_DONO } from "./e2e-preparar";
 import { PRECO_PRO, SEGREDO_DO_WEBHOOK, URL_DO_STRIPE } from "./stripe-falso";
-
-const URL_API = `http://localhost:${PORTA_DA_API}`;
-const URL_WEB = `http://localhost:${PORTA_DA_WEB}`;
-
-const SENHA = "senha-forte-123";
-
-const sql = (comando: string) =>
-  execFileSync(
-    "docker",
-    [
-      "exec",
-      process.env.E2E_POSTGRES as string,
-      "psql",
-      "-U",
-      process.env.E2E_POSTGRES_USUARIO as string,
-      "-d",
-      process.env.E2E_POSTGRES_BANCO as string,
-      "-tA",
-      "-c",
-      comando,
-    ],
-    { encoding: "utf8" },
-  ).trim();
-
-// Cadastra, confirma o e-mail no banco (o e-mail não é entregue aqui) e abre uma página já com a sessão,
-// como a tela de login fará: o cookie da API vale para a web porque os dois estão em `localhost`.
-const entrarComo = async (browser: Browser, email: string) => {
-  const json = { "content-type": "application/json" };
-  await fetch(`${URL_API}/contas/cadastro`, {
-    method: "POST",
-    headers: json,
-    body: JSON.stringify({ nome: "Ana Contadora", email, senha: SENHA, aceiteTermos: true }),
-  });
-  sql(`update contas.conta set email_verified = true where email = '${email}'`);
-  const resposta = await fetch(`${URL_API}/contas/entrar`, {
-    method: "POST",
-    headers: json,
-    body: JSON.stringify({ email, senha: SENHA }),
-  });
-  const cookies = resposta.headers.getSetCookie().map((c) => {
-    const [nome = "", ...valor] = (c.split(";")[0] ?? "").split("=");
-    return { name: nome, value: valor.join("="), url: URL_WEB };
-  });
-  const context = await browser.newContext({ locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
-  await context.addCookies(cookies);
-  const id = sql(`select id from contas.conta where email = '${email}'`);
-  return { page: await context.newPage(), id };
-};
 
 const consumir = (contaId: string, recurso: "classificacao" | "simulacao", usadas: number) =>
   sql(
@@ -59,19 +10,6 @@ const consumir = (contaId: string, recurso: "classificacao" | "simulacao", usada
      values ('${contaId}', date_trunc('month', now() at time zone 'America/Sao_Paulo')::date, '${recurso}', ${usadas})
      on conflict (conta_id, periodo, recurso) do update set usadas = ${usadas}`,
   );
-
-// O React marca os nós que hidratou: antes disso os cliques e a busca na URL não têm manipulador.
-const hidratada = (page: Page) =>
-  page.waitForFunction(() =>
-    Object.keys(document.querySelector("main") ?? {}).some((k) => k.startsWith("__reactFiber")),
-  );
-
-const semViolacoes = async (page: Page) => {
-  const r = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(r.violations.map((v) => v.id)).toEqual([]);
-};
 
 test("C2: o contador vê o Plano Gratuito, o consumo do mês e o aviso perto do limite", async ({
   browser,

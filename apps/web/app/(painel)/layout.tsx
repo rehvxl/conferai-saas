@@ -15,7 +15,7 @@ export default async function LayoutDoPainel({ children }: { children: ReactNode
   // Painel exige sessão (e o aceite da versão vigente dos termos); as Tabelas, consulta pública, não.
   if ((await headers()).has(ROTA_PROTEGIDA)) await exigirContaDoPainel();
   const [empresas, naoLidos, dono, usoNaBarra] = await Promise.all([
-    listarEmpresasRecentes(),
+    listarEmpresasRecentes(true).catch(seSemApiOuSessao([])),
     contarAvisosNaoLidos(),
     ehDonoDoProduto(true).catch(seSemApiOuSessao(false)),
     apiIntegrada()

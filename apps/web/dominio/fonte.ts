@@ -2,6 +2,7 @@
 // tipado da API (gerado dos contratos Zod) no ticket de integração, mantendo assinatura e retorno, e as
 // telas não mudam. Tudo é assíncrono de propósito: é o formato que a API terá.
 import { limparCnpj, problemaDoCnpj } from "../componentes/ui/cnpj";
+import { apiIntegrada } from "./api";
 import {
   assinaturas,
   avisos,
@@ -33,6 +34,7 @@ import {
   versaoVigente,
   versoes,
 } from "./fixtures";
+import { listarEmpresasDaApi, listarEmpresasRecentesDaApi, obterEmpresaDaApi } from "./fonte-api";
 import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
 import {
   type Assinatura,
@@ -87,10 +89,15 @@ export const obterUso = async (estado: string): Promise<Uso> =>
 
 // ---- Empresas atendidas ------------------------------------------------------------------------
 
-export const listarEmpresasRecentes = async (): Promise<EmpresaAtendida[]> =>
-  [...empresas].sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
+// Com `API_URL` as Empresas atendidas vêm da API (da Conta da sessão); sem ela, dos dados ilustrativos.
+// `opcional`: o shell do painel também serve telas sem sessão, onde a carteira só fica vazia.
+export const listarEmpresasRecentes = async (opcional = false): Promise<EmpresaAtendida[]> =>
+  apiIntegrada()
+    ? listarEmpresasRecentesDaApi(opcional)
+    : [...empresas].sort((a, b) => Number(a.arquivada) - Number(b.arquivada));
 
-export const obterEmpresa = async (id: string) => empresas.find((e) => e.id === id) ?? null;
+export const obterEmpresa = async (id: string) =>
+  apiIntegrada() ? obterEmpresaDaApi(id) : (empresas.find((e) => e.id === id) ?? null);
 
 export type FiltroDeEmpresas = {
   q?: string;
@@ -101,6 +108,7 @@ export type FiltroDeEmpresas = {
 };
 
 export const listarEmpresas = async (f: FiltroDeEmpresas) => {
+  if (apiIntegrada()) return listarEmpresasDaApi(f, TAMANHO_DA_PAGINA);
   const q = sem((f.q ?? "").trim());
   const digitos = limparCnpj(f.q ?? "");
   const achadas = empresas

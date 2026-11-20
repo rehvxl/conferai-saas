@@ -23,6 +23,8 @@ const esquema = z
           .filter(Boolean),
       )
       .pipe(z.array(z.email())),
+    // Fonte pública de dados cadastrais do CNPJ (BrasilAPI, gratuita e sem chave).
+    FONTE_CNPJ_URL: z.url().default("https://brasilapi.com.br"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])

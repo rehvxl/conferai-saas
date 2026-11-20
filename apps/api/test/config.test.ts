@@ -14,6 +14,7 @@ describe("carregarConfig", () => {
       SMTP_URL: "smtp://localhost:1025",
       EMAIL_REMETENTE: "Conferai <nao-responder@conferai.com.br>",
       ADMIN_EMAILS: [],
+      FONTE_CNPJ_URL: "https://brasilapi.com.br",
       PORT: 3001,
       LOG_LEVEL: "info",
       TERMOS_USO_VERSAO: "1",
