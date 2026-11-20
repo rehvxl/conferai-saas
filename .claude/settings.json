@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "allow": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "WebFetch",
+      "WebSearch",
+      "mcp__t3-code",
+      "mcp__plugin_context-mode_context-mode",
+      "mcp__cassi-memory",
+      "mcp__agent-skills"
+    ]
+  }
+}
