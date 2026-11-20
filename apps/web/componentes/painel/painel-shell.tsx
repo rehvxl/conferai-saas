@@ -86,6 +86,14 @@ export const gruposDeAtalhos: GrupoDeAtalhos[] = [
     ],
   },
   {
+    titulo: "Transição da reforma",
+    atalhos: [
+      { teclas: "n", acao: "Novo Cenário" },
+      { teclas: "Shift C", acao: "Comparar os Cenários marcados" },
+      { teclas: "Ctrl/⌘ Enter", acao: "Salvar o Cenário" },
+    ],
+  },
+  {
     titulo: "Telas com resultado",
     atalhos: [
       { teclas: "Shift E", acao: "Abrir o menu Exportar" },
@@ -223,7 +231,7 @@ const Interior = ({
       data-densidade={preferencias.densidade === "confortavel" ? "confortavel" : undefined}
       className="flex min-h-dvh flex-col bg-papel text-tinta"
     >
-      <header className="border-b border-divisor">
+      <header className="border-b border-divisor print:hidden">
         <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 xl:px-8">
           {marca}
           <div className="min-w-0 flex-1 lg:flex-none">{seletor}</div>

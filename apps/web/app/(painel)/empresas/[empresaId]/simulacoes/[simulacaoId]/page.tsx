@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ControlesPrototipo } from "../../../../../../componentes/painel/controles-prototipo";
 import { ResultadoDaSimulacao } from "../../../../../../componentes/telas/simulacao-resultado";
-import { obterSimulacao } from "../../../../../../dominio/fonte";
+import { obterCargaAtualDaSimulacao, obterSimulacao } from "../../../../../../dominio/fonte";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../../prototipo/contexto";
 import { um } from "../../../../../../prototipo/params";
 import { simulado } from "../../../../../../prototipo/simulado";
@@ -20,6 +20,7 @@ export default async function Simulacao({
   const { empresa, versaoVigente } = await contextoDaEmpresa(empresaId);
   const simulacao = await obterSimulacao(empresaId, simulacaoId);
   if (!simulacao) notFound();
+  const cargaAtual = await obterCargaAtualDaSimulacao(simulacao);
   const base = `/empresas/${empresaId}/simulacoes/${simulacao.id}`;
   return (
     <>
@@ -37,7 +38,14 @@ export default async function Simulacao({
         simulacao={simulacao}
         empresa={empresa}
         versaoVigente={versaoVigente}
-        visao={um(query.visao) === "memoria" ? "memoria" : "resultado"}
+        visao={
+          um(query.visao) === "memoria"
+            ? "memoria"
+            : um(query.visao) === "transicao"
+              ? "transicao"
+              : "resultado"
+        }
+        cargaAtual={cargaAtual}
         estado={simulado(query)}
         hrefBase={base}
       />

@@ -512,7 +512,7 @@ Estados: carregando, vazio de filtro, erro e **vazio** de U1 (nenhuma Auditoria 
 - **R1:** (1) série ano a ano de 2026 a 2033 de CBS e IBS da operação, em tabela e em gráfico, com a **tabela vir primeiro** (os gráficos são para apresentação, 67); (2) comparação com a carga atual dos tributos que serão extintos (64); (3) Versão das tabelas e premissas; (4) Exportar PDF com o nome do escritório e o CRC (68; dados em C1; o logo entra depois da marca, Q14).
 - **R2:** lista de Cenários e a Projeção agregada da Empresa; **R3:** montar o Cenário (mix de Itens, volumes, UF de destino); **R4:** dois ou mais Cenários lado a lado com a mesma ordem de linhas; **R5:** projeção a partir do catálogo e volumes informados (66), com aviso de **quais Itens entram sem Classificação confirmada**.
 - Estados das telas R1 a R5: carregando, erro do motor, Cenário sem Itens (a ação é adicionar Itens do catálogo), Empresa sem catálogo e Itens sem Classificação confirmada listados como "entram como sugerida". Cada região segue 7.2.
-- **P6 (Simulador público):** ferramenta em primeiro plano e convite ao cadastro; o que limita e o que mostra (base legal, memória de cálculo) é decidido na #17 (Q3).
+- **P6 (Simulador público):** ferramenta em primeiro plano e convite ao cadastro; limites decididos na #17 (Q3), em `prototipos-onda2.md`. R1 a R5 e os relatórios foram prototipados: a carga atual é informada pelo contador, e a tabela vem antes do gráfico.
 
 ### 6.12 Onda 4 em uma linha por tela
 
@@ -767,7 +767,7 @@ Respostas dadas na aprovação do PR #67 às perguntas da primeira versão. Cada
 |---|---|---|
 | Q1 | O app é detalhado só na #19. | M1 a M9 ficam no nível de mapa; plataforma de `PRODUCT.md` reavaliada na #19. |
 | Q2 | Pro a R$ 99 por mês, sem plano anual e sem teste automático no MVP. | P2 e C2 mostram Gratuito e Pro com o preço, sem alternância anual nem chamada de teste. Os limites do Pro seguem indefinidos. |
-| Q3 | Os limites do Simulador público são decididos na #17. | P6 fica como lugar no mapa até lá. |
+| Q3 | Os limites do Simulador público são decididos na #17. | **Decididos** em `prototipos-onda2.md`: até 3 linhas, enquadramento em lista de quatro (sem NCM, NBS nem IA), transição 2026 a 2033 com Versão e premissas, sem memória de cálculo, base legal por dispositivo, PDF nem Conta; 10 Simulações por hora por navegador. |
 | Q4 | Id opaco na URL, nunca o CNPJ (URLs vão para histórico, logs e `Referer`). | Todas as rotas usam `:empresaId`; regra 5.1 (2) e D3 reescritas; o CNPJ só trafega no corpo e no estado da página. |
 | Q5 | Criar a ação "Manter confirmada, revisada na Versão X", registrada no histórico, sem novo estado. | Ação em I2 e T6 e fluxo 13.6; `GLOSSARY.md` atualizado na definição de Classificação (registro de revisão; continua confirmada). |
 | Q6 | A Auditoria usa a Versão das tabelas vigente na data do documento. | 6.10, fluxo 13.5 e suposição 11; relatório lista as Versões distintas. |
@@ -785,7 +785,7 @@ Respostas dadas na aprovação do PR #67 às perguntas da primeira versão. Cada
 **Pendências que continuam** (sem decisão do Douglas ainda):
 
 1. ~~Limites do Pro~~ (decididos na revisão do PR #75: Empresas atendidas e Simulações ilimitadas, 1.000 Classificações com IA por mês, histórico completo de Versões das tabelas; a página de preços os mostra).
-2. Limites do Simulador público (#17) e detalhe do app (#19).
+2. ~~Limites do Simulador público (#17)~~ (decididos nos protótipos da onda 2, a aprovar) e detalhe do app (#19).
 3. Critério de "tabelas possivelmente desatualizadas" (7.7): quanto tempo sem sincronização conta.
 4. Política de Itens duplicados e limites de tamanho do arquivo e de linhas na importação (13.3).
 5. Preço do Plano de API (89).
@@ -796,8 +796,8 @@ O `GLOSSARY.md` não traz estes termos, que a spec ou `PRODUCT.md` usam e que es
 
 | Termo | Onde aparece | Observação |
 |---|---|---|
-| Cenário | R2, R3, R4 (spec, onda 2) | Sem definição no glossário |
-| Simulador da Reforma | P6, R1 a R5 (spec) | O glossário define Simulação como cobrindo a transição |
+| Cenário | R2, R3, R4 (spec, onda 2) | Entrou no `GLOSSARY.md` na #17, com Projeção da Empresa, Carga atual e Simulador da Reforma |
+| Simulador da Reforma | P6, R1 a R5 (spec) | Entrou no `GLOSSARY.md` na #17 |
 | Divergência | U3 (`PRODUCT.md`) | |
 | Base legal | todo resultado (`GLOSSARY.md` usa dentro de Classificação) | |
 | Memória de cálculo | S4 (`GLOSSARY.md` usa dentro de Simulação) | |

@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { telas, urlDoEstado } from "../../../prototipo/rotas";
 
-export const metadata: Metadata = { title: "Protótipos da onda 1" };
+export const metadata: Metadata = { title: "Protótipos das ondas 1 e 2" };
 
-// Índice dos protótipos navegáveis da issue #15. Só da trilha de design; sai quando as telas forem
+// Índice dos protótipos navegáveis das issues #15 e #17. Só da trilha de design; sai quando as telas forem
 // ligadas ao backend.
 export default function Indice() {
   const grupos = [...new Set(telas.map((t) => t.grupo))];
   return (
     <main id="conteudo" className="contentor flex flex-col gap-10 py-12">
       <header className="flex max-w-3xl flex-col gap-3">
-        <h1 className="texto-display">Protótipos da onda 1</h1>
+        <h1 className="texto-display">Protótipos das ondas 1 e 2</h1>
         <p className="texto-corpo">
           Rotas reais do painel com os componentes base e os tokens, e dados fictícios e
           ilustrativos: nenhuma Empresa atendida, norma, tabela, valor ou Conta é real e nada foi

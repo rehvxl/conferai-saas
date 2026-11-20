@@ -5,8 +5,8 @@ import { Logotipo, Simbolo } from "./logotipo";
 const navLink =
   "texto-rotulo inline-flex min-h-[var(--controle)] items-center px-2 text-tinta underline-offset-4 hover:bg-realce hover:underline active:bg-painel aria-[current=page]:underline";
 
-// Cabeçalho das páginas públicas (P1, P2). Quatro destinos: Preços, Entrar e a ação de cadastro.
-export const CabecalhoPublico = ({ atual }: { atual?: "precos" }) => (
+// Cabeçalho das páginas públicas (P1, P2). Destinos: Preços, Simulador, Entrar e a ação de cadastro.
+export const CabecalhoPublico = ({ atual }: { atual?: "precos" | "simulador" }) => (
   <header className="border-b border-divisor">
     <div className="contentor flex min-h-16 items-center justify-between gap-4">
       <Link href="/" aria-label="Conferai, página inicial" className="inline-flex items-center">
@@ -22,6 +22,15 @@ export const CabecalhoPublico = ({ atual }: { atual?: "precos" }) => (
               aria-current={atual === "precos" ? "page" : undefined}
             >
               Preços
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/simulador"
+              className={navLink}
+              aria-current={atual === "simulador" ? "page" : undefined}
+            >
+              Simulador
             </Link>
           </li>
           <li>

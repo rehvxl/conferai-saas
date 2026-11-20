@@ -397,6 +397,17 @@ Movimento serve a estado, não a enfeite. Durações: rápida 100 ms (hover, foc
 - **Don't** animar `width`, `height`, `top` ou `left`, nem usar `transition: all`.
 - **Don't** usar o exemplo de código fiscal do `PRODUCT.md` ("cClassTrib 200034, redução de 60%") em página pública: é ilustrativo e não verificado.
 
+### Gráficos
+
+Decisões da issue #17 (`docs/design/prototipos-onda2.md`, seção Gráficos). Componentes em `componentes/ui/grafico.tsx`, com história "Componentes/Gráficos" no Ladle.
+
+- **Forma pelo dado.** Partes de um todo ao longo do tempo: barras empilhadas, com linha tracejada para o "antes". Uma série por Cenário: linhas, no máximo três, num só eixo (nunca dois). Mais que isso é tabela. Nada de pizza, donut ou medidor.
+- **A tabela vem primeiro.** O gráfico repete uma tabela que está na mesma tela e é para apresentar ao cliente; nunca é a única forma de ler o dado.
+- **Nunca só a cor.** Cada série tem textura (sólido, hachura, pontos) ou traço (contínuo, tracejado, pontilhado) e marcador (círculo, quadrado, triângulo) próprios, e a legenda usa a mesma forma. A cor vem de `tinta`, `nota`, `grafite`, `painel` e `borda`; o tijolo não entra. O gráfico se lê impresso em preto e branco.
+- **Eixos:** base em zero, grade de 1 px em `divisor` (4 ou 5 linhas), eixo de base em `borda`, texto de 14 px em mono tabular, sem sombra, gradiente nem 3D. O SVG é desenhado na largura real do contêiner, sem escalar, para o texto não encolher no celular.
+- **Acessível:** `figure` com `figcaption`, `role="img"` com resumo em texto, legenda em HTML; o desenho é `aria-hidden`. Sem animação e sem dica flutuante: a tabela traz cada número.
+- **Documento exportado:** o PDF é sempre em papel claro (`data-tema="claro"`), qualquer que seja o tema da tela.
+
 ### Páginas públicas (landing e preços)
 
 Decisões da issue #16 (revisão em `docs/design/revisao-cruzada-landing.md`), válidas para as páginas em modo Persuade:

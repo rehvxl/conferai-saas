@@ -56,6 +56,22 @@ _Avoid_: Alíquota nominal, alíquota do Simples (sem "efetiva")
 O código oficial (cAtivSN, "01" a "14" e "90") que decide o anexo (I a V), se o fator r se aplica e qual par de alíquotas vale para o Item. É um dado do documento fiscal, distinto do CNAE.
 _Avoid_: CNAE, anexo (o anexo é consequência da atividade)
 
+**Cenário**:
+Um conjunto nomeado de Itens do catálogo de uma Empresa atendida, com valor unitário, volume mensal e UF de destino, que o Simulador da Reforma projeta ano a ano de 2026 a 2033. Salvar um Cenário conta como uma Simulação do mês; compará-lo com outros não conta.
+_Avoid_: Hipótese, simulação (a Simulação é o cálculo de uma operação)
+
+**Projeção da Empresa**:
+A soma, ano a ano de 2026 a 2033, dos Itens do catálogo de uma Empresa atendida que têm Classificação e volume informado. Item sem Classificação ou sem volume fica de fora e a tela diz quantos; Item apenas sugerido entra, com aviso. Não é sinônimo de Simulação.
+_Avoid_: Previsão, forecast
+
+**Carga atual**:
+Os percentuais do valor que o contador informa para os tributos que serão extintos (PIS, Cofins e IPI; ICMS e ISS), base do "antes" na comparação com a transição. O produto nunca a presume: ela depende do regime, da UF e do Item.
+_Avoid_: Carga anterior, carga antiga
+
+**Simulador da Reforma**:
+O conjunto da transição de 2026 a 2033: a aba Transição de uma Simulação, os Cenários e a Projeção da Empresa, na Conta; e o Simulador público, limitado, sem Conta.
+_Avoid_: Calculadora
+
 **Memória de cálculo**:
 O passo a passo de cada tributo na Simulação: base, alíquotas publicadas, reduções, expressões aplicadas e valores intermediários. A base legal e a Versão das tabelas ficam no bloco de rastreabilidade; o motor só devolve o identificador da versão que recebeu.
 _Avoid_: Demonstrativo, extrato

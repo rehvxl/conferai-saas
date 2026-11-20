@@ -23,6 +23,8 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   expect: {
+    // O Docker em Mac com Apple Silicon emula x64 e estoura os 5 s padrão em página longa.
+    timeout: 20_000,
     toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled", caret: "hide" },
   },
   webServer: {

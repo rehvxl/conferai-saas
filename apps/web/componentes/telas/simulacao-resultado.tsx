@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { formatarData, formatarMoeda } from "../../dominio/formatar";
-import type { EmpresaAtendida, Simulacao, VersaoDasTabelas } from "../../dominio/tipos";
+import type { CargaAtual, EmpresaAtendida, Simulacao, VersaoDasTabelas } from "../../dominio/tipos";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
 import { useAtalho } from "../painel/atalhos";
 import { RegiaoComEstados } from "../painel/regiao";
@@ -19,7 +19,6 @@ import { MenuSuspenso } from "../ui/menu-suspenso";
 import { NavegacaoAbas } from "../ui/navegacao-abas";
 import { SeloEstado } from "../ui/selo-estado";
 import { type Coluna, TabelaDensa } from "../ui/tabela";
-
 import {
   AvisoDeDependencia,
   dependeDeSugerida,
@@ -29,6 +28,7 @@ import {
   Secao,
   somar,
 } from "./simulacao-comum";
+import { TransicaoDaSimulacao } from "./transicao-simulacao";
 
 // ---- Resultado (S4 e, inline, S3) --------------------------------------------------------------
 
@@ -51,15 +51,18 @@ export const ResultadoDaSimulacao = ({
   estado,
   empresas,
   hrefBase,
+  cargaAtual,
 }: {
   simulacao: Simulacao;
   empresa?: EmpresaAtendida;
   versaoVigente: VersaoDasTabelas;
-  visao: "resultado" | "memoria";
+  visao: "resultado" | "memoria" | "transicao";
   estado: string;
   // Só na Simulação avulsa: Empresas para "Salvar na Empresa atendida".
   empresas?: EmpresaAtendida[];
   hrefBase: string;
+  // Carga atual que o contador informou na Simulação (R1); sem ela não há o "antes".
+  cargaAtual?: CargaAtual;
 }) => {
   const router = useRouter();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -68,6 +71,11 @@ export const ResultadoDaSimulacao = ({
   const avulsa = !empresa;
   const desatualizada = simulacao.versao.id !== versaoVigente.id;
   const sugeridas = dependeDeSugerida(simulacao);
+  const [cargaEditada, setCargaEditada] = useState(cargaAtual);
+  const aoMudarCarga = useCallback((c: CargaAtual | undefined) => setCargaEditada(c), []);
+  const hrefRelatorio = `${hrefBase}/relatorio${
+    cargaEditada ? `?federal=${cargaEditada.federal}&subnacional=${cargaEditada.subnacional}` : ""
+  }`;
   useAtalho("e", () => setMenuAberto(true), { shift: true });
 
   const colunas: Coluna<Simulacao["itens"][number]>[] = [
@@ -124,11 +132,16 @@ export const ResultadoDaSimulacao = ({
               }
               itens={[
                 {
-                  rotulo: "PDF, com o bloco de rastreabilidade em cada página",
+                  rotulo:
+                    visao === "transicao"
+                      ? "PDF da transição, com o nome do escritório e o CRC"
+                      : "PDF, com o bloco de rastreabilidade em cada página",
                   aoEscolher: () =>
-                    setMensagem(
-                      "PDF gerado com o nome do escritório, o CRC, a base legal e a Versão das tabelas em cada página.",
-                    ),
+                    visao === "transicao"
+                      ? router.push(hrefRelatorio)
+                      : setMensagem(
+                          "PDF gerado com o nome do escritório, o CRC, a base legal e a Versão das tabelas em cada página.",
+                        ),
                 },
                 {
                   rotulo: "Planilha, com a memória de cálculo",
@@ -191,6 +204,14 @@ export const ResultadoDaSimulacao = ({
             },
             { rotulo: "Classificações usadas", valor: classificacoesUsadas(simulacao) },
             { rotulo: "Base legal", valor: "Por Item, na tabela do resultado" },
+            ...(visao === "transicao"
+              ? [
+                  {
+                    rotulo: "Cronograma",
+                    valor: `Da Versão ${simulacao.versao.id}, de 2026 a 2033`,
+                  },
+                ]
+              : []),
           ]}
         />
         {sugeridas.length > 0 && <AvisoDeDependencia itens={sugeridas} />}
@@ -204,6 +225,11 @@ export const ResultadoDaSimulacao = ({
                 href: `${hrefBase}?visao=memoria`,
                 rotulo: "Memória de cálculo",
                 atual: visao === "memoria",
+              },
+              {
+                href: `${hrefBase}?visao=transicao`,
+                rotulo: "Transição",
+                atual: visao === "transicao",
               },
             ]}
           />
@@ -259,6 +285,13 @@ export const ResultadoDaSimulacao = ({
             )}
           </>
         ) : null}
+        {visao === "transicao" && !avulsa && (
+          <TransicaoDaSimulacao
+            simulacao={simulacao}
+            cargaInicial={cargaAtual}
+            aoMudarCarga={aoMudarCarga}
+          />
+        )}
         {(visao === "memoria" || avulsa) && (
           <Secao titulo="Memória de cálculo">
             <div className="flex flex-col gap-8">

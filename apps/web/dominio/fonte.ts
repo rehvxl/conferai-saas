@@ -5,6 +5,10 @@ import { limparCnpj, problemaDoCnpj } from "../componentes/ui/cnpj";
 import {
   assinaturas,
   avisos,
+  cargaAtualDaSimulacao,
+  cargaAtualPadrao,
+  cenarioNovo,
+  cenarios,
   cnpjsDeExemplo,
   codigosDaTabela,
   concessoes,
@@ -15,7 +19,9 @@ import {
   impactoDaVersao,
   importacoes,
   itensDaEmpresa,
+  itensParaCenario,
   limiteDeGastoPadrao,
+  linhasDaProjecao,
   mudancas,
   simulacaoDaVersaoVigente,
   simulacoes,
@@ -27,8 +33,10 @@ import {
   versaoVigente,
   versoes,
 } from "./fixtures";
+import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
 import {
   type Assinatura,
+  type Cenario,
   type ContaDoAdmin,
   type ContagemPorEstado,
   type EmpresaAtendida,
@@ -37,8 +45,10 @@ import {
   type Item,
   type MudancaDeCodigo,
   type NomeTabela,
+  type ProjecaoDaEmpresa,
   type ResultadoConsultaCnpj,
   type Simulacao,
+  type Transicao,
   type Uso,
   type VersaoDasTabelas,
 } from "./tipos";
@@ -279,3 +289,40 @@ export const listarContasDoAdmin = async (f: {
 export const listarConcessoes = async () => concessoes;
 export const obterLimiteDeGastoPadrao = async () => limiteDeGastoPadrao;
 export const todasAsContasDoAdmin = async () => contasDoAdmin;
+
+// ---- Transição da reforma (onda 2) -------------------------------------------------------------
+
+export const listarCenarios = async (empresaId: string): Promise<Cenario[]> =>
+  cenarios.filter((c) => c.empresaId === empresaId);
+
+export const obterCenario = async (empresaId: string, id: string): Promise<Cenario | null> =>
+  id === "novo"
+    ? cenarioNovo(empresaId, (await obterEmpresa(empresaId))?.uf ?? "SP")
+    : (cenarios.find((c) => c.empresaId === empresaId && c.id === id) ?? null);
+
+export const itensDoCatalogoParaCenario = async (empresaId: string) => itensParaCenario(empresaId);
+
+export const projetarCenario = async (c: Cenario): Promise<Transicao> =>
+  calcularTransicao(entradaDoCenario(c));
+
+// R1: a operação da Simulação repetida em cada ano; a carga atual é a que o contador informou.
+export const obterTransicaoDaSimulacao = async (s: Simulacao): Promise<Transicao> =>
+  calcularTransicao(entradaDaSimulacao(s, cargaAtualDaSimulacao[s.id]));
+
+export const obterCargaAtualDaSimulacao = async (s: Simulacao) => cargaAtualDaSimulacao[s.id];
+
+// R5: o catálogo da Empresa atendida com os volumes informados.
+export const obterProjecaoDaEmpresa = async (empresaId: string): Promise<ProjecaoDaEmpresa> => {
+  const empresa = await obterEmpresa(empresaId);
+  const { linhas, fora } = linhasDaProjecao(empresaId);
+  const ufDestino = empresa?.uf ?? "SP";
+  const cargaAtual = cargaAtualPadrao;
+  return {
+    ufDestino,
+    cargaAtual,
+    linhas,
+    fora,
+    versao: { id: versaoVigente.id, data: versaoVigente.data },
+    transicao: calcularTransicao(entradaDoCenario({ itens: linhas, ufDestino, cargaAtual })),
+  };
+};

@@ -18,7 +18,7 @@ export default async function LayoutDaEmpresa({
   if (!empresa) notFound();
   return (
     <>
-      <div className="border-b border-divisor bg-painel">
+      <div className="border-b border-divisor bg-painel print:hidden">
         <div className="flex flex-col gap-2 px-4 pt-3 xl:px-8">
           <nav aria-label="Migalhas" className="texto-legenda text-grafite">
             <Link href="/empresas" className="text-nota underline underline-offset-2">

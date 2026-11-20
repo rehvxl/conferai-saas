@@ -268,3 +268,135 @@ test("o foco visível de 2 px aparece em toda tela do painel ao primeiro Tab dep
   });
   expect(anel).toEqual({ estilo: "solid", largura: "2px" });
 });
+
+test.describe("Transição da reforma (onda 2)", () => {
+  test("R1: a carga atual recalcula a tabela e, vazia, tira o antes", async ({ page }) => {
+    await abrir(page, `${E}/simulacoes/s_0005?visao=transicao`);
+    await expect(page.getByRole("row", { name: /Antes/ })).toBeVisible();
+    await page.getByLabel("PIS, Cofins e IPI, % do valor").fill("");
+    await page.getByLabel("ICMS e ISS, % do valor").fill("");
+    await expect(page.getByText("Sem carga atual informada, não há o que comparar")).toBeVisible();
+    await expect(page.getByRole("row", { name: /Antes/ })).toHaveCount(0);
+    await page.getByLabel("PIS, Cofins e IPI, % do valor").fill("9,25");
+    await expect(page.getByText("Informe 0 se não houver.")).toBeVisible();
+    await page.getByLabel("ICMS e ISS, % do valor").fill("17");
+    await expect(page.getByRole("row", { name: /Antes/ })).toBeVisible();
+  });
+
+  test("R1: Shift+E abre Exportar e o PDF leva ao relatório", async ({ page }) => {
+    await abrir(page, `${E}/simulacoes/s_0005?visao=transicao`);
+    await page.keyboard.press("Shift+E");
+    await page.getByRole("menuitem", { name: /PDF da transição/ }).click();
+    await expect(page).toHaveURL(/\/simulacoes\/s_0005\/relatorio/);
+    await expect(page.getByRole("article", { name: /Página 1 de 2/ })).toBeVisible();
+    await expect(page.getByRole("article", { name: /Página 2 de 2/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Imprimir ou salvar em PDF" })).toBeVisible();
+  });
+
+  test("os relatórios cabem na folha A4: nenhuma tabela rola dentro dela", async ({ page }) => {
+    for (const rota of [
+      `${E}/simulacoes/s_0005/relatorio`,
+      `${E}/transicao/comparar/relatorio?ids=c_0002,c_0003,c_0004`,
+      `${E}/transicao/projecao/relatorio`,
+    ]) {
+      await abrir(page, rota);
+      const largas = await page.evaluate(() =>
+        [...document.querySelectorAll(".folha [role='region']")]
+          .filter((r) => r.scrollWidth > r.clientWidth + 1)
+          .map((r) => r.getAttribute("aria-label")),
+      );
+      expect(largas, rota).toEqual([]);
+    }
+  });
+
+  test("R2: x marca dois Cenários e Shift+C abre a comparação", async ({ page }) => {
+    await abrir(page, `${E}/transicao`);
+    await expect(page.getByRole("button", { name: /Comparar/ })).toBeDisabled();
+    await page.getByRole("row").nth(1).focus();
+    await page.keyboard.press("x");
+    await page.keyboard.press("j");
+    await page.keyboard.press("x");
+    await page.keyboard.press("Shift+C");
+    await expect(page).toHaveURL(/\/transicao\/comparar\?ids=c_0004,c_0003/);
+    await expect(page.getByRole("heading", { name: "Comparar Cenários" })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Carga total por ano, por Cenário/ })).toBeVisible();
+  });
+
+  test("R3: o volume muda a base anual, Ctrl/⌘ Enter salva e o nome é obrigatório", async ({
+    page,
+  }) => {
+    await abrir(page, `${E}/transicao/cenarios/novo`);
+    await expect(page.getByText("Este Cenário não tem Itens")).toBeVisible();
+    await page.getByLabel("Nome do Cenário").focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByText("O Cenário não foi salvo")).toBeVisible();
+    await page.getByRole("checkbox", { name: /Incluir Caixa de papelão/ }).click();
+    await expect(page.getByText("Este Cenário não tem Itens")).toHaveCount(0);
+    await page.getByLabel(/Volume mensal de Caixa de papelão/).fill("100");
+    await page.getByLabel(/Valor unitário de Caixa de papelão/).fill("10,00");
+    await expect(page.getByRole("cell", { name: "R$ 12.000,00" }).first()).toBeVisible();
+    await page.getByLabel("Nome do Cenário").fill("Só a caixa");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByText("Cenário salvo", { exact: true })).toBeVisible();
+  });
+
+  test("R3: volume inválido bloqueia o salvamento e diz o que corrigir", async ({ page }) => {
+    await abrir(page, `${E}/transicao/cenarios/c_0002`);
+    await page
+      .getByLabel(/Volume mensal de /)
+      .first()
+      .fill("abc");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByText(/Corrija o valor e o volume mensal/)).toBeVisible();
+  });
+
+  test("R3: limite do Plano bloqueia salvar, mas o resultado continua", async ({ page }) => {
+    await abrir(page, `${E}/transicao/cenarios/c_0002?simular=limite`);
+    await expect(page.getByRole("button", { name: /Salvar Cenário/ })).toBeDisabled();
+    await expect(page.getByText(/Limite do Plano Gratuito atingido/)).toBeVisible();
+    await expect(page.getByRole("row", { name: /2033/ })).toBeVisible();
+  });
+
+  test("R5: a UF de destino recalcula a Projeção", async ({ page }) => {
+    await abrir(page, `${E}/transicao/projecao`);
+    const antes = await page.getByRole("row", { name: /2033, regime pleno/ }).textContent();
+    await page.getByRole("combobox", { name: "UF de destino das vendas" }).click();
+    await page.getByRole("option", { name: "MG" }).click();
+    await expect(page.getByRole("row", { name: /2033, regime pleno/ })).not.toHaveText(antes ?? "");
+  });
+});
+
+test.describe("Simulador público (P6)", () => {
+  test("sem valor, diz o que falta; com valor, Enter simula e leva o foco ao resultado", async ({
+    page,
+  }) => {
+    await abrir(page, "/simulador");
+    await expect(page.getByText("O resultado aparece aqui")).toBeVisible();
+    await page.getByRole("button", { name: "Simular" }).click();
+    await expect(page.getByText(/Informe o valor de cada linha/)).toBeVisible();
+    await page.getByLabel("Valor da operação, R$").fill("1.250,00");
+    await page.getByLabel("Valor da operação, R$").press("Enter");
+    await expect(page.getByRole("heading", { name: "Resultado" })).toBeFocused({ timeout: 5_000 });
+    await expect(page.getByRole("row", { name: /2033, regime pleno/ })).toBeVisible();
+    await expect(page.getByText(/^Escolhido por você\./)).toBeVisible();
+    await expect(page.getByText("Sem carga atual informada, não há o que comparar")).toBeVisible();
+  });
+
+  test("no máximo três linhas", async ({ page }) => {
+    await abrir(page, "/simulador");
+    await page.getByRole("button", { name: "Adicionar linha" }).click();
+    await page.getByRole("button", { name: "Adicionar linha" }).click();
+    await expect(page.getByRole("button", { name: "Adicionar linha" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Remover a linha 3" }).click();
+    await expect(page.getByRole("button", { name: "Adicionar linha" })).toBeVisible();
+  });
+
+  test("limite por hora desabilita Simular e oferece o Plano Gratuito", async ({ page }) => {
+    await abrir(page, "/simulador?simular=limite");
+    await expect(page.getByRole("button", { name: "Simular" })).toBeDisabled();
+    await expect(page.getByText(/limite de 10 Simulações por hora/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Começar no Plano Gratuito" }).first(),
+    ).toBeVisible();
+  });
+});

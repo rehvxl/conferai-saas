@@ -278,3 +278,77 @@ export type Concessao = {
   motivo: string;
   por: string;
 };
+
+// ---- Transição da reforma (onda 2) -------------------------------------------------------------
+
+export type CargaAtual = {
+  // Percentuais do valor da operação, em texto decimal ("9.25"), informados pelo contador: o produto
+  // nunca presume a carga dos tributos que serão extintos, porque ela depende do regime e da UF.
+  federal: string;
+  subnacional: string;
+};
+
+export type EntradaDeTransicao = {
+  // Base de cada linha em texto decimal ("12000.00") e a redução que a Classificação dá, em %.
+  linhas: { base: string; reducao?: string }[];
+  ufDestino: string;
+  cargaAtual?: CargaAtual;
+  // Alíquota de referência do IBS de uma Versão anterior (Simulação feita nela); sem isto vale a
+  // da Versão vigente para a UF.
+  ibsReferencia?: string;
+};
+
+export type FaseDaTransicao = "teste" | "transicao" | "pleno";
+
+export type AnoDaTransicao = {
+  ano: number;
+  fase: FaseDaTransicao;
+  cbs: string;
+  ibs: string;
+  // Tributos atuais que ainda restam no ano (zero sem carga atual informada).
+  federais: string;
+  subnacionais: string;
+  novos: string;
+  total: string;
+};
+
+export type Transicao = {
+  base: string;
+  ufDestino: string;
+  aliquotas: { cbs: string; ibs: string };
+  cargaAtual?: CargaAtual;
+  // O que a mesma base pagaria hoje, com a carga atual informada (o "antes").
+  antes?: string;
+  anos: AnoDaTransicao[];
+};
+
+export type ItemDoCenario = {
+  itemId: string;
+  descricao: string;
+  estado: EstadoDoItem;
+  cClassTrib: string;
+  valorUnitario: string;
+  quantidadeMensal: number;
+};
+
+export type Cenario = {
+  id: string;
+  empresaId: string;
+  nome: string;
+  ufDestino: string;
+  itens: ItemDoCenario[];
+  cargaAtual?: CargaAtual;
+  versao: VersaoTabelas;
+  atualizadoEm: string;
+};
+
+export type LinhaDaProjecao = ItemDoCenario & { base: string };
+
+export type ProjecaoDaEmpresa = {
+  ufDestino: string;
+  cargaAtual?: CargaAtual;
+  linhas: LinhaDaProjecao[];
+  fora: { semClassificacao: number; semVolume: number };
+  versao: VersaoTabelas;
+  transicao: Transicao;
+};

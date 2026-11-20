@@ -110,3 +110,21 @@ body {
 .pular:focus-visible {
   transform: none;
 }
+
+/* Impressão do relatório (PDF): A4 sem margem do navegador, uma folha por página e nada do painel. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  .folha {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .folha:last-child {
+    break-after: auto;
+  }
+}

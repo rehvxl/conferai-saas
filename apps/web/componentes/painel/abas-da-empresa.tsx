@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { NavegacaoAbas } from "../ui/navegacao-abas";
 
-// Abas da Empresa atendida (4.1): Visão geral, Itens, Simulações, Dados. Transição (onda 2) e
-// Auditorias (onda 3) entram quando existirem; hoje não há o que abrir.
+// Abas da Empresa atendida (4.1): Visão geral, Itens, Simulações, Transição, Dados. Auditorias
+// (onda 3) entra quando existir; hoje não há o que abrir.
 export const AbasDaEmpresa = ({
   empresaId,
   totalItens,
@@ -28,6 +28,7 @@ export const AbasDaEmpresa = ({
         aba("", "Visão geral", ""),
         aba("/itens", "Itens", "itens", totalItens),
         aba("/simulacoes", "Simulações", "simulacoes"),
+        aba("/transicao", "Transição", "transicao"),
         aba("/dados", "Dados", "dados"),
       ]}
     />

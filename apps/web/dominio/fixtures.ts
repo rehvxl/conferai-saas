@@ -4,7 +4,9 @@
 // só importam daqui por `fonte.ts`; na integração, `fonte.ts` passa a chamar a API e esta pasta sai.
 export * from "./ilustrativo/avisos-admin";
 export * from "./ilustrativo/base";
+export * from "./ilustrativo/cenarios";
 export * from "./ilustrativo/conta";
+export * from "./ilustrativo/cronograma";
 export * from "./ilustrativo/empresas";
 export * from "./ilustrativo/itens";
 export * from "./ilustrativo/simulacoes";

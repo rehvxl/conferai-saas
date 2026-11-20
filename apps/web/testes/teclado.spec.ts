@@ -254,6 +254,8 @@ test("toast de tarefa: cancelar pelo teclado fecha o aviso e o progresso é anun
 test("anel de foco visível em todo elemento alcançado pelo Tab, sem armadilha de teclado", async ({
   page,
 }) => {
+  // Percorre toda história de componente com até 80 Tabs cada; o tempo cresce com o catálogo.
+  test.setTimeout(120_000);
   for (const id of historiasDeComponentes.filter(
     (i) =>
       !i.includes("paleta") &&

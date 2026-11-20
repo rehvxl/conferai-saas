@@ -62,7 +62,8 @@ Em ordem de frequência esperada **[suposição]**: nenhuma pesquisa mede a freq
 - Acessibilidade WCAG 2.2 AA e algarismos tabulares alinhados à direita em tabelas (`CODING_STANDARDS.md`, Frontend). Tema claro e escuro desde o início (ADR 0006).
 - Português do Brasil, com acentuação correta, em toda a interface (`CODING_STANDARDS.md`, Idioma).
 - Plano Gratuito não pede cartão (história 12). O Pro custa R$ 99 por mês, sem plano anual e sem teste automático no MVP (decisão do Douglas, PR #67); os limites do Pro (Empresas atendidas ilimitadas, 1.000 Classificações com IA por mês, Simulações ilimitadas e histórico completo de Versões das tabelas) foram decididos na revisão do PR #75, por delegação do Douglas, e estão na página de preços.
-- Indefinido: o que o Simulador público limita (uso, campos, se mostra base legal e memória de cálculo, o que o cadastro libera), preço do Plano de API (história 89), equipe por Conta, idiomas além do português.
+- Simulador público: limites decididos nos protótipos da onda 2 (`docs/design/prototipos-onda2.md`), a aprovar: até 3 linhas, enquadramento em lista de quatro, transição de 2026 a 2033 com Versão das tabelas e premissas, sem memória de cálculo, base legal por dispositivo, PDF nem Conta, 10 Simulações por hora por navegador.
+- Indefinido: preço do Plano de API (história 89), equipe por Conta, idiomas além do português.
 - Indefinido: uso do verbo "conferir" na copy (vem do nome) frente ao `_Avoid_` "conferência" da Auditoria no `GLOSSARY.md`.
 
 ## Brand Commitments

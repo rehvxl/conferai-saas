@@ -21,7 +21,7 @@ export const ControlesPrototipo = ({
   return (
     <aside
       aria-label="Controles do protótipo"
-      className="texto-legenda flex flex-wrap items-center gap-x-3 gap-y-1 bg-painel px-3 py-1.5 text-grafite"
+      className="texto-legenda flex flex-wrap items-center gap-x-3 gap-y-1 bg-painel px-3 py-1.5 text-grafite print:hidden"
     >
       <p>Protótipo com dados ilustrativos, nenhum é real. Estado simulado da tela:</p>
       <ul className="flex flex-wrap gap-1">
