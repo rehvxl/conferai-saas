@@ -225,6 +225,8 @@ Cada tabela abaixo é lida por script para conferir a cobertura das 100 históri
 | U1 | Auditorias da Empresa atendida (histórico por período) | `/empresas/:empresaId/auditorias` | 3 | Operate | 76, 80 |
 | U2 | Nova Auditoria (envio de XML ou ZIP) | `/empresas/:empresaId/auditorias/nova` | 3 | Operate | 70, 79, 80 |
 | U3 | Relatório de Auditoria (resumo, divergências por documento e item; painel do documento) | `/empresas/:empresaId/auditorias/:id` | 3 | Operate | 40, 71, 72, 73, 74, 75, 77, 78, 79 |
+| U4 | Prévia da exportação do relatório (PDF e planilha), aberta pelo menu Exportar de U3 (acrescentada na #18) | `/empresas/:empresaId/auditorias/:id/exportar` | 3 | Read | 77 |
+| U5 | DANFSe de uma NFS-e do relatório (acrescentada na #18) | `/empresas/:empresaId/auditorias/:id/documentos/:docId/danfse` | 3 | Read | 78 |
 
 **Lote (onda 4)**
 
@@ -389,8 +391,10 @@ Objetivo: abrir em nova aba, compartilhar o link e voltar de onde parou sem perd
 | T5 | `de`, `para` | Padrão: a anterior e a vigente |
 | T6 | (caminho) `versaoId`; `empresa=:empresaId` (id opaco) | |
 | N1 | `tipo`, `lidos=0\|1` | |
-| U1 | `periodo=AAAA-MM`, `situacao`, `pagina` | |
-| U3 | `gravidade`, `documento=:docId`, `tipo=estrutura\|classificacao\|valores`, `pagina` | `documento` abre o painel do documento |
+| U1 | `periodo=AAAA-MM`, `situacao`, `pagina` | `periodo` traz as Auditorias cujos documentos tocam o mês; `situacao` é `em-processamento`, `concluida` ou `concluida-com-erros` |
+| U2 | `refazer=:auditoriaId` | Refazer uma Auditoria com os mesmos documentos (#18) |
+| U3 | `gravidade`, `documento=:docId`, `tipo=estrutura\|classificacao\|valores`, `situacao=divergente\|conforme\|nao-conferido\|falhou`, `visao=divergencias\|itens`, `ordem`, `pagina` | `documento` abre o painel do documento; `visao` troca a lista de documentos (padrão) pela de divergências por item ou pela de Itens fora do catálogo; `situacao` e `ordem` acrescentados na #18 |
+| U4 | `formato=pdf\|planilha` | |
 | R4 | `ids=:a,:b` | |
 | L1 | (caminho) `loteId` | |
 | AD1 | `q`, `plano=gratuito,pro`, `origem=assinatura,teste`, `pagina` | Só o dono |

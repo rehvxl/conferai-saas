@@ -1,6 +1,8 @@
-// Manifesto dos protótipos das ondas 1 e 2 (issues #15 e #17): cada tela com a rota real, os ids de exemplo e os
+// Manifesto dos protótipos das ondas 1 a 3 (issues #15, #17 e #18): cada tela com a rota real, os ids de exemplo e os
 // estados que `?simular=` mostra. O índice `/prototipos` e os testes de acessibilidade e de teclado
 // leem este arquivo, então tela nova entra aqui uma vez e passa a ser conferida.
+import { telasDaOnda3 } from "./rotas-onda3";
+
 export type TelaPrototipada = {
   id: string;
   titulo: string;
@@ -20,7 +22,8 @@ export type TelaPrototipada = {
     | "Conta e Plano"
     | "Administração"
     | "Transição da reforma"
-    | "Simulador público";
+    | "Simulador público"
+    | "Auditoria";
 };
 
 const E = "/empresas/e_7k2m9q";
@@ -477,6 +480,8 @@ export const telas: TelaPrototipada[] = [
     grupo: "Simulador público",
   },
 ];
+
+telas.push(...telasDaOnda3);
 
 export const urlDoEstado = (rota: string, estado: string) =>
   estado === "completo" ? rota : `${rota}${rota.includes("?") ? "&" : "?"}simular=${estado}`;

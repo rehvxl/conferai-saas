@@ -18,6 +18,7 @@ const tipos: { valor: TipoDeAviso; rotulo: string }[] = [
   { valor: "limite", rotulo: "Limite do Plano" },
   { valor: "pagamento", rotulo: "Pagamento" },
   { valor: "assinatura", rotulo: "Assinatura" },
+  { valor: "auditoria", rotulo: "Auditoria" },
 ];
 const link = "text-nota underline underline-offset-2 rounded-sm";
 

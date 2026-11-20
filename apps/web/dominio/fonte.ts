@@ -326,3 +326,5 @@ export const obterProjecaoDaEmpresa = async (empresaId: string): Promise<Projeca
     transicao: calcularTransicao(entradaDoCenario({ itens: linhas, ufDestino, cargaAtual })),
   };
 };
+
+export * from "./fonte-auditoria";

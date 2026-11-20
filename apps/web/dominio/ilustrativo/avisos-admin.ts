@@ -29,6 +29,17 @@ export const avisos: Aviso[] = [
     acao: "Ver Plano e uso",
   },
   {
+    id: "a_05",
+    tipo: "auditoria",
+    titulo: "A Auditoria 0003 de Exemplo 01 Comércio de Embalagens concluiu",
+    texto:
+      "24 documentos conferidos. O relatório fica guardado com a Versão das tabelas de cada um.",
+    em: "2026-11-09",
+    lido: true,
+    href: "/empresas/e_7k2m9q/auditorias/aud_5k8n2",
+    acao: "Abrir o relatório",
+  },
+  {
     id: "a_03",
     tipo: "versao",
     titulo: "A Versão T-0042 afetou 3 Itens confirmados em 1 Empresa atendida",

@@ -208,7 +208,7 @@ export type ImpactoPorEmpresa = {
 
 // ---- Avisos ------------------------------------------------------------------------------------
 
-export type TipoDeAviso = "versao" | "limite" | "pagamento" | "assinatura";
+export type TipoDeAviso = "versao" | "limite" | "pagamento" | "assinatura" | "auditoria";
 
 export type Aviso = {
   id: string;

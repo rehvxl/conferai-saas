@@ -1,5 +1,6 @@
 import { CitacaoBaseLegal } from "../../componentes/ui/citacao-base-legal";
 import { SeloEstado } from "../../componentes/ui/selo-estado";
+import { SeloGravidade } from "../../componentes/ui/selo-gravidade";
 import { SeloVersaoTabelas } from "../../componentes/ui/selo-versao-tabelas";
 import { Amostra, Estados, Nota } from "../amostra";
 import { baseLegal, trechoDeExemplo, versao } from "../exemplos";
@@ -70,6 +71,36 @@ export const BaseLegalEVersao = () => (
           <SeloVersaoTabelas versao={versao} desatualizada />
         </Amostra>
       </Estados>
+    </Secao>
+  </Pagina>
+);
+
+export const SeloDeGravidade = () => (
+  <Pagina titulo="Selo de gravidade da divergência">
+    <Nota>
+      Gravidade de uma divergência da Auditoria: ícone, rótulo e cor, nessa ordem de peso. O peso
+      visual cai da alta (magenta de divergência) à baixa (só contorno), e a gravidade nunca depende
+      só da cor.
+    </Nota>
+    <Secao titulo="Gravidades">
+      <Estados colunas="12rem">
+        <Amostra titulo="Alta">
+          <SeloGravidade gravidade="alta" />
+        </Amostra>
+        <Amostra titulo="Média">
+          <SeloGravidade gravidade="media" />
+        </Amostra>
+        <Amostra titulo="Baixa">
+          <SeloGravidade gravidade="baixa" />
+        </Amostra>
+      </Estados>
+    </Secao>
+    <Secao titulo="Em escala de cinza (a forma carrega a gravidade)">
+      <div className="flex flex-wrap gap-6 grayscale">
+        <SeloGravidade gravidade="alta" />
+        <SeloGravidade gravidade="media" />
+        <SeloGravidade gravidade="baixa" />
+      </div>
     </Secao>
   </Pagina>
 );

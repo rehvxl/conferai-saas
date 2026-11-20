@@ -10,6 +10,8 @@ export const FaixaTarefa = ({
   total,
   versaoId,
   unidade = "Itens",
+  versaoRotulo = "Versão das tabelas",
+  podeSair = true,
   aoCancelar,
   children,
 }: {
@@ -18,6 +20,10 @@ export const FaixaTarefa = ({
   total: number;
   versaoId: string;
   unidade?: string;
+  // Auditoria usa a Versão vigente na data de cada documento: o rótulo diz isso e `versaoId` lista as Versões.
+  versaoRotulo?: string;
+  // Falso numa etapa que depende da tela aberta (envio de arquivos): o texto pede para ficar.
+  podeSair?: boolean;
   aoCancelar?: () => void;
   children?: ReactNode;
 }) => (
@@ -45,8 +51,11 @@ export const FaixaTarefa = ({
       <span className="texto-numero">
         {feitos} de {total}
       </span>{" "}
-      {unidade}. Você pode sair desta tela, avisamos em Avisos ao concluir. Versão das tabelas{" "}
-      <span className="texto-codigo">{versaoId}</span>.
+      {unidade}.{" "}
+      {podeSair
+        ? "Você pode sair desta tela, avisamos em Avisos ao concluir."
+        : "Mantenha esta tela aberta até o fim do envio."}{" "}
+      {versaoRotulo} <span className="texto-codigo">{versaoId}</span>.
     </p>
     {children}
   </div>

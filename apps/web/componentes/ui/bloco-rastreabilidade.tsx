@@ -19,7 +19,9 @@ export const BlocoRastreabilidade = ({
   extras,
   className,
 }: {
-  versao: VersaoTabelas;
+  // Uma Versão, ou várias quando o resultado abrange mais de uma (Auditoria: cada documento usa a
+  // Versão vigente na data dele, Q6). Cada Versão pode trazer a contagem de documentos.
+  versao: VersaoTabelas | (VersaoTabelas & { documentos?: number })[];
   // Resultado de vários Itens (Simulação) tem base legal, origem e estado por Item, na tabela abaixo:
   // nesse caso o bloco leva só a Versão e as `extras`.
   baseLegal?: BaseLegal;
@@ -31,56 +33,73 @@ export const BlocoRastreabilidade = ({
   confirmadaPor?: string;
   confirmadaEm?: string;
   className?: string;
-}) => (
-  // biome-ignore lint/a11y/useSemanticElements: <fieldset> é de formulário; aqui é um grupo de leitura
-  <div
-    role="group"
-    aria-label="Rastreabilidade do resultado"
-    className={cn("flex flex-col gap-3 py-3", className)}
-  >
-    <span aria-hidden="true" className="block h-0.5 w-16 bg-tinta" />
-    <dl className="texto-tabela grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
-      <dt className="texto-rotulo text-grafite">Versão das tabelas</dt>
-      <dd className="texto-codigo">
-        {nomeDaVersao(versao)}, {versao.data}
-      </dd>
-      {baseLegal && (
-        <>
-          <dt className="texto-rotulo text-grafite">Base legal</dt>
-          <dd>
-            <LinkBaseLegal {...baseLegal} />
-          </dd>
-        </>
-      )}
-      {origem && (
-        <>
-          <dt className="texto-rotulo text-grafite">Origem</dt>
-          <dd>{origemPorExtenso[origem]}</dd>
-        </>
-      )}
-      {estado && (
-        <>
-          <dt className="texto-rotulo text-grafite">Estado</dt>
-          <dd className="py-1">
-            <SeloEstado estado={estado} />
-          </dd>
-        </>
-      )}
-      {extras?.map((e) => (
-        <div key={e.rotulo} className="contents">
-          <dt className="texto-rotulo text-grafite">{e.rotulo}</dt>
-          <dd>{e.valor}</dd>
-        </div>
-      ))}
-      {estado === "confirmada" && confirmadaPor && (
-        <>
-          <dt className="texto-rotulo text-grafite">Confirmada por</dt>
-          <dd>
-            {confirmadaPor}
-            {confirmadaEm && <span className="texto-codigo">, {confirmadaEm}</span>}
-          </dd>
-        </>
-      )}
-    </dl>
-  </div>
-);
+}) => {
+  const versoes: (VersaoTabelas & { documentos?: number })[] = Array.isArray(versao)
+    ? versao
+    : [versao];
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: <fieldset> é de formulário; aqui é um grupo de leitura
+    <div
+      role="group"
+      aria-label="Rastreabilidade do resultado"
+      className={cn("flex flex-col gap-3 py-3", className)}
+    >
+      <span aria-hidden="true" className="block h-0.5 w-16 bg-tinta" />
+      <dl className="texto-tabela grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
+        <dt className="texto-rotulo text-grafite">
+          {versoes.length > 1 ? "Versões das tabelas" : "Versão das tabelas"}
+        </dt>
+        <dd className="texto-codigo flex flex-col">
+          {versoes.map((v) => (
+            <span key={v.id}>
+              {nomeDaVersao(v)}, {v.data}
+              {v.documentos !== undefined ? (
+                <span className="texto-legenda font-sans text-grafite">
+                  {" "}
+                  ({v.documentos} {v.documentos === 1 ? "documento" : "documentos"})
+                </span>
+              ) : null}
+            </span>
+          ))}
+        </dd>
+        {baseLegal && (
+          <>
+            <dt className="texto-rotulo text-grafite">Base legal</dt>
+            <dd>
+              <LinkBaseLegal {...baseLegal} />
+            </dd>
+          </>
+        )}
+        {origem && (
+          <>
+            <dt className="texto-rotulo text-grafite">Origem</dt>
+            <dd>{origemPorExtenso[origem]}</dd>
+          </>
+        )}
+        {estado && (
+          <>
+            <dt className="texto-rotulo text-grafite">Estado</dt>
+            <dd className="py-1">
+              <SeloEstado estado={estado} />
+            </dd>
+          </>
+        )}
+        {extras?.map((e) => (
+          <div key={e.rotulo} className="contents">
+            <dt className="texto-rotulo text-grafite">{e.rotulo}</dt>
+            <dd>{e.valor}</dd>
+          </div>
+        ))}
+        {estado === "confirmada" && confirmadaPor && (
+          <>
+            <dt className="texto-rotulo text-grafite">Confirmada por</dt>
+            <dd>
+              {confirmadaPor}
+              {confirmadaEm && <span className="texto-codigo">, {confirmadaEm}</span>}
+            </dd>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+};

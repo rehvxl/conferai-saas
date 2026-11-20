@@ -2,6 +2,7 @@
 // verificador válido, mas inventados; códigos fiscais fora de qualquer tabela (o capítulo 99 de NCM não
 // existe); Versões, datas, valores e alíquotas inventados, nenhum conferido contra a Receita. As telas
 // só importam daqui por `fonte.ts`; na integração, `fonte.ts` passa a chamar a API e esta pasta sai.
+export * from "./ilustrativo/auditorias";
 export * from "./ilustrativo/avisos-admin";
 export * from "./ilustrativo/base";
 export * from "./ilustrativo/cenarios";

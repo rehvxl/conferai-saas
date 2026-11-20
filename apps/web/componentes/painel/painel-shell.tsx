@@ -24,7 +24,7 @@ import { ProvedorPreferencias, usePreferencias } from "./preferencias";
 const link =
   "texto-rotulo inline-flex min-h-(--controle) items-center rounded-sm px-2 text-tinta no-underline hover:bg-realce hover:underline active:bg-divisor aria-[current=page]:underline";
 
-// Destinos da paleta e dos atalhos `g` (arquitetura de informação, 4.2 e 4.3). `i` e `s` valem para a
+// Destinos da paleta e dos atalhos `g` (arquitetura de informação, 4.2 e 4.3). `i`, `s` e `a` valem para a
 // Empresa ativa; sem ela, levam à lista de Empresas atendidas.
 const irParaDestinos = (ativaId: string) => {
   const e = (secao: string) => `/empresas/${ativaId}/${secao}`;
@@ -32,6 +32,7 @@ const irParaDestinos = (ativaId: string) => {
     { id: "empresas", rotulo: "Empresas atendidas", atalho: "g e", href: "/empresas" },
     { id: "itens", rotulo: "Itens", atalho: "g i", href: e("itens") },
     { id: "simulacoes", rotulo: "Simulações", atalho: "g s", href: e("simulacoes") },
+    { id: "auditorias", rotulo: "Auditorias", atalho: "g a", href: e("auditorias") },
     { id: "tabelas", rotulo: "Tabelas", atalho: "g t", href: "/tabelas" },
     { id: "versoes", rotulo: "Versões das tabelas", atalho: "g v", href: "/tabelas/versoes" },
     { id: "avisos", rotulo: "Avisos", atalho: "g n", href: "/avisos" },
@@ -44,6 +45,7 @@ const acoesDaPaleta = (ativaId: string) => [
   { id: "novo-item", rotulo: "Novo Item", href: `/empresas/${ativaId}/itens/novo` },
   { id: "importar", rotulo: "Importar planilha", href: `/empresas/${ativaId}/itens/importar` },
   { id: "nova-simulacao", rotulo: "Nova Simulação", href: `/empresas/${ativaId}/simulacoes/nova` },
+  { id: "nova-auditoria", rotulo: "Nova Auditoria", href: `/empresas/${ativaId}/auditorias/nova` },
 ];
 
 export const gruposDeAtalhos: GrupoDeAtalhos[] = [
@@ -56,6 +58,7 @@ export const gruposDeAtalhos: GrupoDeAtalhos[] = [
       { teclas: "g e", acao: "Ir para Empresas atendidas" },
       { teclas: "g i", acao: "Ir para Itens da Empresa ativa" },
       { teclas: "g s", acao: "Ir para Simulações da Empresa ativa" },
+      { teclas: "g a", acao: "Ir para Auditorias da Empresa ativa" },
       { teclas: "g t", acao: "Ir para Tabelas" },
       { teclas: "g v", acao: "Ir para Versões das tabelas" },
       { teclas: "g n", acao: "Ir para Avisos" },

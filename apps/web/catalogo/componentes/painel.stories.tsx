@@ -162,6 +162,35 @@ export const TarefaEmSegundoPlano = () => (
         aoCancelar={() => {}}
       />
     </div>
+    <p className="texto-legenda text-grafite">
+      Auditoria: a unidade é o documento e a Versão das tabelas é a vigente na data de cada um.
+    </p>
+    <div className="max-w-2xl">
+      <FaixaTarefa
+        titulo="Conferindo os documentos da Auditoria"
+        feitos={24}
+        total={60}
+        unidade="documentos"
+        versaoRotulo="Versões das tabelas, a vigente na data de cada documento:"
+        versaoId="T-0043, T-0042"
+        aoCancelar={() => {}}
+      />
+    </div>
+    <p className="texto-legenda text-grafite">
+      Etapa que depende da tela aberta (envio de arquivos): o texto pede para ficar, em vez de
+      oferecer sair.
+    </p>
+    <div className="max-w-2xl">
+      <FaixaTarefa
+        titulo="Enviando os arquivos"
+        feitos={11}
+        total={24}
+        unidade="arquivos"
+        podeSair={false}
+        versaoRotulo="Versões das tabelas, a vigente na data de cada documento:"
+        versaoId="T-0043, T-0042"
+      />
+    </div>
   </Pagina>
 );
 

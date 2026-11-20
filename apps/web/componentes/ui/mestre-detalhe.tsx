@@ -12,12 +12,15 @@ export const PainelMestreDetalhe = ({
   lista,
   detalhe,
   tituloDetalhe,
+  rotuloFechar = "Fechar painel do Item",
   aberto,
   aoFechar,
 }: {
   lista: ReactNode;
   detalhe: ReactNode;
   tituloDetalhe: string;
+  // Nome acessível do botão de fechar; outras telas (documento da Auditoria) dizem o que fecham.
+  rotuloFechar?: string;
   aberto: boolean;
   aoFechar: () => void;
 }) => {
@@ -67,9 +70,9 @@ export const PainelMestreDetalhe = ({
             <Botao
               variante="secundario"
               tamanho="icone"
-              aria-label="Fechar painel do Item"
+              aria-label={rotuloFechar}
               aria-keyshortcuts="Escape"
-              title="Fechar painel do Item (Esc)"
+              title={`${rotuloFechar} (Esc)`}
               className="ml-auto max-lg:hidden"
               onClick={aoFechar}
             >

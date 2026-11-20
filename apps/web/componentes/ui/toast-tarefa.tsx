@@ -37,8 +37,11 @@ export const ToastTarefa = ({
   aoMudarAberto,
   aoCancelar,
   aoRepetir,
+  unidade = "Itens",
 }: {
   titulo: string;
+  // O que a tarefa processa: Itens (Classificação), documentos (Auditoria).
+  unidade?: string;
   versaoId: string;
   estado: EstadoTarefa;
   aberto: boolean;
@@ -76,17 +79,17 @@ export const ToastTarefa = ({
                 <span className="texto-numero">
                   {estado.feitos} de {estado.total}
                 </span>{" "}
-                Itens. Você pode sair desta tela, avisamos ao concluir.
+                {unidade}. Você pode sair desta tela, avisamos ao concluir.
               </>
             )}
             {estado.tipo === "concluida" && (
               <>
-                <span className="texto-numero">{estado.total}</span> Itens concluídos.
+                <span className="texto-numero">{estado.total}</span> {unidade} concluídos.
               </>
             )}
             {estado.tipo === "falhas" && (
               <>
-                <span className="texto-numero">{estado.total - estado.falharam}</span> Itens
+                <span className="texto-numero">{estado.total - estado.falharam}</span> {unidade}{" "}
                 concluídos, <span className="texto-numero">{estado.falharam}</span> falharam.
               </>
             )}{" "}

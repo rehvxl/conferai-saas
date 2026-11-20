@@ -112,6 +112,14 @@ export const ToastsDeTarefa = () => {
             aoRepetir={() => {}}
           />
         ))}
+        <ToastTarefa
+          titulo="Auditoria 0005 concluída"
+          versaoId="T-0043"
+          unidade="documentos"
+          estado={{ tipo: "concluida", total: 60 }}
+          aberto
+          aoMudarAberto={() => {}}
+        />
         <ViewportToasts className="static w-96" />
       </ProvedorToasts>
     </Pagina>

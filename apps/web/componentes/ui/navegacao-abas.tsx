@@ -13,8 +13,16 @@ export type ItemAba = {
 
 // Abas que são rotas: cada uma leva a uma URL (Empresa atendida, visões da Simulação). Mesma forma
 // de `Abas`, mas com links e `aria-current="page"`. Abaixo de 60 rem a lista rola na horizontal.
-export const NavegacaoAbas = ({ rotulo, abas }: { rotulo: string; abas: ItemAba[] }) => (
-  <nav aria-label={rotulo}>
+export const NavegacaoAbas = ({
+  rotulo,
+  abas,
+  className,
+}: {
+  rotulo: string;
+  abas: ItemAba[];
+  className?: string;
+}) => (
+  <nav aria-label={rotulo} className={className}>
     <ul className="flex gap-1 overflow-x-auto border-b border-divisor">
       {abas.map((a) => (
         <li key={a.href} className="shrink-0">

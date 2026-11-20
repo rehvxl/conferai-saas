@@ -29,9 +29,9 @@ docker run --rm --platform linux/amd64 --ipc=host \
     cd apps/web
     pnpm exec next build
     if [ "$MODO" = "atualizar" ]; then
-      pnpm exec playwright test -c playwright.prototipos.config.ts testes/prototipos.visual.spec.ts --update-snapshots
+      pnpm exec playwright test -c playwright.prototipos.config.ts testes/prototipos.visual --update-snapshots
       cp -r testes/referencias-prototipos/. /saida/
     else
-      pnpm exec playwright test -c playwright.prototipos.config.ts testes/prototipos.visual.spec.ts || { cp -r test-results-prototipos/. /resultados/ 2>/dev/null; exit 1; }
+      pnpm exec playwright test -c playwright.prototipos.config.ts testes/prototipos.visual || { cp -r test-results-prototipos/. /resultados/ 2>/dev/null; exit 1; }
     fi
   '

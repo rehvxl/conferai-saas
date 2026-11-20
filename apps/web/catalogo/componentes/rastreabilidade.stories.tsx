@@ -95,6 +95,33 @@ export const MemoriaComItemSugerido = () => (
   </Pagina>
 );
 
+export const VariasVersoes = () => (
+  <Pagina titulo="Bloco de rastreabilidade, mais de uma Versão">
+    <Nota>
+      Um relatório de Auditoria abrange documentos de datas diferentes, e cada documento usa a
+      Versão das tabelas vigente na data dele. O bloco lista as Versões distintas, com os documentos
+      de cada uma.
+    </Nota>
+    <Estados colunas="24rem">
+      <Amostra titulo="Duas Versões">
+        <BlocoRastreabilidade
+          versao={[
+            { id: "T-0043", data: "03/11/2026", documentos: 11 },
+            { id: "T-0042", data: "01/10/2026", documentos: 12 },
+          ]}
+          extras={[{ rotulo: "Base legal", valor: "Por divergência, na lista do relatório" }]}
+        />
+      </Amostra>
+      <Amostra titulo="Uma Versão, um documento">
+        <BlocoRastreabilidade
+          versao={[{ ...versao, documentos: 1 }]}
+          extras={[{ rotulo: "Base legal", valor: "Por divergência, na lista do relatório" }]}
+        />
+      </Amostra>
+    </Estados>
+  </Pagina>
+);
+
 export const MemoriaComTabelasDesatualizadas = () => (
   <Pagina titulo="Memória de cálculo, tabelas possivelmente desatualizadas">
     <AvisoTabelasDesatualizadas ultimaSincronizacao="12/11/2026" versaoId={versao.id} />
