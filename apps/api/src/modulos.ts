@@ -1,4 +1,5 @@
 import { moduloAssinaturas } from "./assinaturas/modulo.ts";
+import { moduloAvisos } from "./avisos/modulo.ts";
 import { moduloCatalogo } from "./catalogo/modulo.ts";
 import { moduloClassificacao } from "./classificacao/modulo.ts";
 import { moduloContas } from "./contas/modulo.ts";
@@ -17,6 +18,7 @@ import { moduloTabelas } from "./tabelas/modulo.ts";
 // linha aqui; `app.ts`, `main.ts`, `config.ts`, o worker e o harness de testes só percorrem esta lista.
 export const modulos = [
   moduloAssinaturas,
+  moduloAvisos,
   moduloCatalogo,
   moduloClassificacao,
   moduloContas,

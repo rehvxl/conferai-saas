@@ -30,7 +30,7 @@ O e2e da pilha real exige o banco do oráculo (`packages/motor/oraculo/construir
 
 Variável `VERIFICAR_BASE` troca a ref usada para detectar mudanças (padrão `origin/onda-1`).
 
-Antes de catálogo, protótipos e e2e, o script **espera** as portas de `apps/web/testes/e2e-portas.ts` (mais `61000`–`61002`) ficarem livres, até `VERIFICAR_ESPERA_PORTA` segundos (padrão 300), sem matar processos alheios.
+Antes de catálogo, protótipos e e2e, o script **espera** as portas de `apps/web/testes/e2e-portas.ts` (mais `61000`–`61002`) ficarem livres, até `VERIFICAR_ESPERA_PORTA` segundos (padrão 600), sem matar processos alheios. O `e2e-preparar.ts` da pilha real usa a mesma variável antes de subir servidores.
 
 Cada etapa tem tempo-limite configurável (`VERIFICAR_LIMITE_<ETAPA>`, ex. `VERIFICAR_LIMITE_E2E=900` = 15 min); ao estourar, só a árvore de processos que o script iniciou recebe TERM/KILL e a tabela marca `tempo-esgotado`. Padrão global: `VERIFICAR_LIMITE_PADRAO` (600 s).
 

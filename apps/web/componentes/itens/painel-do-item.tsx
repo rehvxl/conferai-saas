@@ -52,7 +52,12 @@ export const PainelDoItem = ({
 }: {
   // Classificação avulsa (I6): sem identificação de Item, sem histórico, e "Salvar como Item" no lugar
   // de Confirmar (arquitetura de informação, 6.4).
-  avulsa?: { empresas: { id: string; nome: string }[]; aoSalvar: (empresaId: string) => void };
+  avulsa?: {
+    empresas: { id: string; nome: string }[];
+    aoSalvar: (empresaId: string) => void | Promise<void>;
+    // Padrão: "O Item salvo entra sugerido..."; a integração com a API diz o que de fato acontece.
+    legenda?: string;
+  };
   item: Item;
   versaoVigente: VersaoDasTabelas;
   limite: LimiteDaClassificacao;
@@ -350,7 +355,8 @@ const AvulsaSalvar = ({
         </Botao>
       </div>
       <p className="texto-legenda text-grafite">
-        O Item salvo entra sugerido. Só você o torna confirmado, no painel do Item.
+        {avulsa.legenda ??
+          "O Item salvo entra sugerido. Só você o torna confirmado, no painel do Item."}
       </p>
     </div>
   );

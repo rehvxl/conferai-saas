@@ -1,5 +1,6 @@
 export * from "./admin-ia.ts";
 export * from "./assinaturas.ts";
+export * from "./avisos.ts";
 export * from "./catalogo.ts";
 export * from "./classificacao.ts";
 export * from "./classificacao-avulsa.ts";

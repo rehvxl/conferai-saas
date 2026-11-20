@@ -3,6 +3,7 @@
 // já consumia dos protótipos.
 import type {
   AcaoDaClassificacao,
+  ClassificacaoAvulsa,
   Classificacao as ClassificacaoDaApi,
   ContaDoAdmin as ContaDoAdminDaApi,
   ContagemDeItens,
@@ -280,8 +281,9 @@ export const paraBaseLegal = (texto: string, cClassTrib: string): BaseLegalComTr
 
 const paraClassificacao = (
   tipo: "mercadoria" | "servico",
-  r: ResumoDaClassificacao,
-  detalhe?: ClassificacaoDaApi,
+  r: Omit<ResumoDaClassificacao, "comDecisao">,
+  detalhe?: Pick<ClassificacaoDaApi, "baseLegal" | "vinculada" | "justificativa" | "confianca"> &
+    Partial<Pick<ClassificacaoDaApi, "confirmadaPor" | "confirmadaEm">>,
 ): ClassificacaoDoItem => ({
   estado: r.estado,
   origem: r.origem,
@@ -326,6 +328,21 @@ const contagemParaTela = (c: ContagemDeItens): ContagemPorEstado => ({
 
 const ESTADOS = ["sem-classificacao", "sugerida", "a-revisar", "confirmada"];
 const ORDENS = ["descricao", "-descricao", "codigo", "-codigo", "estado", "-estado"];
+
+// Consulta avulsa (I6): a resposta vira um Item que não existe em Empresa alguma (sem id, sem histórico).
+export const avulsaParaItem = (
+  entrada: { descricao: string; tipo: "mercadoria" | "servico"; codigo: string },
+  r: ClassificacaoAvulsa,
+): Item => ({
+  id: "avulsa",
+  empresaId: "",
+  descricao: entrada.descricao,
+  tipo: entrada.tipo,
+  codigoInformado: entrada.codigo ? mascararCodigoDoItem(entrada.tipo, entrada.codigo) : undefined,
+  unidade: "UN",
+  classificacao: paraClassificacao(entrada.tipo, r, r),
+  historico: [],
+});
 
 export const listarItensDaApi = async (
   empresaId: string,
