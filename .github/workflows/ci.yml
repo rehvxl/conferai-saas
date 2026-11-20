@@ -5,7 +5,52 @@ on:
   push:
     branches: [main]
 
+# Economia de minutos do Actions: um push novo cancela a execução anterior do mesmo PR.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
+  # Decide quais jobs pesados rodam pelo que o PR muda. Na main (push) só roda o `verificar`: o PR já passou
+  # pela bateria completa antes do squash.
+  mudancas:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      motor: ${{ steps.filtro.outputs.motor }}
+      web: ${{ steps.filtro.outputs.web }}
+      pilha: ${{ steps.filtro.outputs.pilha }}
+      app: ${{ steps.filtro.outputs.app }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filtro
+        with:
+          filters: |
+            comum: &comum
+              - 'pnpm-lock.yaml'
+              - 'package.json'
+              - '.github/workflows/**'
+              - 'packages/ui-tokens/**'
+              - 'packages/contratos/**'
+            motor:
+              - *comum
+              - 'packages/motor/**'
+            web:
+              - *comum
+              - 'apps/web/**'
+            pilha:
+              - *comum
+              - 'apps/web/**'
+              - 'apps/api/**'
+              - 'packages/**'
+            app:
+              - *comum
+              - 'apps/app/**'
+
   verificar:
     runs-on: ubuntu-latest
     steps:
@@ -24,6 +69,8 @@ jobs:
   # teclado e regressão visual por screenshot contra as imagens versionadas em apps/web/testes/referencias
   # (geradas em Linux x64 por `pnpm --filter @conferai/web catalogo:visual atualizar`).
   catalogo:
+    needs: mudancas
+    if: needs.mudancas.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +97,8 @@ jobs:
   # apps/web/testes/referencias-prototipos (geradas em Linux x64 por
   # `pnpm --filter @conferai/web prototipos:visual atualizar`).
   prototipos:
+    needs: mudancas
+    if: needs.mudancas.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +132,8 @@ jobs:
   #   a web pelo build de produção; cadastro, confirmação pelo e-mail, entrar, sair, recuperar senha, login com
   #   Google (redirecionamento ao Google interceptado) e provedores simulados (Google e Stripe locais).
   e2e:
+    needs: mudancas
+    if: needs.mudancas.outputs.pilha == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -142,6 +193,8 @@ jobs:
   # dois temas e os fluxos de toque e teclado (apps/app/scripts/verificar.mjs). Não substitui o Simulador
   # do iOS nem o emulador do Android.
   app:
+    needs: mudancas
+    if: needs.mudancas.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -158,6 +211,8 @@ jobs:
   # packages/motor/oraculo/versao.env (regime regular) e oraculo/simples/versao.env (Simples Nacional), gera as
   # baterias e compara caso a caso com o motor em TypeScript.
   motor-oraculo:
+    needs: mudancas
+    if: needs.mudancas.outputs.motor == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
