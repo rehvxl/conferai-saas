@@ -8,6 +8,10 @@ SaaS que ajuda escritórios contábeis a lidar com tributos (em especial a Refor
 Um login único (e-mail e senha, Google ou, a partir da onda 4, Apple) ao qual o Plano e todos os dados ficam vinculados. Por ora, uma Conta equivale a uma pessoa.
 _Avoid_: Usuário, Escritório, cliente, tenant
 
+**Aceite dos termos**:
+O consentimento explícito da Conta aos termos de uso e à política de privacidade, registrado com a data no cadastro.
+_Avoid_: Concordância, opt-in
+
 **Plano**:
 O nível de acesso de uma Conta (ex.: Gratuito, Pro), que define quais funcionalidades e limites ela tem.
 _Avoid_: Licença, pacote, tier

@@ -3,13 +3,19 @@ import postgres from "postgres";
 import { criarApp } from "./app.ts";
 import { aplicarMigracoes } from "./banco/migrar.ts";
 import { carregarConfig } from "./config.ts";
+import { criarEmailSmtp } from "./email/smtp.ts";
 import { criarLogger } from "./logs.ts";
 
 const config = carregarConfig(process.env);
 const log = criarLogger(config.LOG_LEVEL);
 const sql = postgres(config.DATABASE_URL);
 await aplicarMigracoes(sql);
-const app = criarApp({ sql, log, portas: {} });
+const app = criarApp({
+  sql,
+  log,
+  portas: { email: criarEmailSmtp(config.SMTP_URL, config.EMAIL_REMETENTE) },
+  contas: { segredo: config.BETTER_AUTH_SECRET, urlApi: config.API_URL, urlWeb: config.WEB_URL },
+});
 
 serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
   log.info({ porta: port }, "api ouvindo");

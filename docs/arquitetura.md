@@ -45,7 +45,7 @@ flowchart LR
 ```
 
 - **web**: painel do contador e páginas públicas (incluindo o Simulador público limitado).
-- **api**: única porta de entrada; autenticação (Better Auth), Planos e limites, e todos os módulos do domínio.
+- **api**: única porta de entrada; autenticação (Better Auth, ADR 0009; sessão por cookie), Planos e limites, e todos os módulos do domínio.
 - **worker**: processa a fila de jobs no Postgres (ADR 0003): sincronização das Versões das tabelas, Classificação em lote, Auditoria em massa.
 - **motor**: cálculo de CBS/IBS/IS portado da Receita (ADR 0001); função pura, recebe as tabelas como parâmetro. Inclui o Simples Nacional (ADR 0008). Testado contra os JAR oficiais no CI (`packages/motor/README.md`).
 - **contratos**: esquemas Zod de entrada e saída; geram o OpenAPI (servido em `/openapi.json`) e o cliente tipado.
@@ -64,7 +64,7 @@ flowchart LR
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 |
 | `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 |
 
-Um módulo só fala com outro pela interface pública dele. Serviços externos ficam atrás de portas próprias, trocadas por fakes nos testes.
+Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. O `contas` expõe `exigirConta`, que entrega o `contaId` da sessão aos demais módulos.
 
 ## Caminhos principais
 

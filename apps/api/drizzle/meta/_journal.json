@@ -8,6 +8,13 @@
       "when": 1795145701070,
       "tag": "0000_tabelas_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795146419980,
+      "tag": "0001_contas",
+      "breakpoints": true
     }
   ]
 }

@@ -53,7 +53,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 
 - Toda tabela com dado de usuário tem `contaId`. Toda consulta a ela **recebe `contaId` obrigatório**; não existe função de acesso que dispense.
 - O `contaId` vem sempre da sessão ou da chave de API, nunca do corpo ou da URL.
-- **Todo endpoint tem um teste que tenta acessar recurso de outra Conta** e espera 404.
+- **Todo endpoint tem um teste que tenta acessar recurso de outra Conta** e espera 404. Use o helper `verificarIsolamentoEntreContas` (`apps/api/test/harness/isolamento.ts`): ele cria duas Contas, faz a intrusa tentar cada acesso e confere o 404, a dona normal e o 401 sem sessão. O recurso de exemplo (`recurso-de-exemplo.ts`) mostra o desenho: `exigirConta`, `contaId` no `where` de toda consulta e "não é sua" igual a "não existe".
 - Row-Level Security no Postgres fica para a onda 4 (API pública), com ADR próprio.
 
 ## Dinheiro e cálculo
@@ -65,7 +65,7 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 
 ## Banco
 
-- Postgres com Drizzle. Migrations geradas e versionadas; **migration aplicada nunca é editada**, só corrigida por outra.
+- Postgres com Drizzle, um schema Postgres e um `schema.ts` por módulo (`src/<módulo>/schema.ts`). Migrations geradas (`db:gerar`), aplicadas (`db:migrar`) e versionadas; **migration aplicada nunca é editada**, só corrigida por outra.
 - Versões das tabelas oficiais são imutáveis: nova versão é nova linha, nada é sobrescrito.
 - Histórico de Classificação é só acréscimo: confirmar, corrigir e reabrir geram registros novos.
 

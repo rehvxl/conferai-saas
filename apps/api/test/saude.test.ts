@@ -21,7 +21,12 @@ describe("GET /saude", () => {
 
   it("responde 503 quando o Postgres não está acessível", async () => {
     const semBanco = postgres("postgres://conferai:conferai@127.0.0.1:1/conferai");
-    const app = criarApp({ sql: semBanco, log: criarLogger("silent"), portas: {} });
+    const app = criarApp({
+      sql: semBanco,
+      log: criarLogger("silent"),
+      portas: { email: { enviar: async () => {} } },
+      contas: { segredo: "s".repeat(32), urlApi: "http://api.teste", urlWeb: "http://web.teste" },
+    });
 
     const resposta = await app.request("/saude");
 

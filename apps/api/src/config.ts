@@ -2,6 +2,11 @@ import { z } from "zod";
 
 const esquema = z.object({
   DATABASE_URL: z.string().min(1),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  API_URL: z.url().default("http://localhost:3001"),
+  WEB_URL: z.url().default("http://localhost:3000"),
+  SMTP_URL: z.string().min(1).default("smtp://localhost:1025"),
+  EMAIL_REMETENTE: z.string().min(1).default("Conferai <nao-responder@conferai.com.br>"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });

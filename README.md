@@ -10,6 +10,7 @@ Requisitos: Node 22+, pnpm 10 e Docker.
 pnpm install
 cp .env.example apps/api/.env
 docker compose up -d   # Postgres (5432) e Mailpit (SMTP 1025, interface em http://localhost:8025)
+pnpm --filter @conferai/api db:migrar   # aplica as migrations (a API também aplica ao subir)
 pnpm dev               # api em http://localhost:3001 e web em http://localhost:3000
 curl localhost:3001/saude
 curl localhost:3001/openapi.json   # OpenAPI gerado dos contratos
@@ -19,7 +20,9 @@ Verificações (as mesmas do CI): `pnpm tipos`, `pnpm lint` e `pnpm test`. Os te
 
 Estrutura: `apps/api` (Hono sobre Node), `apps/web` (Next.js; protótipos das telas da onda 1 em `/prototipos`, ver `docs/design/prototipos-onda1.md`), `packages/contratos` (esquemas Zod de entrada e saída, de onde sai o OpenAPI) e `packages/motor` (cálculo da Receita).
 
-Configuração da API (validada na subida; a API não sobe com valor inválido): `DATABASE_URL` (obrigatória), `PORT` (padrão 3001) e `LOG_LEVEL` (padrão `info`). Logs são JSON (pino), com `x-request-id` na resposta e no log; erros saem como `application/problem+json` (RFC 9457).
+Configuração da API (validada na subida; a API não sobe com valor inválido): `DATABASE_URL` e `BETTER_AUTH_SECRET` (mín. 32 caracteres) são obrigatórias; `API_URL` (padrão `http://localhost:3001`), `WEB_URL` (padrão `http://localhost:3000`, origem confiável do cookie e base dos links dos e-mails), `SMTP_URL` (padrão `smtp://localhost:1025`, o Mailpit), `EMAIL_REMETENTE`, `PORT` (padrão 3001) e `LOG_LEVEL` (padrão `info`). O `.env.example` traz valores de desenvolvimento. Logs são JSON (pino), com `x-request-id` na resposta e no log; erros saem como `application/problem+json` (RFC 9457).
+
+Banco: Postgres com Drizzle; cada módulo tem seu `schema.ts` e seu schema Postgres. Depois de mudar um `schema.ts`, `pnpm --filter @conferai/api db:gerar` cria a migration em `apps/api/drizzle/` (commite-a; migration aplicada nunca é editada). Em desenvolvimento, os e-mails da API (confirmação, redefinição de senha) aparecem no Mailpit, em http://localhost:8025.
 
 ## Documentação
 

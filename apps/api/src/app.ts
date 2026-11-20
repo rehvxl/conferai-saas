@@ -1,16 +1,30 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type postgres from "postgres";
 import type { Ambiente } from "./ambiente.ts";
+import {
+  type ConfigContas,
+  criarContas,
+  exigirOrigemConfiavel,
+  registrarContas,
+} from "./contas/index.ts";
 import { converterErro, RequisicaoInvalida, RotaNaoEncontrada } from "./erros.ts";
 import type { Logger } from "./logs.ts";
 import type { Portas } from "./portas.ts";
 import { registrarSaude } from "./saude.ts";
 import { registrarRotasTabelas } from "./tabelas/rotas.ts";
 
-export type Dependencias = { sql: postgres.Sql; log: Logger; portas: Portas };
+export type Dependencias = {
+  sql: postgres.Sql;
+  log: Logger;
+  portas: Portas;
+  contas: ConfigContas;
+};
 
-export const criarApp = ({ sql, log }: Dependencias) => {
+export const criarApp = ({ sql, log, portas, contas: configContas }: Dependencias) => {
+  const contas = criarContas({ db: drizzle(sql), log, email: portas.email, config: configContas });
   const app = new OpenAPIHono<Ambiente>({
     defaultHook: (resultado) => {
       if (!resultado.success) {
@@ -25,6 +39,13 @@ export const criarApp = ({ sql, log }: Dependencias) => {
   });
 
   app.use(requestId());
+  // A web chama a API de outra origem e precisa enviar o cookie de sessão.
+  app.use(cors({ origin: configContas.urlWeb, credentials: true }));
+  app.use(exigirOrigemConfiavel(configContas.urlWeb));
+  app.use(async (c, next) => {
+    c.set("contas", contas);
+    await next();
+  });
   app.use(async (c, next) => {
     const inicio = performance.now();
     c.set("log", log.child({ idRequisicao: c.get("requestId") }));
@@ -45,6 +66,7 @@ export const criarApp = ({ sql, log }: Dependencias) => {
   app.notFound((c) => converterErro(new RotaNaoEncontrada(), c));
 
   registrarSaude(app, sql);
+  registrarContas(app);
   registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
