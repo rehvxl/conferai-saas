@@ -287,7 +287,6 @@ export const criarPlanos = ({
     return linhaDoAdmin(alvo, await origemDepoisDe(contaId, false));
   };
 
-  // shortcut: só os 50 mais recentes, sem paginação; paginar quando o histórico passar disso.
   const contagensPorPlano = async () => {
     const [teste, pagas, { total }] = await Promise.all([
       idsDeContasDeTeste(),
@@ -329,6 +328,7 @@ export const criarPlanos = ({
     return linhaDoAdmin(alvo, origem);
   };
 
+  // shortcut: só os 50 mais recentes, sem paginação; paginar quando o histórico passar disso.
   const historicoDeConcessoes = async (limite = 50) => {
     const eventos: Concessao[] = await db
       .select()
