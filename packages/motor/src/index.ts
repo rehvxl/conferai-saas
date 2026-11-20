@@ -13,7 +13,7 @@ export type {
   TributoCompraGov,
 } from "./compraGovernamental.ts";
 export type { Valor } from "./decimal.ts";
-export { formatarAliquota, formatarMoeda, formatarQuantidade } from "./decimal.ts";
+export { decimal, formatarAliquota, formatarMoeda, formatarQuantidade } from "./decimal.ts";
 export {
   CalculoForaDoEscopo,
   EntradaRecusada,
