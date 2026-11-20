@@ -123,15 +123,28 @@ const subir = (bin: string, args: string[], cwd: string, env: Record<string, str
     detached: true,
   });
 
-// Sem isso, um serviço alheio na mesma porta responderia pelo nosso e o teste passaria no alvo errado.
-const exigirPortaLivre = (porta: number) =>
-  new Promise<void>((ok, falha) => {
+const portaBindavel = (porta: number) =>
+  new Promise<boolean>((resolve) => {
     const servidor = createServer();
-    servidor.once("error", () =>
-      falha(new Error(`Porta ${porta} ocupada: o e2e precisa dela livre.`)),
-    );
-    servidor.listen(porta, () => servidor.close(() => ok()));
+    servidor.once("error", () => resolve(false));
+    servidor.listen(porta, () => servidor.close(() => resolve(true)));
   });
+
+const esperaPortasSegundos = () =>
+  Number(process.env.VERIFICAR_ESPERA_PORTA ?? process.env.E2E_ESPERA_PORTA ?? 600);
+
+// Outros worktrees/agentes podem soltar as portas logo após o Playwright encerrar; esperamos como no `pnpm verificar`.
+const aguardarPortaLivre = async (porta: number) => {
+  const max = esperaPortasSegundos();
+  let decorrido = 0;
+  while (decorrido < max) {
+    if (await portaBindavel(porta)) return;
+    console.error(`Aguardando porta ${porta} livre (${decorrido}s/${max}s)...`);
+    await new Promise((r) => setTimeout(r, 3000));
+    decorrido += 3;
+  }
+  throw new Error(`Porta ${porta} ocupada após ${max}s: o e2e precisa dela livre.`);
+};
 
 const aguardar = async (url: string) => {
   for (let i = 0; i < 120; i++) {
@@ -158,7 +171,7 @@ export default async function preparar() {
     PORTA_DA_FONTE_CNPJ,
     PORTA_DO_STRIPE,
   ]) {
-    await exigirPortaLivre(porta);
+    await aguardarPortaLivre(porta);
   }
   const pg = await new PostgreSqlContainer("postgres:17").start();
   // Os testes alcançam o banco por `docker exec`, para plantar o que ainda não tem rota (consumo do mês,

@@ -12,8 +12,7 @@ importacao.json — resultados de importação de planilhas
 classificacao.json — histórico completo de Classificações
 sugestao-ia.json — chamadas de IA e orçamento mensal (sem descrições de Item)
 simulacao.json — Simulações gravadas
+avisos.json — avisos da Central e Itens afetados por nova Versão
 
 Valores numéricos e datas estão em texto (ISO 8601 para instantes). Este arquivo expira em 24 horas após a geração.
-
-Módulos novos (ex.: avisos) entram na exportação quando declaram exportarDadosDaConta no modulo.ts — ver docs/arquitetura/lgpd.md.
 `;

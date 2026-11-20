@@ -188,6 +188,9 @@ describe("fila de jobs e sincronização das tabelas", () => {
   });
 
   it("registra alerta em formato inesperado da Receita", async () => {
+    while (await processarProximoJob(h.sql, log, {} as Portas, "teste-worker")) {
+      // Esvazia jobs enfileirados pela sincronização (ex.: avisos de nova Versão).
+    }
     const email = criarEmailFake();
     const portas: Portas = {
       email: email.porta,

@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { assinatura } from "../assinaturas/schema.ts";
+import { aviso, itemAfetado } from "../avisos/schema.ts";
 import { item } from "../catalogo/schema.ts";
 import { registro } from "../classificacao/schema.ts";
 import { conta, credencial, sessao, verificacao } from "../contas/schema.ts";
@@ -121,4 +122,21 @@ export const exportarDadosSimulacao = async (contaId: string, db: Contexto["db"]
 
 export const excluirDadosSimulacao = async (contaId: string, tx: TransacaoDoModulo) => {
   await tx.delete(simulacao).where(eq(simulacao.contaId, contaId));
+};
+
+export const exportarDadosAvisos = async (contaId: string, db: Contexto["db"]) => {
+  const avisos = await db.select().from(aviso).where(eq(aviso.contaId, contaId));
+  const avisoIds = avisos.map((linha) => linha.id);
+  const itensAfetados =
+    avisoIds.length > 0
+      ? await db.select().from(itemAfetado).where(inArray(itemAfetado.avisoId, avisoIds))
+      : [];
+  return {
+    avisos: serializarLinhas(avisos),
+    itensAfetados: serializarLinhas(itensAfetados),
+  };
+};
+
+export const excluirDadosAvisos = async (contaId: string, tx: TransacaoDoModulo) => {
+  await tx.delete(aviso).where(eq(aviso.contaId, contaId));
 };
