@@ -1,6 +1,6 @@
 # Módulo `classificacao`
 
-Regra → Haiku → validação; sugerida e confirmada; histórico. A **regra** (resposta única da tabela), os estados, os atos (confirmar, corrigir, reabrir, revisar) e o histórico estão implementados (#30); a **IA** (Haiku, base legal por RAG e a marca "a revisar" por validação ou baixa confiança) entra na #31. Código em `apps/api/src/classificacao/`. Índice: [`docs/arquitetura.md`](../arquitetura.md). Termos em [`GLOSSARY.md`](../../GLOSSARY.md).
+Regra → Haiku → validação; sugerida e confirmada; histórico. A **regra** (resposta única da tabela), os estados, os atos (confirmar, corrigir, reabrir, revisar) e o histórico estão implementados (#30); a **IA** (Haiku, base legal por RAG e a marca "a revisar" por validação ou baixa confiança) tem o backend no módulo [`sugestaoIa`](sugestao-ia.md) (#31), que **ainda não é chamado daqui**: a Classificação com origem IA entra num ticket seguinte. O modelo já deixa pronta a origem `ia` e a marca "a revisar". Código em `apps/api/src/classificacao/`. Índice: [`docs/arquitetura.md`](../arquitetura.md). Termos em [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## Caminho principal
 
