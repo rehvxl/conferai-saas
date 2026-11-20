@@ -1,4 +1,4 @@
-import type { TabelasCbsIbs } from "../src/index.ts";
+import type { EnteGovernamental, TabelasCbsIbs } from "../src/index.ts";
 import type { Caso } from "./comparar.ts";
 import type { Nomenclaturas } from "./tabelas.ts";
 
@@ -15,7 +15,34 @@ const DATAS = [
 ];
 const BASES_FIXAS = ["0.01", "1.00", "100.00", "1234.56", "99999999.99"];
 const QUANTIDADES = ["1", "20", "3.5"];
-const TIPOS_SUPORTADOS = ["Padrão", "Uniforme nacional (referência)", "Sem alíquota"];
+// Datas da compra governamental: a redistribuição entre os entes muda a cada ano de 2029 a 2033
+// (percentual de transferência da CBS) e só vale de 2027 em diante.
+const DATAS_COMPRA_GOV = [
+  "2026-06-15",
+  "2027-03-10",
+  "2028-12-31",
+  "2029-07-01",
+  "2030-06-01",
+  "2031-06-01",
+  "2032-06-01",
+  "2033-01-01",
+];
+const ENTES: EnteGovernamental[] = [
+  "UNIAO",
+  "ESTADO",
+  "DISTRITO_FEDERAL",
+  "MUNICIPIO",
+  "CONSORCIO_PUBLICO",
+  "COMITE_GESTOR_IBS",
+];
+const TIPOS_SUPORTADOS = [
+  "Padrão",
+  "Uniforme nacional (referência)",
+  "Uniforme setorial",
+  "Fixa",
+  "Sem alíquota",
+];
+const TIPOS_ADVALOREM = ["Fixa", "Uniforme setorial"];
 
 /** PRNG determinístico (mulberry32): a mesma semente gera sempre a mesma bateria. */
 function prng(semente: number): () => number {
@@ -98,8 +125,8 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
     )
       continue;
     const situacao = t.situacoes.find((s) => s.id === c.situacaoId);
-    if (!situacao?.inGrupoIbsCbs) continue;
-    for (const data of DATAS) {
+    if (!situacao) continue;
+    for (const data of new Set([...DATAS, ...DATAS_COMPRA_GOV])) {
       if (!entre(c, data) || !entre(situacao, data)) continue;
       const vinculo = t.tratamentosClassificacoes.find(
         (v) => v.classificacaoId === c.id && entre(v, data),
@@ -118,37 +145,72 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
               (p) => p.classificacaoId === c.id && p.tributoId === id && entre(p, data),
             )) &&
           (data >= "2027-01-01" ||
-            t.aliquotasReferencia.some((a) => a.tributoId === id && entre(a, data)) ||
-            c.tipoAliquota === "Sem alíquota"),
+            c.tipoAliquota === "Sem alíquota" ||
+            (TIPOS_ADVALOREM.includes(c.tipoAliquota)
+              ? t.aliquotasAdValorem.some(
+                  (a) =>
+                    a.classificacaoId === c.id &&
+                    a.tributoId === id &&
+                    a.valor !== null &&
+                    entre(a, data),
+                )
+              : t.aliquotasReferencia.some((a) => a.tributoId === id && entre(a, data)))),
       );
       if (!tributosOk) continue;
 
       const nomes = nomenclaturas(c.id, data);
       if (nomes.length === 0) continue;
-      const bases = [...BASES_FIXAS, base(), base(), base()];
-      bases.forEach((baseCalculo, i) => {
-        casos.push({
-          id: `${c.codigo}-${data}-${i}`,
-          entrada: {
-            ...nomes[i % nomes.length],
-            cst: situacao.codigo,
-            cClassTrib: c.codigo,
-            data,
-            baseCalculo,
-            quantidade: QUANTIDADES[i % QUANTIDADES.length],
-            aliquotasNominais:
-              data >= "2027-01-01"
-                ? i < 2
-                  ? {
-                      cbs: i === 0 ? "8.8" : "0",
-                      ibsEstadual: i === 0 ? "0.05" : "0",
-                      ibsMunicipal: i === 0 ? "0.05" : "0",
-                    }
-                  : { cbs: aliquota(30), ibsEstadual: aliquota(30), ibsMunicipal: aliquota(10) }
-                : undefined,
-          },
+      const nominais = (fixas: boolean) =>
+        data < "2027-01-01"
+          ? undefined
+          : fixas
+            ? { cbs: "8.8", ibsEstadual: "10", ibsMunicipal: "7.7" }
+            : { cbs: aliquota(30), ibsEstadual: aliquota(30), ibsMunicipal: aliquota(10) };
+      if (DATAS.includes(data)) {
+        const bases = [...BASES_FIXAS, base(), base(), base()];
+        bases.forEach((baseCalculo, i) => {
+          casos.push({
+            id: `${c.codigo}-${data}-${i}`,
+            entrada: {
+              ...nomes[i % nomes.length],
+              cst: situacao.codigo,
+              cClassTrib: c.codigo,
+              data,
+              baseCalculo,
+              quantidade: QUANTIDADES[i % QUANTIDADES.length],
+              aliquotasNominais:
+                data >= "2027-01-01"
+                  ? i < 2
+                    ? {
+                        cbs: i === 0 ? "8.8" : "0",
+                        ibsEstadual: i === 0 ? "0.05" : "0",
+                        ibsMunicipal: i === 0 ? "0.05" : "0",
+                      }
+                    : nominais(false)
+                  : undefined,
+            },
+          });
         });
-      });
+      }
+      // Sem grupo de IBS/CBS não há o que redistribuir: um caso por data basta (o dos ENTES seria repetição).
+      if (DATAS_COMPRA_GOV.includes(data) && situacao.inGrupoIbsCbs) {
+        for (const enteGovernamental of ENTES) {
+          ["1234.56", base()].forEach((baseCalculo, j) => {
+            casos.push({
+              id: `${c.codigo}-${data}-gov-${enteGovernamental}-${j}`,
+              entrada: {
+                ...nomes[j % nomes.length],
+                cst: situacao.codigo,
+                cClassTrib: c.codigo,
+                data,
+                baseCalculo,
+                enteGovernamental,
+                aliquotasNominais: nominais(j === 0),
+              },
+            });
+          });
+        }
+      }
     }
   }
   return casos;

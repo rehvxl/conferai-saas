@@ -31,6 +31,15 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
     );
   }
 
+  // O motor busca a alíquota fixa/setorial só por classificação. Se a Receita popular a de serviços
+  // por NBS, a busca por NBS (que vem antes) precisa ser portada antes de seguir.
+  const [servico] = q("select count(*) n from ALIQUOTA_AD_VALOREM_SERVICO");
+  if (Number(servico?.n) !== 0) {
+    throw new Error(
+      "ALIQUOTA_AD_VALOREM_SERVICO deixou de ser vazia: portar a busca por NBS antes de atualizar o oráculo.",
+    );
+  }
+
   const [versao] = q(
     "select VRBD_VERSAO_BASE_DADO from VERSAO_BASE_DADO order by VRBD_ID desc limit 1",
   );
@@ -89,6 +98,22 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       tributoId: Number(l.ALRE_TBTO_ID),
       valor: String(l.ALRE_VALOR),
       ...vig(l, "ALRE"),
+    })),
+    aliquotasAdValorem: q("select * from ALIQUOTA_AD_VALOREM where AADV_CLTR_ID is not null").map(
+      (l) => ({
+        tributoId: Number(l.AADV_TBTO_ID),
+        classificacaoId: Number(l.AADV_CLTR_ID),
+        valor: texto(l.AADV_VALOR),
+        ...vig(l, "AADV"),
+      }),
+    ),
+    redutoresCompraGov: q("select * from REDUTOR_COMPRA_GOVERNAMENTAL").map((l) => ({
+      valor: String(l.RCGO_VALOR),
+      ...vig(l, "RCGO"),
+    })),
+    transferenciasCbs: q("select * from TRANSFERENCIA_CBS_ENTE_GOV").map((l) => ({
+      valor: String(l.TCEG_VALOR),
+      ...vig(l, "TCEG"),
     })),
   };
   db.close();

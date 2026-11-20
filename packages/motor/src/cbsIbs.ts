@@ -1,4 +1,9 @@
 import {
+  type CompraGovernamental,
+  type EnteGovernamental,
+  valoresEfetivos,
+} from "./compraGovernamental.ts";
+import {
   arredondarValorFiscal,
   decimal,
   dividirPorCem,
@@ -20,6 +25,8 @@ export interface EntradaCbsIbs {
   quantidade?: string;
   /** Alíquotas nominais informadas, em percentual (ex.: "8.8"); obrigatórias a partir de 2027 no JAR. */
   aliquotasNominais?: { cbs: string; ibsEstadual: string; ibsMunicipal: string };
+  /** Ente governamental comprador (`gCompraGov.tpEnteGov` do JAR); sem ele não há compra governamental. */
+  enteGovernamental?: EnteGovernamental;
 }
 
 export interface ResultadoTributo {
@@ -35,15 +42,24 @@ export interface ResultadoCbsIbs {
   ibsEstadual: ResultadoTributo;
   ibsMunicipal: ResultadoTributo;
   ibs: Valor;
+  /** O que cada tributo seria sem a redistribuição entre os entes (`gTribCompraGov`); `null` sem ente. */
+  compraGovernamental: CompraGovernamental | null;
 }
 
-const TIPOS_ALIQUOTA_SUPORTADOS = ["Padrão", "Uniforme nacional (referência)", "Sem alíquota"];
+const TIPOS_ALIQUOTA_SUPORTADOS = [
+  "Padrão",
+  "Uniforme nacional (referência)",
+  "Uniforme setorial",
+  "Fixa",
+  "Sem alíquota",
+];
 
 /**
- * Primeiro cálculo portado: CBS e IBS de um item com tratamento "simples", como em
- * `CalculoCbsIbsService.calcularCbsIbs` do JAR. Fora do escopo (ainda não portado): Imposto Seletivo,
- * compra governamental, monofasia, diferimento, ajuste, tributação regular (suspensão) e alíquotas
- * fixas/setoriais. Quem chamar com isso recebe `CalculoForaDoEscopo`, nunca um valor aproximado.
+ * Núcleo do cálculo de CBS e IBS de um item, como `CalculoCbsIbsService.calcularCbsIbs` e a
+ * consolidação da compra governamental de `CalculoTributoService` no JAR: alíquota por tipo (padrão,
+ * uniforme nacional ou setorial, fixa, sem alíquota), alíquota efetiva, base, valor calculado e devido,
+ * grupo de redução e compra governamental. Fica de fora (lança `CalculoForaDoEscopo`, nunca valor
+ * aproximado): ajuste, monofasia, diferimento, tributação regular (suspensão) e alíquotas combinadas.
  * Devolve `null` quando a situação tributária não gera grupo de IBS/CBS (ex.: isenção).
  */
 export function calcularCbsIbs(
@@ -54,6 +70,9 @@ export function calcularCbsIbs(
   const ibsEstadual = calcularTributo("IBS_ESTADUAL", entrada, tabelas);
   const ibsMunicipal = calcularTributo("IBS_MUNICIPAL", entrada, tabelas);
   if (!cbs || !ibsEstadual || !ibsMunicipal) return null;
+  const compraGovernamental = entrada.enteGovernamental
+    ? redistribuir(entrada.enteGovernamental, entrada.data, tabelas, cbs, ibsEstadual, ibsMunicipal)
+    : null;
   return {
     baseCalculo: cbs.baseCalculo,
     cbs: cbs.resultado,
@@ -61,14 +80,63 @@ export function calcularCbsIbs(
     ibsMunicipal: ibsMunicipal.resultado,
     // Soma dos valores já publicados (2 casas), não do exato.
     ibs: ibsEstadual.resultado.tributoDevido.plus(ibsMunicipal.resultado.tributoDevido),
+    compraGovernamental,
   };
+}
+
+type Calculado = NonNullable<ReturnType<typeof calcularTributo>>;
+
+/**
+ * Compra governamental (`trataImpactoCompraGov` do JAR): a alíquota efetiva e o valor devido de cada
+ * tributo passam a ser os redistribuídos entre os entes, e o grupo de redução nasce, se faltava.
+ * Altera os resultados recebidos; devolve o detalhe de antes da redistribuição.
+ */
+function redistribuir(
+  ente: EnteGovernamental,
+  data: Data,
+  tabelas: TabelasCbsIbs,
+  cbs: Calculado,
+  ibsEstadual: Calculado,
+  ibsMunicipal: Calculado,
+): CompraGovernamental {
+  const detalhe = (c: Calculado) => {
+    if (c.aliquotaEfetiva === null)
+      throw new CalculoForaDoEscopo("compra governamental sem alíquota efetiva");
+    return { aliquota: multiplicarPorCem(c.aliquotaEfetiva), valor: c.resultado.tributoDevido };
+  };
+  const antes = {
+    cbs: detalhe(cbs),
+    ibsEstadual: detalhe(ibsEstadual),
+    ibsMunicipal: detalhe(ibsMunicipal),
+  };
+  const transferencia = tabelas.transferenciasCbs.find((t) => vigenteEm(t, data));
+  if (!transferencia)
+    throw new RegistroNaoEncontrado(`percentual de transferência da CBS em ${data}`);
+  const depois = valoresEfetivos(ente, data, decimal(transferencia.valor), antes, cbs.baseCalculo);
+  for (const [c, efetivo] of [
+    [cbs, depois.cbs],
+    [ibsEstadual, depois.ibsEstadual],
+    [ibsMunicipal, depois.ibsMunicipal],
+  ] as const) {
+    c.resultado.reducao = {
+      percentualReducao: c.resultado.reducao?.percentualReducao ?? ZERO,
+      aliquotaEfetiva: efetivo.aliquota,
+    };
+    c.resultado.tributoDevido = efetivo.valor;
+  }
+  return antes;
 }
 
 function calcularTributo(
   tributo: Tributo,
   entrada: EntradaCbsIbs,
   tabelas: TabelasCbsIbs,
-): { baseCalculo: Valor; resultado: ResultadoTributo } | null {
+): {
+  baseCalculo: Valor;
+  resultado: ResultadoTributo;
+  /** Fração publicada (4 casas em pontos percentuais); nula se o tratamento não tem alíquota efetiva. */
+  aliquotaEfetiva: Valor | null;
+} | null {
   const { data } = entrada;
   const idTributo = TRIBUTO_ID[tributo];
 
@@ -126,24 +194,32 @@ function calcularTributo(
 
   const nominal = entrada.aliquotasNominais?.[nomeNominal[tributo]];
   let aliquotaTabela: Valor;
-  let aliquotaDivididaPorCem = false;
+  let aliquotaDivididaPorCem = true;
   if (nominal !== undefined) {
     aliquotaTabela = dividirPorCem(decimal(nominal));
-    aliquotaDivididaPorCem = true;
   } else if (classificacao.tipoAliquota === "Sem alíquota") {
     aliquotaTabela = ZERO;
+    aliquotaDivididaPorCem = false;
+  } else if (["Fixa", "Uniforme setorial"].includes(classificacao.tipoAliquota)) {
+    // Por classificação; a busca por NBS do JAR (que vem antes) não existe: a tabela vem vazia e a
+    // extração do oráculo falha se isso mudar.
+    aliquotaTabela = dividirPorCem(
+      decimal(buscarAliquotaAdValorem(tabelas, classificacao.id, idTributo, data)),
+    );
   } else {
     // Padrão e Uniforme nacional: a Alíquota padrão (por UF/município) vem vazia nas tabelas oficiais,
     // e o JAR cai na de referência. A extração do oráculo falha se isso mudar.
     aliquotaTabela = dividirPorCem(decimal(buscarAliquotaReferencia(tabelas, idTributo, data)));
-    aliquotaDivididaPorCem = true;
   }
   const nominalAplicada = nominal !== undefined;
 
+  const redutorCompraGov = entrada.enteGovernamental
+    ? decimal(buscarRedutorCompraGov(tabelas, data))
+    : ZERO;
   const variaveis: Record<string, Valor> = {
     quantidade: decimal(entrada.quantidade ?? "1"),
     percentualReducao: percentualReducao ?? ZERO,
-    pRedutorCompraGov: ZERO,
+    pRedutorCompraGov: redutorCompraGov,
     impostoSeletivoInformado: ZERO,
     impostoSeletivoCalculado: ZERO,
     baseCalculoInformada: decimal(entrada.baseCalculo),
@@ -186,6 +262,7 @@ function calcularTributo(
   const emPercentual = (v: Valor) => (aliquotaDivididaPorCem ? multiplicarPorCem(v) : v);
   return {
     baseCalculo,
+    aliquotaEfetiva,
     resultado: {
       aliquota: aliquota === null ? ZERO : emPercentual(aliquota),
       reducao:
@@ -220,6 +297,28 @@ function buscarPercentualReducao(
       `percentual de redução da classificação ${classificacaoId} em ${data}`,
     );
   return p.valor;
+}
+
+function buscarAliquotaAdValorem(
+  t: TabelasCbsIbs,
+  classificacaoId: number,
+  tributoId: number,
+  data: Data,
+): string {
+  const a = t.aliquotasAdValorem.find(
+    (r) => r.classificacaoId === classificacaoId && r.tributoId === tributoId && vigenteEm(r, data),
+  );
+  if (a?.valor == null)
+    throw new RegistroNaoEncontrado(
+      `alíquota fixa/setorial da classificação ${classificacaoId} (tributo ${tributoId}) em ${data}`,
+    );
+  return a.valor;
+}
+
+function buscarRedutorCompraGov(t: TabelasCbsIbs, data: Data): string {
+  const r = t.redutoresCompraGov.find((x) => vigenteEm(x, data));
+  if (!r) throw new RegistroNaoEncontrado(`redutor de compra governamental em ${data}`);
+  return r.valor;
 }
 
 function buscarAliquotaReferencia(t: TabelasCbsIbs, tributoId: number, data: Data): string {

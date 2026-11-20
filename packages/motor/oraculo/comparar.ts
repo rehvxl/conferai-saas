@@ -4,6 +4,7 @@ import {
   formatarMoeda,
   type ResultadoCbsIbs,
   type ResultadoTributo,
+  type TributoCompraGov,
 } from "../src/index.ts";
 
 /** Resultado de um item do jeito que o JAR serializa (strings já arredondadas na saída). */
@@ -13,6 +14,16 @@ export interface Esperado {
   cbs: TributoSaida;
   ibsEstadual: TributoSaida;
   ibsMunicipal: TributoSaida;
+  /** `gTribCompraGov`: alíquota e valor de cada tributo antes da redistribuição entre os entes. */
+  compraGov: {
+    cbs: CompraGovSaida;
+    ibsEstadual: CompraGovSaida;
+    ibsMunicipal: CompraGovSaida;
+  } | null;
+}
+export interface CompraGovSaida {
+  aliquota: string;
+  valor: string;
 }
 export interface TributoSaida {
   aliquota: string;
@@ -28,7 +39,8 @@ export interface Caso {
   entrada: EntradaCaso;
 }
 export interface CasoComEsperado extends Caso {
-  esperado: Esperado;
+  /** `null`: o JAR não devolve grupo de IBS/CBS (situação tributária sem grupo, como isenção). */
+  esperado: Esperado | null;
 }
 
 const tributo = (t: ResultadoTributo): TributoSaida => ({
@@ -39,10 +51,20 @@ const tributo = (t: ResultadoTributo): TributoSaida => ({
 });
 
 /** Serialização do motor no formato de saída do JAR, para comparar campo a campo. */
+const compraGov = (t: TributoCompraGov): CompraGovSaida => ({
+  aliquota: formatarAliquota(t.aliquota),
+  valor: formatarMoeda(t.valor),
+});
+
 export const paraSaida = (r: ResultadoCbsIbs): Esperado => ({
   vBC: formatarMoeda(r.baseCalculo),
   vIBS: formatarMoeda(r.ibs),
   cbs: tributo(r.cbs),
   ibsEstadual: tributo(r.ibsEstadual),
   ibsMunicipal: tributo(r.ibsMunicipal),
+  compraGov: r.compraGovernamental && {
+    cbs: compraGov(r.compraGovernamental.cbs),
+    ibsEstadual: compraGov(r.compraGovernamental.ibsEstadual),
+    ibsMunicipal: compraGov(r.compraGovernamental.ibsMunicipal),
+  },
 });

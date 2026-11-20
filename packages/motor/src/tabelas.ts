@@ -53,6 +53,14 @@ export interface TabelasCbsIbs {
   }[];
   percentuaisReducao: (Vigencia & { classificacaoId: number; tributoId: number; valor: string })[]; // PERCENTUAL_REDUCAO
   aliquotasReferencia: (Vigencia & { tributoId: number; valor: string })[]; // ALIQUOTA_REFERENCIA
+  /** ALIQUOTA_AD_VALOREM com classificação: alíquota fixa e uniforme setorial por cClassTrib (valor nulo = não definida). */
+  aliquotasAdValorem: (Vigencia & {
+    tributoId: number;
+    classificacaoId: number;
+    valor: string | null;
+  })[];
+  redutoresCompraGov: (Vigencia & { valor: string })[]; // REDUTOR_COMPRA_GOVERNAMENTAL
+  transferenciasCbs: (Vigencia & { valor: string })[]; // TRANSFERENCIA_CBS_ENTE_GOV
 }
 
 export const vigenteEm = (v: Vigencia, data: Data): boolean =>

@@ -1,7 +1,18 @@
 import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { EnteGovernamental } from "../src/index.ts";
 import type { Caso, Esperado } from "./comparar.ts";
+
+/** Código de `TipoEnteGovernamental` no JAR (1 = União ... 6 = Comitê Gestor do IBS). */
+const CODIGO_ENTE: Record<EnteGovernamental, number> = {
+  UNIAO: 1,
+  ESTADO: 2,
+  DISTRITO_FEDERAL: 3,
+  MUNICIPIO: 4,
+  CONSORCIO_PUBLICO: 5,
+  COMITE_GESTOR_IBS: 6,
+};
 
 const RAIZ = resolve(import.meta.dirname, "..");
 const RTC = resolve(RAIZ, ".oraculo/rtc");
@@ -93,7 +104,7 @@ const corpo = (c: Caso, n: number): string => {
     ? `,"aliquotasNominais":{"cbs":${e.aliquotasNominais.cbs},"ibsEstadual":${e.aliquotasNominais.ibsEstadual},"ibsMunicipal":${e.aliquotasNominais.ibsMunicipal}}`
     : "";
   // Números como texto cru: JSON.stringify perderia a escala (100.00 → 100) e passaria por double.
-  return `{"id":"${n.toString(16).padStart(32, "0")}","versao":"1.0.0","dhFatoGerador":"${e.data}T12:00:00-03:00","municipio":4314902,"uf":"RS","itens":[{"numero":1,${e.ncm ? `"ncm":"${e.ncm}",` : ""}${e.nbs ? `"nbs":"${e.nbs}",` : ""}"cst":"${e.cst}","cClassTrib":"${e.cClassTrib}","baseCalculo":${e.baseCalculo},"quantidade":${e.quantidade ?? 1},"unidade":"UN"${nominais}}]}`;
+  return `{"id":"${n.toString(16).padStart(32, "0")}","versao":"1.0.0","dhFatoGerador":"${e.data}T12:00:00-03:00","municipio":4314902,"uf":"RS",${e.enteGovernamental ? `"gCompraGov":{"tpEnteGov":${CODIGO_ENTE[e.enteGovernamental]}},` : ""}"itens":[{"numero":1,${e.ncm ? `"ncm":"${e.ncm}",` : ""}${e.nbs ? `"nbs":"${e.nbs}",` : ""}"cst":"${e.cst}","cClassTrib":"${e.cClassTrib}","baseCalculo":${e.baseCalculo},"quantidade":${e.quantidade ?? 1},"unidade":"UN"${nominais}}]}`;
 };
 
 interface Grupo {
@@ -102,24 +113,32 @@ interface Grupo {
   gCBS: { pCBS: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vCBS: string };
   gIBSUF: { pIBSUF: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vIBSUF: string };
   gIBSMun: { pIBSMun: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vIBSMun: string };
+  gTribCompraGov?: {
+    pAliqCBS: string;
+    vTribCBS: string;
+    pAliqIBSUF: string;
+    vTribIBSUF: string;
+    pAliqIBSMun: string;
+    vTribIBSMun: string;
+  };
 }
 
 /** Pergunta ao JAR. Uma resposta de erro é bug do gerador (caso inválido) e falha mostrando o caso. */
-export async function consultarJar(c: Caso, n: number): Promise<Esperado> {
+export async function consultarJar(c: Caso, n: number): Promise<Esperado | null> {
   const r = await fetch(URL_CALCULO, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: corpo(c, n),
   });
   const texto = await r.text();
-  const g = r.ok
-    ? (JSON.parse(texto) as { objetos: { tribCalc: { IBSCBS: { gIBSCBS?: Grupo } } }[] }).objetos[0]
-        ?.tribCalc.IBSCBS.gIBSCBS
-    : undefined;
-  if (!g)
+  if (!r.ok)
     throw new Error(
       `JAR recusou o caso ${c.id} (HTTP ${r.status}): ${texto.slice(0, 400)}\nentrada: ${JSON.stringify(c.entrada)}`,
     );
+  const g = (JSON.parse(texto) as { objetos: { tribCalc: { IBSCBS: { gIBSCBS?: Grupo } } }[] })
+    .objetos[0]?.tribCalc.IBSCBS.gIBSCBS;
+  if (!g) return null;
+  const cg = g.gTribCompraGov;
   return {
     vBC: g.vBC,
     vIBS: g.vIBS,
@@ -141,5 +160,12 @@ export async function consultarJar(c: Caso, n: number): Promise<Esperado> {
       pAliqEfet: g.gIBSMun.gRed?.pAliqEfet ?? null,
       valor: g.gIBSMun.vIBSMun,
     },
+    compraGov: cg
+      ? {
+          cbs: { aliquota: cg.pAliqCBS, valor: cg.vTribCBS },
+          ibsEstadual: { aliquota: cg.pAliqIBSUF, valor: cg.vTribIBSUF },
+          ibsMunicipal: { aliquota: cg.pAliqIBSMun, valor: cg.vTribIBSMun },
+        }
+      : null,
   };
 }

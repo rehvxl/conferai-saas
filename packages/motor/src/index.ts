@@ -1,5 +1,10 @@
 export type { EntradaCbsIbs, ResultadoCbsIbs, ResultadoTributo } from "./cbsIbs.ts";
 export { calcularCbsIbs } from "./cbsIbs.ts";
+export type {
+  CompraGovernamental,
+  EnteGovernamental,
+  TributoCompraGov,
+} from "./compraGovernamental.ts";
 export type { Valor } from "./decimal.ts";
 export { formatarAliquota, formatarMoeda } from "./decimal.ts";
 export {

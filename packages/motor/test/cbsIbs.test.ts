@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { paraSaida } from "../oraculo/comparar.ts";
 import { decimal } from "../src/decimal.ts";
 import { avaliar } from "../src/expressao.ts";
-import { CalculoForaDoEscopo, calcularCbsIbs, type TabelasCbsIbs } from "../src/index.ts";
+import {
+  CalculoForaDoEscopo,
+  calcularCbsIbs,
+  RegistroNaoEncontrado,
+  type TabelasCbsIbs,
+} from "../src/index.ts";
 
 const vig = { inicioVigencia: "2026-01-01", fimVigencia: null };
 const tratamento = {
@@ -20,16 +25,29 @@ const tratamento = {
   possuiMonofasia: false,
 };
 
-// Duas classificações: 200003 (redução de 60%) e um tratamento com ajuste, fora do escopo.
+// Classificações: 200003 (redução de 60%), 200099 (tratamento com ajuste, fora do escopo), 221001
+// (alíquota fixa, sem grupo de redução), 999001 (alíquotas combinadas, fora do escopo) e 400001 (sem grupo).
 const tabelas: TabelasCbsIbs = {
   tributos: [2, 3, 4].map((id) => ({ id, ...vig })),
-  situacoes: [{ id: 4, codigo: "200", inGrupoIbsCbs: true, inGrupoReducao: true, ...vig }],
-  tributosSituacoes: [2, 3, 4].map((tributoId) => ({ situacaoId: 4, tributoId, ...vig })),
-  classificacoes: ["200003", "200099"].map((codigo, i) => ({
+  situacoes: [
+    { id: 4, codigo: "200", inGrupoIbsCbs: true, inGrupoReducao: true, ...vig },
+    { id: 5, codigo: "220", inGrupoIbsCbs: true, inGrupoReducao: false, ...vig },
+    { id: 6, codigo: "400", inGrupoIbsCbs: false, inGrupoReducao: false, ...vig },
+  ],
+  tributosSituacoes: [4, 5, 6].flatMap((situacaoId) =>
+    [2, 3, 4].map((tributoId) => ({ situacaoId, tributoId, ...vig })),
+  ),
+  classificacoes: [
+    ["200003", 4, "Padrão"],
+    ["200099", 4, "Padrão"],
+    ["221001", 5, "Fixa"],
+    ["999001", 4, "Alíquotas Combinadas (Ad Valorem e Ad Rem)"],
+    ["400001", 6, "Sem alíquota"],
+  ].map(([codigo, situacaoId, tipoAliquota], i) => ({
     id: i + 1,
-    codigo,
-    situacaoId: 4,
-    tipoAliquota: "Padrão",
+    codigo: String(codigo),
+    situacaoId: Number(situacaoId),
+    tipoAliquota: String(tipoAliquota),
     inGrupoMonofasiaPadrao: false,
     inGrupoMonofasiaReten: false,
     inGrupoMonofasiaRet: false,
@@ -39,8 +57,15 @@ const tabelas: TabelasCbsIbs = {
   tratamentosClassificacoes: [
     { classificacaoId: 1, tratamentoId: 1, ...vig },
     { classificacaoId: 2, tratamentoId: 2, ...vig },
+    { classificacaoId: 3, tratamentoId: 3, ...vig },
+    { classificacaoId: 4, tratamentoId: 3, ...vig },
+    { classificacaoId: 5, tratamentoId: 3, ...vig },
   ],
-  tratamentos: [tratamento, { ...tratamento, id: 2, possuiAjuste: true }],
+  tratamentos: [
+    tratamento,
+    { ...tratamento, id: 2, possuiAjuste: true },
+    { ...tratamento, id: 3, possuiPercentualReducao: false },
+  ],
   percentuaisReducao: [2, 3, 4].map((tributoId) => ({
     classificacaoId: 1,
     tributoId,
@@ -52,7 +77,19 @@ const tabelas: TabelasCbsIbs = {
     { tributoId: 3, valor: "0.1", ...vig },
     { tributoId: 4, valor: "0.0", ...vig },
   ],
+  // Alíquota fixa de 221001 só em 2026 (CBS 3,285%, IBS estadual 0,365%, municipal 0).
+  aliquotasAdValorem: [
+    { tributoId: 2, classificacaoId: 3, valor: "3.285", ...vig, fimVigencia: "2026-12-31" },
+    { tributoId: 3, classificacaoId: 3, valor: "0.365", ...vig, fimVigencia: "2026-12-31" },
+    { tributoId: 4, classificacaoId: 3, valor: "0.0", ...vig, fimVigencia: "2026-12-31" },
+  ],
+  redutoresCompraGov: [{ valor: "0.0", ...vig }],
+  transferenciasCbs: [
+    { valor: "0.0", ...vig, fimVigencia: "2028-12-31" },
+    { valor: "10.0", ...vig, inicioVigencia: "2029-01-01", fimVigencia: "2029-12-31" },
+  ],
 };
+const nominais = { cbs: "8.8", ibsEstadual: "10", ibsMunicipal: "5" };
 
 describe("calcularCbsIbs", () => {
   it("aplica a alíquota nominal e a redução de 60% sobre a base", () => {
@@ -73,6 +110,7 @@ describe("calcularCbsIbs", () => {
       cbs: { aliquota: "8.80", pRedAliq: "60.00", pAliqEfet: "3.52", valor: "35.20" },
       ibsEstadual: { aliquota: "17.00", pRedAliq: "60.00", pAliqEfet: "6.80", valor: "68.00" },
       ibsMunicipal: { aliquota: "3.00", pRedAliq: "60.00", pAliqEfet: "1.20", valor: "12.00" },
+      compraGov: null,
     });
   });
 
@@ -131,6 +169,139 @@ describe("calcularCbsIbs", () => {
   it("recusa em vez de aproximar o que ainda não foi portado", () => {
     const entrada = { cst: "200", cClassTrib: "200099", data: "2026-06-15", baseCalculo: "10.00" };
     expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(CalculoForaDoEscopo);
+  });
+});
+
+describe("alíquota fixa", () => {
+  it("usa a alíquota da tabela por classificação e não cria grupo de redução", () => {
+    const r = calcularCbsIbs(
+      { cst: "220", cClassTrib: "221001", data: "2026-07-01", baseCalculo: "1000.00" },
+      tabelas,
+    );
+    expect(r && paraSaida(r)).toMatchObject({
+      vIBS: "3.65",
+      cbs: { aliquota: "3.285", pRedAliq: null, pAliqEfet: null, valor: "32.85" },
+      ibsEstadual: { aliquota: "0.365", valor: "3.65" },
+    });
+  });
+
+  it("deixa a alíquota nominal valer mais que a da tabela", () => {
+    const r = calcularCbsIbs(
+      {
+        cst: "220",
+        cClassTrib: "221001",
+        data: "2027-07-01",
+        baseCalculo: "1000.00",
+        aliquotasNominais: nominais,
+      },
+      tabelas,
+    );
+    expect(r?.cbs && paraSaida(r).cbs).toMatchObject({ aliquota: "8.80", valor: "88.00" });
+  });
+
+  it("recusa quando a tabela não tem a alíquota na data", () => {
+    const entrada = { cst: "220", cClassTrib: "221001", data: "2027-07-01", baseCalculo: "1.00" };
+    expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(RegistroNaoEncontrado);
+  });
+});
+
+describe("compra governamental", () => {
+  const entrada = {
+    cst: "220",
+    cClassTrib: "221001",
+    data: "2029-07-01",
+    baseCalculo: "1000.00",
+    aliquotasNominais: nominais,
+  };
+
+  it("Estado comprador: o IBS municipal passa ao Estado e a CBS cede 10% (2029)", () => {
+    const r = calcularCbsIbs({ ...entrada, enteGovernamental: "ESTADO" }, tabelas);
+    // CBS 8,8 − 10% = 7,92; o Estado fica com a diferença de 23,8 (15,88); o Município com 0
+    expect(r && paraSaida(r)).toEqual({
+      vBC: "1000.00",
+      vIBS: "158.80",
+      cbs: { aliquota: "8.80", pRedAliq: "0.00", pAliqEfet: "7.92", valor: "79.20" },
+      ibsEstadual: { aliquota: "10.00", pRedAliq: "0.00", pAliqEfet: "15.88", valor: "158.80" },
+      ibsMunicipal: { aliquota: "5.00", pRedAliq: "0.00", pAliqEfet: "0.00", valor: "0.00" },
+      compraGov: {
+        cbs: { aliquota: "8.80", valor: "88.00" },
+        ibsEstadual: { aliquota: "10.00", valor: "100.00" },
+        ibsMunicipal: { aliquota: "5.00", valor: "50.00" },
+      },
+    });
+  });
+
+  it("Município comprador (e consórcio) recebe o que o Estado receberia", () => {
+    for (const ente of ["MUNICIPIO", "CONSORCIO_PUBLICO"] as const) {
+      const r = calcularCbsIbs({ ...entrada, enteGovernamental: ente }, tabelas);
+      expect(r && paraSaida(r)).toMatchObject({
+        vIBS: "158.80",
+        ibsEstadual: { pAliqEfet: "0.00", valor: "0.00" },
+        ibsMunicipal: { pAliqEfet: "15.88", valor: "158.80" },
+      });
+    }
+  });
+
+  it("União compradora fica com tudo, na CBS", () => {
+    const r = calcularCbsIbs({ ...entrada, enteGovernamental: "UNIAO" }, tabelas);
+    expect(r && paraSaida(r)).toMatchObject({
+      vIBS: "0.00",
+      cbs: { pAliqEfet: "23.80", valor: "238.00" },
+    });
+  });
+
+  it("antes de 2027 cada ente fica com o seu e o grupo de redução nasce zerado", () => {
+    const r = calcularCbsIbs(
+      {
+        cst: "220",
+        cClassTrib: "221001",
+        data: "2026-07-01",
+        baseCalculo: "1000.00",
+        enteGovernamental: "UNIAO",
+      },
+      tabelas,
+    );
+    expect(r && paraSaida(r)).toMatchObject({
+      cbs: { aliquota: "3.285", pRedAliq: "0.00", pAliqEfet: "3.285", valor: "32.85" },
+      compraGov: { cbs: { aliquota: "3.285", valor: "32.85" } },
+    });
+  });
+
+  it("aplica o redutor de compra governamental à alíquota efetiva", () => {
+    const comRedutor = { ...tabelas, redutoresCompraGov: [{ valor: "10.0", ...vig }] };
+    const r = calcularCbsIbs(
+      {
+        cst: "220",
+        cClassTrib: "221001",
+        data: "2026-07-01",
+        baseCalculo: "1000.00",
+        enteGovernamental: "ESTADO",
+      },
+      comRedutor,
+    );
+    // 3,285% × 90% = 2,9565%; 1000 × 2,9565% = 29,565 → 29,56 (HALF_EVEN)
+    expect(r?.cbs && paraSaida(r).cbs).toMatchObject({ pAliqEfet: "2.9565", valor: "29.56" });
+  });
+
+  it("recusa sem percentual de transferência ou sem redutor vigente", () => {
+    const e = { ...entrada, data: "2030-07-01", enteGovernamental: "ESTADO" as const };
+    expect(() => calcularCbsIbs(e, tabelas)).toThrow(RegistroNaoEncontrado);
+    const semRedutor = { ...tabelas, redutoresCompraGov: [] };
+    expect(() => calcularCbsIbs({ ...entrada, enteGovernamental: "ESTADO" }, semRedutor)).toThrow(
+      RegistroNaoEncontrado,
+    );
+  });
+});
+
+describe("fora do núcleo", () => {
+  it("alíquotas combinadas ainda não são portadas", () => {
+    const e = { cst: "200", cClassTrib: "999001", data: "2026-06-15", baseCalculo: "10.00" };
+    expect(() => calcularCbsIbs(e, tabelas)).toThrow(CalculoForaDoEscopo);
+  });
+
+  it("devolve null quando a situação tributária não gera grupo de IBS/CBS", () => {
+    const e = { cst: "400", cClassTrib: "400001", data: "2026-06-15", baseCalculo: "10.00" };
+    expect(calcularCbsIbs(e, tabelas)).toBeNull();
   });
 });
 
