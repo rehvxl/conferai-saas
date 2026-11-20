@@ -60,3 +60,11 @@ O aviso de nova Versão afetando Itens confirmados (#39) é quem decide quando o
 ## Consulta avulsa (#32, Q13)
 
 - `POST /classificacoes/avulsa` com descrição, tipo, NCM/NBS e unidade opcionais. Mesma ordem regra → IA de `pedir`, **sem gravar** em `classificacao.registro`. Consome uma Classificação do Plano e entra no orçamento de IA quando usa o modelo. Resposta no contrato `ClassificacaoAvulsa` (`salva: false`, sem histórico).
+
+## Telas de classificar todos e da consulta avulsa (web)
+
+Com `API_URL` as duas telas falam com a API por ações do servidor (o endereço da API não vai ao navegador); sem ela valem os protótipos.
+
+- **I1, "Classificar todos"** (`componentes/telas/itens.tsx`, hook `componentes/itens/usar-classificar-todos.ts`): o botão (ou `Shift C`) chama `classificarTodos`; o id da tarefa fica no `sessionStorage` e o hook consulta `consultarClassificarTodos` a cada 1,5 s até a tarefa terminar. Em andamento, a `FaixaTarefa` mostra os processados (`total - pendentes`) e a Versão das tabelas da própria tarefa; quem sai da tela e volta encontra o resultado. Ao terminar, a ação revalida as telas (a lista, as contagens e o uso do Plano se atualizam), abre o `ToastTarefa` e mostra o resumo (sugeridos, a revisar, sem vaga no Plano, com erro). Parada por limite do Plano ou orçamento de IA diz quantos Itens seguem sem Classificação (com "Ver Plano" no primeiro caso). Não há "Cancelar": a API não cancela o job.
+- **I6, Classificação avulsa** (`componentes/telas/classificacao-avulsa.tsx`): a ação `consultarAvulsa` chama `POST /classificacoes/avulsa` e o resultado reaproveita o `PainelDoItem` (base legal, Versão das tabelas, "a revisar", aviso de responsabilidade). A tela diz que a consulta consumiu uma Classificação do Plano (com o uso do mês) e que não ficou salva; `limite_do_plano_atingido` e `orcamento_de_ia_atingido` viram os avisos de limite. "Salvar como Item" cria o Item na Empresa escolhida (a regra da tabela o classifica se responder sozinha; senão, pede-se a Classificação no painel do Item).
+- E2e: `apps/web/testes/e2e.classificar-todos.spec.ts`; o `e2e-preparar.ts` sobe também o worker (`WORKER_POLL_MS=500`) com a IA simulada.

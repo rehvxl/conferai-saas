@@ -207,23 +207,29 @@ export default async function preparar() {
     if (plantio.exitCode !== 0) throw new Error(`Não plantou a Versão 01: ${plantio.output}`);
     const api = resolve(raiz, "apps/api");
     const web = resolve(raiz, "apps/web");
+    const ambienteDaApi = {
+      DATABASE_URL,
+      BETTER_AUTH_SECRET: SEGREDO_DE_TESTE,
+      API_URL: `http://localhost:${PORTA_DA_API}`,
+      WEB_URL: `http://localhost:${PORTA_DA_WEB}`,
+      PORT: String(PORTA_DA_API),
+      LOG_LEVEL: "silent",
+      SMTP_URL: "smtp://127.0.0.1:1",
+      ADMIN_EMAILS: EMAIL_DO_DONO,
+      PROXY_CONFIAVEL: "true",
+      FONTE_CNPJ_URL: `http://127.0.0.1:${PORTA_DA_FONTE_CNPJ}`,
+      // Stripe de mentira local: nada vai ao Stripe de verdade.
+      STRIPE_SECRET_KEY: CHAVE_DO_STRIPE,
+      STRIPE_WEBHOOK_SECRET: SEGREDO_DO_WEBHOOK,
+      STRIPE_PRECO_PRO: PRECO_PRO,
+      STRIPE_API_URL: URL_DO_STRIPE,
+    };
     filhos.push(
-      subir(resolve(api, "node_modules/.bin/tsx"), ["src/main.ts"], api, {
-        DATABASE_URL,
-        BETTER_AUTH_SECRET: SEGREDO_DE_TESTE,
-        API_URL: `http://localhost:${PORTA_DA_API}`,
-        WEB_URL: `http://localhost:${PORTA_DA_WEB}`,
-        PORT: String(PORTA_DA_API),
-        LOG_LEVEL: "silent",
-        SMTP_URL: "smtp://127.0.0.1:1",
-        ADMIN_EMAILS: EMAIL_DO_DONO,
-        PROXY_CONFIAVEL: "true",
-        FONTE_CNPJ_URL: `http://127.0.0.1:${PORTA_DA_FONTE_CNPJ}`,
-        // Stripe de mentira local: nada vai ao Stripe de verdade.
-        STRIPE_SECRET_KEY: CHAVE_DO_STRIPE,
-        STRIPE_WEBHOOK_SECRET: SEGREDO_DO_WEBHOOK,
-        STRIPE_PRECO_PRO: PRECO_PRO,
-        STRIPE_API_URL: URL_DO_STRIPE,
+      subir(resolve(api, "node_modules/.bin/tsx"), ["src/main.ts"], api, ambienteDaApi),
+      // O worker roda os jobs da fila (classificar todos); sem chave da Anthropic a IA é a simulada.
+      subir(resolve(api, "node_modules/.bin/tsx"), ["src/worker/main.ts"], api, {
+        ...ambienteDaApi,
+        WORKER_POLL_MS: "500",
       }),
       // Worker dos jobs (exportação LGPD). A sincronização diária das Tabelas aponta para uma porta fechada:
       // se o horário dela cair no meio do e2e, falha sem tocar nas Versões plantadas.
