@@ -9,7 +9,7 @@ import { importacao } from "../importacao/schema.ts";
 import type { Contexto, TransacaoDoModulo } from "../modulo.ts";
 import { consumo, eventoDeConcessao } from "../planos/schema.ts";
 import { simulacao } from "../simulacao/schema.ts";
-import { chamada, orcamentoMensal } from "../sugestao-ia/schema.ts";
+import { chamada, eventoOrcamento, orcamentoMensal } from "../sugestao-ia/schema.ts";
 import { serializarLinhas } from "./serializar.ts";
 
 export const exportarDadosContas = async (contaId: string, db: Contexto["db"]) => {
@@ -107,11 +107,15 @@ export const exportarDadosSugestaoIa = async (contaId: string, db: Contexto["db"
   orcamentoMensal: serializarLinhas(
     await db.select().from(orcamentoMensal).where(eq(orcamentoMensal.contaId, contaId)),
   ),
+  orcamentoPersonalizado: serializarLinhas(
+    await db.select().from(eventoOrcamento).where(eq(eventoOrcamento.contaId, contaId)),
+  ),
 });
 
 export const excluirDadosSugestaoIa = async (contaId: string, tx: TransacaoDoModulo) => {
   await tx.delete(chamada).where(eq(chamada.contaId, contaId));
   await tx.delete(orcamentoMensal).where(eq(orcamentoMensal.contaId, contaId));
+  await tx.delete(eventoOrcamento).where(eq(eventoOrcamento.contaId, contaId));
 };
 
 export const exportarDadosSimulacao = async (contaId: string, db: Contexto["db"]) => ({

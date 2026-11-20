@@ -1,4 +1,13 @@
-import { index, jsonb, numeric, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { conta } from "../contas/schema.ts";
 
 export const esquema = pgSchema("sugestao_ia");
@@ -39,4 +48,19 @@ export const chamada = esquema.table(
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("chamada_conta_em_idx").on(t.contaId, t.em)],
+);
+
+// Exceções ao orçamento padrão do Plano: só de acréscimo; o limite efetivo é o evento mais recente.
+export const eventoOrcamento = esquema.table(
+  "evento_orcamento",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    contaId: text("conta_id")
+      .notNull()
+      .references(() => conta.id, { onDelete: "cascade" }),
+    limiteUsd: numeric("limite_usd", { precision: 14, scale: 6 }),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+    porContaId: text("por_conta_id").notNull(),
+  },
+  (t) => [index("evento_orcamento_conta_idx").on(t.contaId, t.id)],
 );
