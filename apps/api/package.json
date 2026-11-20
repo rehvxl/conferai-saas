@@ -10,6 +10,7 @@
     "db:gerar": "drizzle-kit generate --config drizzle.config.ts",
     "tabelas:carregar-inicial": "tsx --env-file-if-exists=.env scripts/carregar-tabelas-oficiais.ts",
     "corpus:carregar": "tsx --env-file-if-exists=.env scripts/corpus-carregar.ts",
+    "avaliar-classificacao": "tsx --env-file-if-exists=.env avaliacao/cli.ts",
     "worker": "tsx --env-file-if-exists=.env src/worker/main.ts"
   },
   "dependencies": {
