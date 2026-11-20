@@ -1,5 +1,6 @@
 "use client";
 
+import type { TarefaClassificarTodos } from "@conferai/contratos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
 import { confirmar, corrigir, manterConfirmada, reabrir, sugerir } from "../../dominio/transicoes";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { type AcoesDoItem, PainelDoItem } from "../itens/painel-do-item";
+import { processados, terminou, usarClassificarTodos } from "../itens/usar-classificar-todos";
 import { JANELA_DE_DESFAZER_MS, useExclusaoAdiada } from "../itens/usar-exclusao-adiada";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
 import { useAtalho } from "../painel/atalhos";
@@ -42,6 +44,48 @@ const verPlano = (
   </Botao>
 );
 const link = "text-nota underline underline-offset-2 rounded-sm";
+
+// Resultado da tarefa "Classificar todos" (7.3): o resumo e, se parou, por quê e quantos seguem sem Classificação.
+const ResultadoDoLote = ({
+  tarefa,
+  aoDispensar,
+}: {
+  tarefa: TarefaClassificarTodos;
+  aoDispensar: () => void;
+}) => {
+  const { progresso: p, parada } = tarefa;
+  const falhou = tarefa.status === "falhou";
+  const titulo = falhou
+    ? "A classificação dos Itens falhou"
+    : parada
+      ? `${parada.motivo === "limite_do_plano" ? "Paramos por falta de vaga no Plano" : "Paramos no limite de uso de IA desta Conta"}: ${parada.pendentes} Itens seguem sem Classificação`
+      : "Classificação dos Itens concluída";
+  return (
+    <Aviso
+      tom={falhou ? "erro" : parada ? "aviso" : "sucesso"}
+      titulo={titulo}
+      acao={
+        <div className="flex flex-wrap gap-2">
+          {parada?.motivo === "limite_do_plano" && verPlano}
+          <Botao variante="fantasma" onClick={aoDispensar}>
+            Dispensar
+          </Botao>
+        </div>
+      }
+    >
+      <span className="texto-numero">{p.sugeridos}</span> sugeridos,{" "}
+      <span className="texto-numero">{p.aRevisar}</span> a revisar,{" "}
+      <span className="texto-numero">{p.semVaga}</span> sem vaga no Plano,{" "}
+      <span className="texto-numero">{p.erros}</span> com erro. Versão das tabelas{" "}
+      <span className="texto-codigo">{tarefa.versao.rotulo}</span>.
+      {parada?.motivo === "orcamento_de_ia" &&
+        " Os Itens que a tabela resolve sozinha seguem classificáveis; os que dependem de IA esperam o limite renovar."}
+      {parada?.motivo === "limite_do_plano" &&
+        " Ler, editar e exportar continuam. Mude de Plano ou espere o próximo mês para classificar o resto."}
+      {falhou && " Os Itens já classificados continuam. Peça de novo para tentar os que faltam."}
+    </Aviso>
+  );
+};
 
 // ---- I1 Itens, lista com painel ----------------------------------------------------------------
 
@@ -83,6 +127,7 @@ export const TelaItens = ({
   const [concluida, setConcluida] = useState<number | null>(null);
   const [ajuste, setAjuste] = useState(0);
   const [pedindo, setPedindo] = useState(false);
+  const lote = usarClassificarTodos(empresa.id);
   const [menuAberto, setMenuAberto] = useState(false);
   const [excluido, setExcluido] = useState<{ id: string; descricao: string } | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
@@ -160,7 +205,8 @@ export const TelaItens = ({
   }, [tarefa]);
 
   const iniciarTarefa = () => {
-    if (limite !== "livre" || tarefa || contagens.semClassificacao === 0) return;
+    if (limite !== "livre" || tarefa || lote.andamento || contagens.semClassificacao === 0) return;
+    if (integrado) return void lote.iniciar();
     setConcluida(null);
     setTarefa({ feitos: 0, total: contagens.semClassificacao });
   };
@@ -235,7 +281,7 @@ export const TelaItens = ({
 
   useAtalho("n", () => router.push(`${base}/novo`));
   useAtalho("i", () => router.push(`${base}/importar`));
-  useAtalho("c", iniciarTarefa, { shift: true, habilitado: !integrado });
+  useAtalho("c", iniciarTarefa, { shift: true });
   useAtalho("e", () => setMenuAberto(true), { shift: true });
 
   const regiao: "carregando" | "vazio" | "vazio-filtro" | "erro" | "completo" =
@@ -484,16 +530,16 @@ export const TelaItens = ({
           >
             Importar planilha <Tecla>i</Tecla>
           </Botao>
-          {!integrado && (
-            <Botao
-              variante="secundario"
-              onClick={iniciarTarefa}
-              disabled={limite !== "livre" || !!tarefa || contagens.semClassificacao === 0}
-              aria-keyshortcuts="Shift+C"
-            >
-              Classificar todos os sem Classificação <Tecla>Shift C</Tecla>
-            </Botao>
-          )}
+          <Botao
+            variante="secundario"
+            onClick={iniciarTarefa}
+            disabled={
+              limite !== "livre" || !!tarefa || lote.andamento || contagens.semClassificacao === 0
+            }
+            aria-keyshortcuts="Shift+C"
+          >
+            Classificar todos os sem Classificação <Tecla>Shift C</Tecla>
+          </Botao>
           <MenuSuspenso
             rotulo="Exportar"
             gatilho={
@@ -565,6 +611,27 @@ export const TelaItens = ({
           aoCancelar={() => setTarefa(null)}
         />
       )}
+      {lote.andamento && !lote.tarefa && (
+        <p role="status" className="texto-legenda text-grafite">
+          Iniciando a classificação dos Itens sem Classificação.
+        </p>
+      )}
+      {lote.tarefa && !terminou(lote.tarefa) && (
+        <FaixaTarefa
+          titulo="Classificando os Itens sem Classificação"
+          feitos={processados(lote.tarefa)}
+          total={lote.tarefa.progresso.total}
+          versaoId={lote.tarefa.versao.rotulo}
+        />
+      )}
+      {lote.tarefa && terminou(lote.tarefa) && (
+        <ResultadoDoLote tarefa={lote.tarefa} aoDispensar={lote.dispensar} />
+      )}
+      {lote.erro && (
+        <Aviso tom="erro" titulo="Não foi possível classificar todos">
+          {lote.erro}
+        </Aviso>
+      )}
       {erroDaAcao && (
         <Aviso tom="erro" titulo={tituloDoErro}>
           {erroDaAcao}
@@ -626,6 +693,23 @@ export const TelaItens = ({
           )
         }
       />
+      {lote.tarefa && terminou(lote.tarefa) && (
+        <ToastTarefa
+          titulo="Classificação dos Itens concluída"
+          versaoId={lote.tarefa.versao.rotulo}
+          estado={
+            lote.tarefa.progresso.feitos === lote.tarefa.progresso.total
+              ? { tipo: "concluida", total: lote.tarefa.progresso.total }
+              : {
+                  tipo: "falhas",
+                  total: lote.tarefa.progresso.total,
+                  falharam: lote.tarefa.progresso.total - lote.tarefa.progresso.feitos,
+                }
+          }
+          aberto={lote.toastAberto}
+          aoMudarAberto={(a) => !a && lote.fecharToast()}
+        />
+      )}
       {concluida !== null && (
         <ToastTarefa
           titulo="Classificação dos Itens concluída"

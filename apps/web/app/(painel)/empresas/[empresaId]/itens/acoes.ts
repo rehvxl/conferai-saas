@@ -1,5 +1,6 @@
 "use server";
 
+import type { TarefaClassificarTodos } from "@conferai/contratos";
 import { revalidatePath } from "next/cache";
 import { api, apiIntegrada } from "../../../../../dominio/api";
 import { falha, type ResultadoDaAcao } from "../../../../../dominio/resultado-da-acao";
@@ -78,6 +79,33 @@ export async function agirNaClassificacao(
     );
     atualizarTelas();
     return { ok: true };
+  } catch (erro) {
+    return falha(erro);
+  }
+}
+
+// Classificar todos (I1, padrão 7.3): o job roda no worker; a tela inicia e consulta o progresso. A consulta
+// só revalida as telas quando a tarefa termina, para a lista e o uso do Plano acompanharem sem recarregar a
+// cada passo.
+export async function classificarTodos(
+  empresaId: string,
+): Promise<ResultadoDaAcao<{ tarefaId: string }>> {
+  try {
+    const { tarefaId } = await api.iniciarClassificarTodos(empresaId);
+    return { ok: true, tarefaId };
+  } catch (erro) {
+    return falha(erro);
+  }
+}
+
+export async function consultarClassificarTodos(
+  empresaId: string,
+  tarefaId: string,
+): Promise<ResultadoDaAcao<{ tarefa: TarefaClassificarTodos }>> {
+  try {
+    const tarefa = await api.tarefaClassificarTodos(empresaId, tarefaId);
+    if (tarefa.status === "concluido" || tarefa.status === "falhou") atualizarTelas();
+    return { ok: true, tarefa };
   } catch (erro) {
     return falha(erro);
   }
