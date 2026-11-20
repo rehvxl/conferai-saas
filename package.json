@@ -10,7 +10,10 @@
     "build": "turbo run build",
     "tipos": "turbo run tipos",
     "test": "turbo run test",
-    "lint": "biome check . --error-on-warnings"
+    "lint": "biome check . --error-on-warnings",
+    "verificar": "bash scripts/verificar-local.sh",
+    "preparar-git": "bash scripts/preparar-git.sh",
+    "postinstall": "node scripts/postinstall.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
