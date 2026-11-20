@@ -34,6 +34,8 @@ import {
   versoes,
 } from "./fixtures";
 import {
+  contarAvisosNaoLidosDaApi,
+  listarAvisosDaApi,
   listarEmpresasDaApi,
   listarEmpresasRecentesDaApi,
   listarItensDaApi,
@@ -316,10 +318,13 @@ export const obterImpacto = async (versaoId: string) => impactoDaVersao(versaoId
 // ---- Avisos e administração --------------------------------------------------------------------
 
 export const listarAvisos = async (f: { tipo?: string; lidos?: "0" | "1" }) =>
-  avisos
-    .filter((a) => !f.tipo || a.tipo === f.tipo)
-    .filter((a) => !f.lidos || a.lido === (f.lidos === "1"));
-export const contarAvisosNaoLidos = async () => avisos.filter((a) => !a.lido).length;
+  apiIntegrada()
+    ? listarAvisosDaApi(f)
+    : avisos
+        .filter((a) => !f.tipo || a.tipo === f.tipo)
+        .filter((a) => !f.lidos || a.lido === (f.lidos === "1"));
+export const contarAvisosNaoLidos = async () =>
+  apiIntegrada() ? contarAvisosNaoLidosDaApi() : avisos.filter((a) => !a.lido).length;
 
 export const listarContasDoAdmin = async (f: {
   q?: string;

@@ -15,10 +15,12 @@ import type {
 import { cache } from "react";
 import { mascararCnpj } from "../componentes/ui/cnpj";
 import { api, apiIntegrada, ErroDaApi } from "./api";
+import * as avisosDaApi from "./avisos";
 import { conta } from "./fixtures";
 import { dataCivilDe, formatarData } from "./formatar";
 import type {
   Assinatura,
+  Aviso,
   BaseLegalComTrecho,
   ClassificacaoDoItem,
   Concessao,
@@ -406,3 +408,20 @@ export const obterImportacaoDaApi = async (
     exportarHref: `/empresas/${empresaId}/itens/importar/${id}/rejeitadas`,
   };
 };
+
+// ---- Avisos (N1) ---------------------------------------------------------------------------------
+
+// Tipo do protótipo sem aviso no backend (limite, pagamento, assinatura): lista vazia, sem chamar a API.
+export const listarAvisosDaApi = async (f: {
+  tipo?: string;
+  lidos?: "0" | "1";
+}): Promise<Aviso[]> => {
+  const tipo = f.tipo ? avisosDaApi.tipoDaApi(f.tipo) : undefined;
+  if (f.tipo && !tipo) return [];
+  const avisos = await avisosDaApi.listarAvisos({ tipo, lidos: f.lidos });
+  return avisos.map(avisosDaApi.paraAvisoDoPrototipo);
+};
+
+// Sem sessão ou sem API o contador fica em zero: o shell do painel também serve as telas públicas.
+export const contarAvisosNaoLidosDaApi = () =>
+  avisosDaApi.contarNaoLidos().catch(seSemApiOuSessao(0));
