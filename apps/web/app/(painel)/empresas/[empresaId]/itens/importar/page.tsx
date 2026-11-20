@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ControlesPrototipo } from "../../../../../../componentes/painel/controles-prototipo";
 import { ImportarPlanilha } from "../../../../../../componentes/telas/importacao";
 import { CabecalhoPagina } from "../../../../../../componentes/ui/cabecalho-pagina";
+import { apiIntegrada } from "../../../../../../dominio/api";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../../prototipo/contexto";
 import { simulado } from "../../../../../../prototipo/simulado";
 
@@ -17,17 +18,20 @@ export default async function Importar({
   const { empresaId } = await params;
   const query = await searchParams;
   const { empresa } = await contextoDaEmpresa(empresaId);
+  const integrada = apiIntegrada();
   return (
     <>
-      <ControlesPrototipo
-        base={`/empresas/${empresaId}/itens/importar`}
-        params={query}
-        estados={[
-          "completo",
-          { valor: "erro", rotulo: "Arquivo inválido" },
-          { valor: "carregando", rotulo: "Importando" },
-        ]}
-      />
+      {!integrada && (
+        <ControlesPrototipo
+          base={`/empresas/${empresaId}/itens/importar`}
+          params={query}
+          estados={[
+            "completo",
+            { valor: "erro", rotulo: "Arquivo inválido" },
+            { valor: "carregando", rotulo: "Importando" },
+          ]}
+        />
+      )}
       <CabecalhoPagina
         titulo="Importar planilha"
         descricao="Traga os Itens do catálogo de uma planilha CSV ou XLSX."
@@ -44,7 +48,8 @@ export default async function Importar({
       </p>
       <ImportarPlanilha
         empresa={empresa}
-        estado={simulado(query, ["completo", "erro", "carregando"])}
+        estado={integrada ? "completo" : simulado(query, ["completo", "erro", "carregando"])}
+        integrada={integrada}
       />
     </>
   );

@@ -57,11 +57,12 @@ flowchart LR
 | `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 | a criar com o módulo |
 | `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 | [`docs/arquitetura/assinaturas.md`](arquitetura/assinaturas.md) |
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 | a criar com o módulo |
-| `catalogo` | Itens por Empresa atendida (criar, editar, excluir, listar por estado da Classificação e buscar); importação de planilha na #29 | 1 | [`docs/arquitetura/catalogo.md`](arquitetura/catalogo.md) |
+| `catalogo` | Itens por Empresa atendida (criar, editar, excluir, listar por estado da Classificação e buscar) | 1 | [`docs/arquitetura/catalogo.md`](arquitetura/catalogo.md) |
 | `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 | [`docs/arquitetura/classificacao.md`](arquitetura/classificacao.md) |
 | `contas` | Conta, login (e-mail e senha, Google; Apple na onda 4), aceite dos termos | 1 | [`docs/arquitetura/contas.md`](arquitetura/contas.md) |
 | `email` | Porta de e-mail (SMTP; Mailpit em desenvolvimento) | 1 | a criar com o módulo |
 | `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 | [`docs/arquitetura/empresasAtendidas.md`](arquitetura/empresasAtendidas.md) |
+| `importacao` | Importação de Itens por planilha (CSV e XLSX): prévia, mapeamento de colunas, relatório por linha e duplicados | 1 | [`docs/arquitetura/importacao.md`](arquitetura/importacao.md) |
 | `planos` | Plano, Conta de teste, limites e consumo | 1 | [`docs/arquitetura/planos.md`](arquitetura/planos.md) |
 | `simplesNacional` | Atividades e Classificação do Simples Nacional por data e Simulação de CBS e IBS, com o aviso de que a alíquota efetiva do PGDAS-D não é coberta | 4 | [`docs/arquitetura/simplesNacional.md`](arquitetura/simplesNacional.md) |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 | [`docs/arquitetura/simulacao.md`](arquitetura/simulacao.md) |

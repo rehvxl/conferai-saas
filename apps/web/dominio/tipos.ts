@@ -121,7 +121,12 @@ export type ImportacaoDeItens = {
   lidas: number;
   aceitas: number;
   aceitasSemClassificacao: number;
+  // Com a API, só a página corrente; `totalRejeitadas` e `paginacao` dizem o resto.
   rejeitadas: LinhaRejeitada[];
+  totalRejeitadas?: number;
+  paginacao?: { pagina: number; paginas: number };
+  // Endereço do CSV das linhas rejeitadas (só com a API).
+  exportarHref?: string;
 };
 
 // ---- Simulação ---------------------------------------------------------------------------------

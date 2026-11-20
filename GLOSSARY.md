@@ -38,6 +38,10 @@ _Avoid_: Carência, período de graça
 Um CNPJ que a Conta atende e ao qual suas consultas e resultados ficam associados.
 _Avoid_: Cliente, empresa, contribuinte
 
+**Importação**:
+Uma leitura de planilha CSV ou XLSX que cria Itens no catálogo de uma Empresa atendida e guarda o resultado linha a linha (aceita ou rejeitada, e o motivo).
+_Avoid_: Upload, carga
+
 **Item**:
 Um produto ou serviço do catálogo de uma Empresa atendida, que recebe uma Classificação.
 _Avoid_: Produto, mercadoria, SKU
