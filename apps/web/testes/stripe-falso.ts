@@ -11,8 +11,28 @@ export const PRECO_PRO = "price_e2e_pro";
 // Devolve páginas simples no lugar do checkout e do portal e guarda os pedidos recebidos em `/registro`.
 export const iniciarStripeFalso = async (): Promise<Server> => {
   const pedidos: { caminho: string; campos: Record<string, string> }[] = [];
+  // Assinaturas cujo cancelamento o Stripe de mentira recusa (500), ligadas e desligadas pelo teste.
+  const recusadas = new Set<string>();
   const servidor = createServer(async (req, res) => {
     const caminho = req.url ?? "";
+    if (caminho.startsWith("/controle/recusar-cancelamento/")) {
+      const id = decodeURIComponent(caminho.split("/").pop() ?? "");
+      if (req.method === "POST") recusadas.add(id);
+      else recusadas.delete(id);
+      res.writeHead(204).end();
+      return;
+    }
+    // Cancelamento de Assinatura (exclusão da Conta): registrado e atendido, ou recusado como o Stripe fora do ar.
+    if (req.method === "DELETE" && caminho.startsWith("/v1/subscriptions/")) {
+      const id = caminho.split("/").pop() ?? "";
+      pedidos.push({ caminho, campos: { metodo: "DELETE" } });
+      const recusar = recusadas.has(id);
+      res.writeHead(recusar ? 500 : 200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify(recusar ? { error: { type: "api_error" } } : { id, status: "canceled" }),
+      );
+      return;
+    }
     if (req.method === "GET" && caminho === "/registro") {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(pedidos));
       return;

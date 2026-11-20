@@ -1,8 +1,7 @@
-import { createHmac } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { entrarComo, hidratada, semViolacoes, sql, URL_API } from "./e2e-apoio";
+import { entrarComo, enviarEvento, hidratada, semViolacoes, sql } from "./e2e-apoio";
 import { EMAIL_DO_DONO } from "./e2e-preparar";
-import { PRECO_PRO, SEGREDO_DO_WEBHOOK, URL_DO_STRIPE } from "./stripe-falso";
+import { PRECO_PRO, URL_DO_STRIPE } from "./stripe-falso";
 
 const consumir = (contaId: string, recurso: "classificacao" | "simulacao", usadas: number) =>
   sql(
@@ -89,43 +88,6 @@ test("AD1: o dono concede e revoga a Conta de teste, e o contador vê o efeito e
   await expect(contador.page.getByText("Plano Gratuito, sem cartão")).toBeVisible();
   await semViolacoes(admin);
 });
-
-// O que o Stripe (ou `stripe listen`) entregaria ao webhook: evento assinado com o segredo de teste.
-let relogioDoStripe = Math.floor(Date.now() / 1000);
-const enviarEvento = async (
-  contaId: string,
-  tipo: "created" | "updated" | "deleted",
-  dados: { status?: string; cancelaNoFim?: boolean; fimDoPeriodo: number },
-) => {
-  const instante = Math.floor(Date.now() / 1000);
-  const corpo = JSON.stringify({
-    id: `evt_e2e_${++relogioDoStripe}`,
-    type: `customer.subscription.${tipo}`,
-    created: relogioDoStripe,
-    data: {
-      object: {
-        id: `sub_${contaId}`,
-        customer: `cus_${contaId}`,
-        status: dados.status ?? "active",
-        cancel_at_period_end: dados.cancelaNoFim ?? false,
-        items: { data: [{ current_period_end: dados.fimDoPeriodo }] },
-        metadata: { contaId },
-      },
-    },
-  });
-  const assinatura = createHmac("sha256", SEGREDO_DO_WEBHOOK)
-    .update(`${instante}.${corpo}`)
-    .digest("hex");
-  const r = await fetch(`${URL_API}/webhooks/stripe`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "stripe-signature": `t=${instante},v1=${assinatura}`,
-    },
-    body: corpo,
-  });
-  expect(r.status).toBe(200);
-};
 
 test("C2: o contador assina o Pro pelo Stripe, gerencia, cancela e tem o pagamento pendente", async ({
   browser,

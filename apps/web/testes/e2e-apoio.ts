@@ -1,13 +1,15 @@
 import { execFileSync } from "node:child_process";
+import { createHmac, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { PORTA_DA_API, PORTA_DA_WEB } from "./e2e-portas";
+import { SEGREDO_DO_WEBHOOK } from "./stripe-falso";
 
 // Apoio dos ponta a ponta que entram pela API com sessão (Plano e uso, Empresas atendidas).
 export const URL_API = `http://localhost:${PORTA_DA_API}`;
 export const URL_WEB = `http://localhost:${PORTA_DA_WEB}`;
 
-const SENHA = "senha-forte-123";
+export const SENHA = "senha-forte-123";
 
 export const sql = (comando: string) =>
   execFileSync(
@@ -66,4 +68,42 @@ export const semViolacoes = async (page: Page) => {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
+};
+
+// O que o Stripe (ou `stripe listen`) entregaria ao webhook: evento assinado com o segredo de teste.
+let relogioDoStripe = Math.floor(Date.now() / 1000);
+export const enviarEvento = async (
+  contaId: string,
+  tipo: "created" | "updated" | "deleted",
+  dados: { status?: string; cancelaNoFim?: boolean; fimDoPeriodo: number },
+) => {
+  const instante = Math.floor(Date.now() / 1000);
+  const corpo = JSON.stringify({
+    // O id é único entre processos do Playwright: o webhook descarta evento repetido.
+    id: `evt_e2e_${++relogioDoStripe}_${randomUUID()}`,
+    type: `customer.subscription.${tipo}`,
+    created: relogioDoStripe,
+    data: {
+      object: {
+        id: `sub_${contaId}`,
+        customer: `cus_${contaId}`,
+        status: dados.status ?? "active",
+        cancel_at_period_end: dados.cancelaNoFim ?? false,
+        items: { data: [{ current_period_end: dados.fimDoPeriodo }] },
+        metadata: { contaId },
+      },
+    },
+  });
+  const assinatura = createHmac("sha256", SEGREDO_DO_WEBHOOK)
+    .update(`${instante}.${corpo}`)
+    .digest("hex");
+  const r = await fetch(`${URL_API}/webhooks/stripe`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "stripe-signature": `t=${instante},v1=${assinatura}`,
+    },
+    body: corpo,
+  });
+  expect(r.status).toBe(200);
 };
