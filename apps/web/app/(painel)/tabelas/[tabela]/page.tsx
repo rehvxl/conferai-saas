@@ -8,9 +8,9 @@ import {
   consultarIlustrativaNaVersao,
   consultarTabela,
   dataDaUrl,
+  estadoDaSincronizacao,
   hoje,
   listarVersoes,
-  possivelmenteDesatualizada,
   resolverVersaoEm,
   temApi,
   temDetalhe,
@@ -73,7 +73,7 @@ export default async function Tabela({
           consulta,
           versoes.find((v) => v.id === versaoId) ?? vigente,
         );
-    return { versoes, vigente, ...consultada };
+    return { versoes, vigente, sincronizacao: await estadoDaSincronizacao(), ...consultada };
   });
   if (!dados.ok) return erro(cabecalho, base);
   if (!dados.valor) {
@@ -84,7 +84,7 @@ export default async function Tabela({
       </div>
     );
   }
-  const { versoes, vigente, versao, pagina } = dados.valor;
+  const { versoes, vigente, versao, pagina, sincronizacao } = dados.valor;
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
       {cabecalho}
@@ -94,7 +94,7 @@ export default async function Tabela({
         versao={versao}
         versoes={versoes}
         params={query}
-        desatualizada={possivelmenteDesatualizada(vigente, hoje())}
+        sincronizacao={sincronizacao}
         ilustrativa={!temApi(tabela)}
         comDetalhe={temDetalhe(tabela)}
         foraDoIntervalo={foraDoIntervalo}

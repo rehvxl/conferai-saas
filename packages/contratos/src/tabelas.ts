@@ -165,6 +165,95 @@ export const CClassTribDetalheSchema = z
   })
   .meta({ id: "CClassTribDetalhe" });
 
+export const TabelaComparadaSchema = z.enum(["ncm", "nbs", "cst", "cclasstrib"]);
+
+export const TotaisDeMudancasSchema = z.object({
+  acrescentados: z.number().int().nonnegative(),
+  removidos: z.number().int().nonnegative(),
+  alterados: z.number().int().nonnegative(),
+});
+
+export const CampoAlteradoSchema = z.object({
+  rotulo: z.string().meta({ example: "Vigente até" }),
+  antes: z
+    .string()
+    .nullable()
+    .meta({ description: "Texto para leitura; nulo se o campo não existia." }),
+  depois: z
+    .string()
+    .nullable()
+    .meta({ description: "Texto para leitura; nulo se o campo deixou de existir." }),
+});
+
+export const MudancaDeCodigoSchema = z
+  .object({
+    codigo: z.string(),
+    tipo: z.enum(["acrescentado", "removido", "alterado"]),
+    descricao: z
+      .string()
+      .meta({ description: "Descrição do código (a nova, ou a antiga se removido)." }),
+    campos: z
+      .array(CampoAlteradoSchema)
+      .meta({ description: "Só no tipo `alterado`: o que mudou, campo a campo." }),
+  })
+  .meta({ id: "MudancaDeCodigo" });
+
+export const MudancasDaTabelaSchema = z.object({
+  tabela: TabelaComparadaSchema,
+  totais: TotaisDeMudancasSchema,
+  mudancas: z.array(MudancaDeCodigoSchema),
+  truncado: z.boolean().meta({
+    description: "Verdadeiro quando há mais mudanças do que as listadas; os totais são completos.",
+  }),
+});
+
+export const ResumoDeDiferencasSchema = z.object({
+  totais: TotaisDeMudancasSchema,
+  tabelas: z.array(MudancasDaTabelaSchema),
+});
+
+export const DiferencasQuerySchema = z.object({
+  de: z.uuid().meta({ description: "Versão de partida (o antes)." }),
+  para: z.uuid().meta({ description: "Versão de chegada (o depois)." }),
+});
+
+export const DiferencasEntreVersoesSchema = ResumoDeDiferencasSchema.extend({
+  de: VersaoTabelasResumoSchema,
+  para: VersaoTabelasResumoSchema,
+}).meta({ id: "DiferencasEntreVersoes" });
+
+export const MudancaNoHistoricoSchema = MudancaDeCodigoSchema.extend({
+  versao: VersaoTabelasResumoSchema.meta({ description: "A Versão em que o código mudou." }),
+  versaoAnterior: VersaoTabelasResumoSchema.meta({
+    description: "A Versão guardada logo antes dela.",
+  }),
+});
+
+export const HistoricoDoCodigoSchema = z
+  .object({
+    codigo: z.string(),
+    mudancas: z.array(MudancaNoHistoricoSchema).meta({
+      description:
+        "Da mais nova para a mais antiga; a primeira Versão guardada é só ponto de partida.",
+    }),
+  })
+  .meta({ id: "HistoricoDoCodigo" });
+
+export const EstadoDaSincronizacaoSchema = z
+  .object({
+    ultimaSincronizacaoEm: z.iso.datetime().nullable().meta({
+      description:
+        "Instante da última sincronização bem-sucedida; sem nenhuma, o da carga da Versão mais recente.",
+    }),
+    ultimaFalhaEm: z.iso.datetime().nullable().meta({
+      description: "Falha mais recente ainda sem sincronização bem-sucedida depois dela.",
+    }),
+    desatualizada: z.boolean().meta({
+      description: "Sem sincronização bem-sucedida há mais de 48 horas (a sincronização é diária).",
+    }),
+  })
+  .meta({ id: "EstadoDaSincronizacao" });
+
 export type VersaoTabelasResumo = z.infer<typeof VersaoTabelasResumoSchema>;
 export type BuscaTabelasQuery = z.infer<typeof BuscaTabelasQuerySchema>;
 export type NcmResumo = z.infer<typeof NcmResumoSchema>;
@@ -174,3 +263,8 @@ export type NbsDetalhe = z.infer<typeof NbsDetalheSchema>;
 export type CstResumo = z.infer<typeof CstResumoSchema>;
 export type CClassTribResumo = z.infer<typeof CClassTribResumoSchema>;
 export type CClassTribDetalhe = z.infer<typeof CClassTribDetalheSchema>;
+export type DiferencasEntreVersoes = z.infer<typeof DiferencasEntreVersoesSchema>;
+export type ResumoDeDiferencas = z.infer<typeof ResumoDeDiferencasSchema>;
+export type MudancaDeCodigo = z.infer<typeof MudancaDeCodigoSchema>;
+export type HistoricoDoCodigo = z.infer<typeof HistoricoDoCodigoSchema>;
+export type EstadoDaSincronizacao = z.infer<typeof EstadoDaSincronizacaoSchema>;

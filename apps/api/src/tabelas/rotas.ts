@@ -1,6 +1,10 @@
 import {
   BuscaTabelasQuerySchema,
   CClassTribDetalheSchema,
+  DiferencasEntreVersoesSchema,
+  DiferencasQuerySchema,
+  EstadoDaSincronizacaoSchema,
+  HistoricoDoCodigoSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaNbsSchema,
@@ -24,6 +28,8 @@ import {
   detalheNbs,
   detalheNcm,
 } from "./consulta.ts";
+import { diferencasEntre, historicoDoCodigo, type TabelaComparada } from "./diff.ts";
+import { estadoDaSincronizacao } from "./estado-sincronizacao.ts";
 import { listarVersoes } from "./versao.ts";
 
 // Leitura pública por ora (#22). Quando #20 entregar sessão, trocar por exigirSessao aqui.
@@ -54,6 +60,60 @@ export const registrarRotasTabelas = (app: OpenAPIHono<Ambiente>, sql: postgres.
     const versoes = await listarVersoes(sql);
     return c.json({ versoes }, 200);
   });
+
+  const rotaSincronizacao = createRoute({
+    method: "get",
+    path: "/tabelas/sincronizacao",
+    summary: "Estado da sincronização das Versões das tabelas",
+    responses: {
+      200: {
+        description:
+          "Última sincronização bem-sucedida, falha pendente e se as tabelas podem estar desatualizadas",
+        content: { "application/json": { schema: EstadoDaSincronizacaoSchema } },
+      },
+    },
+  });
+
+  app.openapi(rotaSincronizacao, async (c) => c.json(await estadoDaSincronizacao(sql), 200));
+
+  const rotaDiferencas = createRoute({
+    method: "get",
+    path: "/tabelas/diferencas",
+    summary: "Diferenças entre duas Versões das tabelas",
+    request: { query: DiferencasQuerySchema },
+    responses: {
+      200: {
+        description: "Códigos acrescentados, removidos e alterados, por tabela",
+        content: { "application/json": { schema: DiferencasEntreVersoesSchema } },
+      },
+    },
+  });
+
+  app.openapi(rotaDiferencas, async (c) => {
+    const { de, para } = c.req.valid("query");
+    return c.json(await diferencasEntre(sql, de, para), 200);
+  });
+
+  const historico = (tabela: TabelaComparada, caminho: string, nome: string) => {
+    const rota = createRoute({
+      method: "get",
+      path: `/tabelas/${caminho}/{codigo}/historico`,
+      summary: `Versões das tabelas em que um ${nome} muda`,
+      request: { params: CodigoParam },
+      responses: {
+        200: {
+          description: "Mudanças do código, da mais nova para a mais antiga",
+          content: { "application/json": { schema: HistoricoDoCodigoSchema } },
+        },
+      },
+    });
+    app.openapi(rota, async (c) =>
+      c.json(await historicoDoCodigo(sql, tabela, c.req.valid("param").codigo), 200),
+    );
+  };
+  historico("ncm", "ncm", "NCM");
+  historico("nbs", "nbs", "NBS");
+  historico("cclasstrib", "c-class-trib", "cClassTrib");
 
   const rotaNcm = createRoute({
     method: "get",

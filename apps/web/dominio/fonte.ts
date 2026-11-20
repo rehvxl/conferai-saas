@@ -23,7 +23,6 @@ import {
   itensParaCenario,
   limiteDeGastoPadrao,
   linhasDaProjecao,
-  mudancas,
   simulacaoDaVersaoVigente,
   simulacoes,
   tabelasDisponiveis,
@@ -45,7 +44,6 @@ import {
   estadoDoItem,
   type ImportacaoDeItens,
   type Item,
-  type MudancaDeCodigo,
   type NomeTabela,
   type ProjecaoDaEmpresa,
   type ResultadoConsultaCnpj,
@@ -267,9 +265,6 @@ export const consultarTabela = async (tabela: NomeTabela, f: { q?: string; pagin
 };
 export const obterCodigo = async (tabela: NomeTabela, codigo: string) =>
   codigosDaTabela(tabela).find((c) => c.codigo === codigo) ?? null;
-
-export const compararVersoes = async (de: string, para: string): Promise<MudancaDeCodigo[]> =>
-  de === para ? [] : de === "T-0042" && para === "T-0043" ? mudancas : mudancas.slice(0, 3);
 
 export const obterImpacto = async (versaoId: string) => impactoDaVersao(versaoId);
 

@@ -4,9 +4,8 @@ import { RegiaoDeErro } from "../../../componentes/telas/tabelas-comum";
 import { CabecalhoPagina } from "../../../componentes/ui/cabecalho-pagina";
 import { listarTabelas } from "../../../dominio/fonte";
 import {
-  hoje,
+  estadoDaSincronizacao,
   listarVersoes,
-  possivelmenteDesatualizada,
   temApi,
   tentar,
   totaisDasTabelas,
@@ -29,7 +28,11 @@ export default async function Tabelas({
     const vigente = versaoVigenteDe(versoes);
     // Versão pedida que não existe é ignorada e vale a vigente (5.1, regra 3).
     const versao = versoes.find((v) => v.id === versaoId) ?? vigente;
-    return { vigente, versao, totais: versao ? await totaisDasTabelas(versao.id) : undefined };
+    return {
+      versao,
+      totais: versao ? await totaisDasTabelas(versao.id) : undefined,
+      sincronizacao: await estadoDaSincronizacao(),
+    };
   });
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
@@ -46,7 +49,7 @@ export default async function Tabelas({
           }))}
           vigente={consulta.valor.versao}
           versaoNaUrl={consulta.valor.versao?.id === versaoId ? versaoId : undefined}
-          desatualizada={possivelmenteDesatualizada(consulta.valor.vigente, hoje())}
+          sincronizacao={consulta.valor.sincronizacao}
         />
       ) : (
         <RegiaoDeErro titulo="Não foi possível carregar as tabelas" href="/tabelas" />

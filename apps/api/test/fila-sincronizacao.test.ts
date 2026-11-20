@@ -176,6 +176,10 @@ describe("fila de jobs e sincronização das tabelas", () => {
       select count(*)::int as n from tabelas.diff_versao
     `;
     expect(diff?.n).toBe(1);
+    const [guardado] = await h.sql<{ resumo: { totais: unknown } }[]>`
+      select resumo from tabelas.diff_versao
+    `;
+    expect(guardado?.resumo.totais).toEqual({ acrescentados: 1, removidos: 0, alterados: 0 });
 
     const [alerta] = await h.sql<{ tipo: string }[]>`
       select tipo from tabelas.alerta_operacional where tipo = 'nova_versao_tabelas' limit 1

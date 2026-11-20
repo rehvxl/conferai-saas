@@ -313,8 +313,9 @@ export const telas: TelaPrototipada[] = [
   {
     id: "T5",
     titulo: "Comparar Versões",
-    rota: "/tabelas/versoes/comparar?de=T-0042&para=T-0043",
-    estados: ["completo", "carregando", "vazio", "erro", "limite", "desatualizadas"],
+    rota: "/tabelas/versoes/comparar",
+    estados: ["completo"],
+    comApi: true,
     grupo: "Tabelas e Versões",
   },
   {

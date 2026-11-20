@@ -6,8 +6,11 @@ import {
   ContaDoAdminSchema,
   ContaSchema,
   DadosPublicosDoCnpjSchema,
+  DiferencasEntreVersoesSchema,
   EmpresaAtendidaSchema,
+  EstadoDaSincronizacaoSchema,
   HistoricoDeConcessoesSchema,
+  HistoricoDoCodigoSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaDeContasDoAdminSchema,
@@ -128,6 +131,11 @@ export const api = {
   cClassTrib: (c: Consulta) => pegar(ListaCClassTribSchema, "/tabelas/c-class-trib", c),
   cClassTribDetalhe: (codigo: string, c: Consulta) =>
     pegar(CClassTribDetalheSchema, `/tabelas/c-class-trib/${seg(codigo)}`, c),
+  diferencas: (de: string, para: string) =>
+    chamar(DiferencasEntreVersoesSchema, "/tabelas/diferencas", { de, para }),
+  historicoDoCodigo: (tabela: "ncm" | "nbs" | "c-class-trib", codigo: string) =>
+    pegar(HistoricoDoCodigoSchema, `/tabelas/${tabela}/${seg(codigo)}/historico`),
+  sincronizacao: () => pegar(EstadoDaSincronizacaoSchema, "/tabelas/sincronizacao"),
   // Telas de Conta e Plano (com sessão).
   eu: (opcional = false) =>
     chamar(ContaSchema, "/contas/eu", {}, opcional ? daContaSeHouver : daConta),

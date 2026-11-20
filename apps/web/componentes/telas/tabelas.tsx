@@ -2,21 +2,27 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { formatarCodigo, formatarData, formatarInteiro } from "../../dominio/formatar";
+import type { Sincronizacao } from "../../dominio/tabelas";
 import type { CodigoDaTabela, NomeTabela, VersaoListada } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
 import { RegiaoComEstados } from "../painel/regiao";
 import { useBuscaNaUrl } from "../painel/usar-busca-na-url";
-import { Aviso } from "../ui/aviso";
 import { BlocoRastreabilidade } from "../ui/bloco-rastreabilidade";
-import { Botao } from "../ui/botao";
-import { Campo, CampoTexto, Select } from "../ui/campo";
+import { Campo, Select } from "../ui/campo";
 import { Paginacao } from "../ui/paginacao";
 import { nomeDaVersao, SeloVersaoTabelas } from "../ui/selo-versao-tabelas";
 import { CampoBuscaTabela, type Coluna, TabelaDensa } from "../ui/tabela";
 
-import { AvisoIlustrativo, Desatualizadas, link, nomes, semEstado } from "./tabelas-comum";
+import {
+  AvisoForaDoIntervalo,
+  AvisoIlustrativo,
+  ConsultaPorData,
+  Desatualizadas,
+  link,
+  nomes,
+  semEstado,
+} from "./tabelas-comum";
 
 // ---- T1 Consulta de tabelas --------------------------------------------------------------------
 
@@ -24,7 +30,7 @@ export const IndiceDeTabelas = ({
   tabelas,
   vigente,
   versaoNaUrl,
-  desatualizada,
+  sincronizacao,
 }: {
   // `ilustrativa`: a tabela ainda não tem API; nome, descrição e total são de exemplo.
   tabelas: {
@@ -39,7 +45,7 @@ export const IndiceDeTabelas = ({
   vigente?: VersaoListada;
   // Quando a URL pede uma Versão, os links para as tabelas a carregam.
   versaoNaUrl?: string;
-  desatualizada: boolean;
+  sincronizacao: Sincronizacao;
 }) => {
   const colunas: Coluna<(typeof tabelas)[number]>[] = [
     {
@@ -70,7 +76,9 @@ export const IndiceDeTabelas = ({
   ];
   return (
     <div className="flex flex-col gap-4">
-      {vigente && desatualizada && <Desatualizadas versao={vigente} desde={vigente.data} />}
+      {vigente && sincronizacao.desatualizada && (
+        <Desatualizadas versao={vigente} desde={sincronizacao.desde} />
+      )}
       {vigente && (
         <BlocoRastreabilidade
           versao={vigente}
@@ -129,7 +137,7 @@ export const ConsultaDeTabela = ({
   versao,
   versoes,
   params,
-  desatualizada,
+  sincronizacao,
   ilustrativa,
   comDetalhe,
   foraDoIntervalo,
@@ -140,7 +148,7 @@ export const ConsultaDeTabela = ({
   versao: VersaoListada;
   versoes: VersaoListada[];
   params: Params;
-  desatualizada: boolean;
+  sincronizacao: Sincronizacao;
   // Tabela sem API ainda: linhas de exemplo, ditas na tela.
   ilustrativa: boolean;
   // O CST não tem detalhe: o código se repete com vigências diferentes.
@@ -151,7 +159,6 @@ export const ConsultaDeTabela = ({
   const router = useRouter();
   const base = `/tabelas/${tabela}`;
   const [busca, setBusca] = useBuscaNaUrl(base, params);
-  const [data, setData] = useState("");
   const regiao: "vazio" | "vazio-filtro" | "completo" =
     pagina.total > 0 ? "completo" : params.q ? "vazio-filtro" : "vazio";
   const colunas: Coluna<CodigoDaTabela>[] = [
@@ -181,7 +188,9 @@ export const ConsultaDeTabela = ({
   ];
   return (
     <div className="flex flex-col gap-4">
-      {desatualizada && <Desatualizadas versao={versao} desde={versao.data} />}
+      {sincronizacao.desatualizada && (
+        <Desatualizadas versao={versao} desde={sincronizacao.desde} />
+      )}
       {ilustrativa && (
         <AvisoIlustrativo>
           A tabela {nomes[tabela]} ainda não tem API: os códigos abaixo são de exemplo. A Versão
@@ -191,7 +200,7 @@ export const ConsultaDeTabela = ({
       <div className="flex flex-wrap items-end gap-3">
         <p className="flex flex-col gap-1">
           <span className="texto-rotulo">Versão das tabelas consultada</span>
-          <SeloVersaoTabelas versao={versao} desatualizada={desatualizada} />
+          <SeloVersaoTabelas versao={versao} desatualizada={sincronizacao.desatualizada} />
         </p>
         <Campo rotulo="Trocar de Versão">
           {(p) => (
@@ -210,39 +219,9 @@ export const ConsultaDeTabela = ({
             />
           )}
         </Campo>
-        <form
-          noValidate
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (data)
-              router.replace(
-                montarUrl(base, params, { em: data, versao: undefined, pagina: undefined }),
-              );
-          }}
-        >
-          <Campo rotulo="Consultar como era em" ajuda="Resolve para a Versão vigente na data.">
-            {(p) => (
-              <CampoTexto
-                {...p}
-                type="date"
-                className="texto-codigo"
-                value={data}
-                onChange={(e) => setData(e.target.value)}
-              />
-            )}
-          </Campo>
-          <Botao variante="secundario" type="submit" disabled={!data}>
-            Consultar
-          </Botao>
-        </form>
+        <ConsultaPorData base={base} params={params} />
       </div>
-      {foraDoIntervalo && (
-        <Aviso tom="erro" titulo={`Não há Versão das tabelas em ${formatarData(foraDoIntervalo)}`}>
-          As Versões guardadas vão de {formatarData(intervalo.de)} a {formatarData(intervalo.ate)}.
-          Escolha uma data nesse intervalo.
-        </Aviso>
-      )}
+      {foraDoIntervalo && <AvisoForaDoIntervalo data={foraDoIntervalo} intervalo={intervalo} />}
       <div className="max-w-md">
         <CampoBuscaTabela value={busca} onChange={setBusca} placeholder="Código ou descrição" />
       </div>

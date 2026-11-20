@@ -38,7 +38,7 @@ Fluxo local com a Stripe CLI:
 
 Nos testes nada fala com o Stripe: a API usa um fake da porta (`apps/api/test/harness/stripe-fake.ts`) e eventos assinados com o segredo de teste; o e2e sobe um Stripe de mentira em HTTP local (`apps/web/testes/stripe-falso.ts`, `STRIPE_API_URL`).
 
-Web: sem `API_URL` as telas mostram os dados ilustrativos dos protótipos; com `API_URL` (e `WEB_URL`, a origem da própria web) as telas já ligadas à API (Plano e uso, Assinatura, Contas e Planos) leem e escrevem nela com o cookie de sessão da Conta, e quem não tem sessão vai para `/entrar`. Ponta a ponta (tabelas, Plano e uso, Contas e Planos): `pnpm --filter @conferai/web e2e` (Docker e o banco oficial do oráculo; sobe Postgres, API e o Next).
+Web: sem `API_URL` as telas mostram os dados ilustrativos dos protótipos; com `API_URL` (e `WEB_URL`, a origem da própria web) as telas já ligadas à API (Plano e uso, Assinatura, Contas e Planos) leem e escrevem nela com o cookie de sessão da Conta, e quem não tem sessão vai para `/entrar`. Ponta a ponta (tabelas, Plano e uso, Contas e Planos): `pnpm --filter @conferai/web e2e` (Docker e o banco oficial do oráculo; sobe Postgres, API e o Next, e planta uma segunda Versão das tabelas sobre a carga inicial para as telas de comparação, data e histórico).
 
 Banco: Postgres com Drizzle; cada módulo tem seu `schema.ts` e seu schema Postgres. Depois de mudar um `schema.ts`, `pnpm --filter @conferai/api db:gerar` cria a migration em `apps/api/drizzle/` (commite-a; migration aplicada nunca é editada). Em desenvolvimento, os e-mails da API (confirmação, redefinição de senha) aparecem no Mailpit, em http://localhost:8025.
 

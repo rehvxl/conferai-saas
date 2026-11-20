@@ -71,6 +71,47 @@ const subirFonteDeCnpj = () =>
 const SEGREDO_DE_TESTE = "segredo-do-e2e-de-tabelas-0123456789abcdef";
 export const EMAIL_DO_DONO = "dono@e2e.teste";
 
+// Segunda Versão das tabelas, plantada sobre a carga inicial (a Receita ainda não publicou outra): a
+// Versão 00 ganha um código que sai e a Versão 01 é a cópia dela com esse código fora, um código novo e o
+// texto do NCM 0401.10.10 revisado. É o que as telas de comparação, data e histórico consultam.
+export const NCM_QUE_SAI = "99999997";
+export const NCM_QUE_ENTRA = "99999998";
+export const NCM_REVISADO = "04011010";
+export const TEXTO_REVISADO = "(texto revisado no e2e)";
+const PLANTAR_VERSAO_01 = `
+do $$
+declare v0 uuid; v1 uuid;
+begin
+  select id into v0 from tabelas.versao where sequencia = 0;
+  insert into tabelas.ncm (versao_id, codigo, descricao, descricao_busca, inicio_vigencia)
+    values (v0, '${NCM_QUE_SAI}', 'Produto do e2e que sai na Versão 01', 'produto do e2e que sai na versao 01', '2026-01-01');
+  update tabelas.versao set vigente = false where id = v0;
+  insert into tabelas.versao (sequencia, rotulo, data_publicacao, codigo_receita, tag_origem, commit_origem, chave_origem, vigente, retrato_motor)
+    select 1, 'Versão 01', data_publicacao + 1, 'V9999', tag_origem, 'e2e', 'e2e:versao-01', true, '{}'::jsonb
+    from tabelas.versao where id = v0
+    returning id into v1;
+  insert into tabelas.ncm (versao_id, codigo, descricao, descricao_busca, inicio_vigencia, fim_vigencia, fundamentacao_legal_resumo)
+    select v1, codigo, descricao, descricao_busca, inicio_vigencia, fim_vigencia, fundamentacao_legal_resumo
+    from tabelas.ncm where versao_id = v0 and codigo <> '${NCM_QUE_SAI}';
+  update tabelas.ncm set descricao = descricao || ' ${TEXTO_REVISADO}'
+    where versao_id = v1 and codigo = '${NCM_REVISADO}';
+  insert into tabelas.ncm (versao_id, codigo, descricao, descricao_busca, inicio_vigencia)
+    values (v1, '${NCM_QUE_ENTRA}', 'Produto do e2e que entra na Versão 01', 'produto do e2e que entra na versao 01', '2026-01-01');
+  insert into tabelas.nbs (versao_id, codigo, descricao, descricao_busca, lc116, inicio_vigencia, fim_vigencia, fundamentacao_legal_resumo)
+    select v1, codigo, descricao, descricao_busca, lc116, inicio_vigencia, fim_vigencia, fundamentacao_legal_resumo from tabelas.nbs where versao_id = v0;
+  insert into tabelas.situacao_tributaria (versao_id, codigo, descricao, descricao_busca, inicio_vigencia, fim_vigencia)
+    select v1, codigo, descricao, descricao_busca, inicio_vigencia, fim_vigencia from tabelas.situacao_tributaria where versao_id = v0;
+  insert into tabelas.classificacao_tributaria (versao_id, codigo, descricao, descricao_busca, situacao_codigo, tipo_aliquota, fundamentacao_legal, inicio_vigencia, fim_vigencia)
+    select v1, codigo, descricao, descricao_busca, situacao_codigo, tipo_aliquota, fundamentacao_legal, inicio_vigencia, fim_vigencia from tabelas.classificacao_tributaria where versao_id = v0;
+  insert into tabelas.vinculo_ncm_classificacao (versao_id, ncm, classificacao_codigo)
+    select v1, ncm, classificacao_codigo from tabelas.vinculo_ncm_classificacao where versao_id = v0;
+  insert into tabelas.vinculo_nbs_classificacao (versao_id, nbs, classificacao_codigo)
+    select v1, nbs, classificacao_codigo from tabelas.vinculo_nbs_classificacao where versao_id = v0;
+  insert into tabelas.aliquota_classificacao (versao_id, classificacao_codigo, tributo, valor, inicio_vigencia, fim_vigencia)
+    select v1, classificacao_codigo, tributo, valor, inicio_vigencia, fim_vigencia from tabelas.aliquota_classificacao where versao_id = v0;
+end $$;
+`;
+
 const raiz = resolve(__dirname, "../../..");
 const bancoOficial = resolve(raiz, "packages/motor/.oraculo/rtc/calculadora/db/calculadora-pro.db");
 
@@ -152,6 +193,18 @@ export default async function preparar() {
       },
       stdio: "pipe",
     });
+    const plantio = await pg.exec([
+      "psql",
+      "-U",
+      pg.getUsername(),
+      "-d",
+      pg.getDatabase(),
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      PLANTAR_VERSAO_01,
+    ]);
+    if (plantio.exitCode !== 0) throw new Error(`Não plantou a Versão 01: ${plantio.output}`);
     const api = resolve(raiz, "apps/api");
     const web = resolve(raiz, "apps/web");
     filhos.push(

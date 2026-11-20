@@ -15,7 +15,6 @@ const desktop = [
   "I1p",
   "I2b",
   "S4",
-  "T5",
   "C2",
   "AD1b",
   "R1",

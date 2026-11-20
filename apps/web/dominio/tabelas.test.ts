@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErroDaApi } from "./api";
 import { formatarCodigo } from "./formatar";
 import {
+  compararVersoes,
   consultarTabela,
   dataDaUrl,
+  estadoDaSincronizacao,
+  historicoDoCodigo,
   listarVersoes,
   obterCodigo,
-  possivelmenteDesatualizada,
   resolverVersaoEm,
   tratarBusca,
   versaoDaUrl,
@@ -56,12 +58,23 @@ describe("parâmetros da URL", () => {
   });
 });
 
-describe("tabelas possivelmente desatualizadas", () => {
-  const vigente = { id: "a", data: "09/11/2026", dataIso: "2026-11-09", vigente: true };
-  it("só depois de 45 dias da publicação da Versão vigente", () => {
-    expect(possivelmenteDesatualizada(vigente, "2026-12-24")).toBe(false);
-    expect(possivelmenteDesatualizada(vigente, "2026-12-25")).toBe(true);
-    expect(possivelmenteDesatualizada(undefined, "2026-12-25")).toBe(false);
+describe("estado da sincronização", () => {
+  it("diz se avisa e desde quando, na data civil de Brasília", async () => {
+    resposta.mockReturnValue(
+      json({
+        ultimaSincronizacaoEm: "2026-11-20T01:30:00.000Z",
+        ultimaFalhaEm: null,
+        desatualizada: true,
+      }),
+    );
+    expect(await estadoDaSincronizacao()).toEqual({ desatualizada: true, desde: "19/11/2026" });
+  });
+
+  it("sem sincronização registrada, não inventa data", async () => {
+    resposta.mockReturnValue(
+      json({ ultimaSincronizacaoEm: null, ultimaFalhaEm: null, desatualizada: false }),
+    );
+    expect(await estadoDaSincronizacao()).toEqual({ desatualizada: false, desde: "sem registro" });
   });
 });
 
@@ -174,5 +187,109 @@ describe("consulta à API", () => {
     await expect(listarVersoes()).rejects.toBeInstanceOf(ErroDaApi);
     resposta.mockReturnValueOnce(json({ versoes: [{ id: "x" }] }));
     await expect(listarVersoes()).rejects.toThrow();
+  });
+});
+
+describe("comparar Versões e histórico de um código", () => {
+  const nova = {
+    ...versao,
+    id: "0f7f0c1e-0d5e-4d0c-9d57-2a6a8f6f5b11",
+    sequencia: 1,
+    rotulo: "Versão 01",
+    vigente: false,
+  };
+  const totais = (a: number, r: number, l: number) => ({
+    acrescentados: a,
+    removidos: r,
+    alterados: l,
+  });
+
+  it("junta as tabelas e conta o que a API listou, avisando das listas parciais", async () => {
+    resposta.mockReturnValueOnce(
+      json({
+        de: versao,
+        para: nova,
+        totais: totais(1, 1, 1),
+        tabelas: [
+          {
+            tabela: "ncm",
+            totais: totais(1, 1, 1),
+            truncado: true,
+            mudancas: [
+              {
+                codigo: "01012100",
+                tipo: "alterado",
+                descricao: "Reprodutores de raça pura",
+                campos: [
+                  {
+                    rotulo: "Descrição",
+                    antes: "Reprodutores",
+                    depois: "Reprodutores de raça pura",
+                  },
+                  { rotulo: "Vigente até", antes: null, depois: "31/12/2026" },
+                ],
+              },
+              { codigo: "01012900", tipo: "removido", descricao: "Outros", campos: [] },
+              { codigo: "01013000", tipo: "acrescentado", descricao: "Cavalos", campos: [] },
+            ],
+          },
+          { tabela: "cst", totais: totais(0, 0, 0), truncado: false, mudancas: [] },
+        ],
+      }),
+    );
+    const r = await compararVersoes(versao.id, nova.id);
+    expect(resposta.mock.calls[0]?.[0]?.search).toBe(`?de=${versao.id}&para=${nova.id}`);
+    expect(r.de.rotulo).toBe("Versão 00");
+    expect(r.totais).toEqual(totais(1, 1, 1));
+    expect(r.truncadas).toEqual(["ncm"]);
+    expect(r.mudancas).toEqual([
+      {
+        tabela: "ncm",
+        codigo: "01012100",
+        tipo: "alterado",
+        antes: "Descrição: Reprodutores",
+        depois: "Descrição: Reprodutores de raça pura; Vigente até: 31/12/2026",
+      },
+      { tabela: "ncm", codigo: "01012900", tipo: "removido", antes: "Outros", depois: undefined },
+      {
+        tabela: "ncm",
+        codigo: "01013000",
+        tipo: "acrescentado",
+        antes: undefined,
+        depois: "Cavalos",
+      },
+    ]);
+  });
+
+  it("histórico traz a Versão, a anterior e o que mudou; código sem Versão vira lista vazia", async () => {
+    resposta.mockReturnValueOnce(
+      json({
+        codigo: "01013000",
+        mudancas: [
+          {
+            codigo: "01013000",
+            tipo: "alterado",
+            descricao: "Cavalos de sela",
+            campos: [{ rotulo: "Descrição", antes: "Cavalos", depois: "Cavalos de sela" }],
+            versao: nova,
+            versaoAnterior: versao,
+          },
+        ],
+      }),
+    );
+    const h = await historicoDoCodigo("ncm", "01013000");
+    expect(h).toEqual([
+      {
+        versao: expect.objectContaining({ rotulo: "Versão 01", data: "09/11/2026" }),
+        versaoAnteriorId: versao.id,
+        tipo: "alterado",
+        campos: [{ rotulo: "Descrição", antes: "Cavalos", depois: "Cavalos de sela" }],
+      },
+    ]);
+    expect(resposta.mock.calls[0]?.[0]?.pathname).toBe("/tabelas/ncm/01013000/historico");
+
+    resposta.mockReturnValueOnce(problema(404, "codigo_tabela_nao_encontrado"));
+    expect(await historicoDoCodigo("cclasstrib", "999999")).toEqual([]);
+    expect(resposta.mock.calls[1]?.[0]?.pathname).toBe("/tabelas/c-class-trib/999999/historico");
   });
 });

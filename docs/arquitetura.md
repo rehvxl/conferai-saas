@@ -59,7 +59,7 @@ flowchart LR
 | `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 |
 | `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 |
 | `catalogo` | Itens por Empresa atendida, importação de planilha | 1 |
-| `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib), sincronização e diff | 1 |
+| `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 |
 | `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 |
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 |
@@ -95,6 +95,13 @@ O navegador só fala com a origem da web: o `proxy.ts` do Next encaminha `/conta
 1. Consulta `dados-abertos/versao` e, se a versão mudou, baixa o pacote offline público (`download/url`).
 2. Se mudou, grava nova Versão das tabelas imutável e calcula o diff entre a vigente anterior e a nova.
 3. Registra alerta operacional para o dono em falha ou formato inesperado; nova versão também gera alerta até existir AD3.
+
+**Consulta por data, diferenças e histórico** (módulo `tabelas`, leitura pública por ora)
+
+- **Por data:** `em=AAAA-MM-DD` nas consultas resolve a Versão vigente na data (a de `data_publicacao` mais recente até ela; antes da primeira, `404 versao_tabelas_inexistente_para_data`). No detalhe de um código, `em` também escolhe a linha de vigência que cobre a data; sem linha que cubra, vale a mais recente.
+- **Diferenças:** `GET /tabelas/diferencas?de=&para=` lista, por tabela (NCM, NBS, CST, cClassTrib), os códigos acrescentados, removidos e alterados entre duas Versões quaisquer, com o antes e o depois de cada campo alterado (descrição, vigência, fundamentação legal, CST, tipo de alíquota, alíquotas, cClassTrib vinculados). Cada tabela lista no máximo 500 mudanças (`truncado`); os totais são completos. O par que a sincronização acabou de calcular (a anterior e a nova) vem de `tabelas.diff_versao`, onde o resumo completo é gravado; qualquer outro par, ou linha em formato antigo, é calculado na hora (as Versões são imutáveis, então o resultado não muda).
+- **Histórico:** `GET /tabelas/{ncm|nbs|c-class-trib}/{codigo}/historico` devolve as Versões em que o código muda em relação à Versão guardada logo antes dela, da mais nova para a mais antiga; a primeira Versão guardada é só ponto de partida.
+- **Estado da sincronização:** `GET /tabelas/sincronizacao` devolve a última sincronização bem-sucedida (sem nenhuma, a carga da Versão mais recente), a falha mais recente ainda sem sucesso depois dela (só o instante, nunca a mensagem) e `desatualizada`: mais de 48 horas sem sucesso (padrão 7.7 da arquitetura de informação). É o que a web usa para a faixa "as tabelas podem estar desatualizadas".
 
 ## Infraestrutura
 

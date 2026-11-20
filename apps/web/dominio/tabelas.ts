@@ -1,10 +1,16 @@
 // Tabelas oficiais e suas Versões, lidas da API real (módulo `tabelas`). Devolve o formato que as telas
-// de `componentes/telas/tabelas*.tsx` já consomem; o que a API ainda não tem (aliquotas e
-// fundamentação legal como tabelas, comparação entre Versões, #24) continua na `fonte` ilustrativa.
+// de `componentes/telas/tabelas*.tsx` já consomem; o que a API ainda não tem (alíquotas e
+// fundamentação legal como tabelas) continua na `fonte` ilustrativa.
 import { api, type Consulta, ErroDaApi } from "./api";
 import { consultarTabela as consultarIlustrativa, type Pagina, TAMANHO_DA_PAGINA } from "./fonte";
-import { formatarData, formatarPercentual } from "./formatar";
-import type { CodigoDaTabela, NomeTabela, VersaoListada } from "./tipos";
+import { dataCivilDe, formatarData, formatarPercentual } from "./formatar";
+import type {
+  CodigoDaTabela,
+  MudancaDeCodigo,
+  MudancaNoHistorico,
+  NomeTabela,
+  VersaoListada,
+} from "./tipos";
 
 export type TabelaComApi = "ncm" | "nbs" | "cst" | "cclasstrib";
 
@@ -69,13 +75,19 @@ export const resolverVersaoEm = async (em: string): Promise<VersaoListada | null
 export const versaoVigenteDe = (versoes: VersaoListada[]) =>
   versoes.find((v) => v.vigente) ?? versoes[0];
 
-// shortcut: o critério é só a idade da Versão vigente; trocar pela data da última sincronização bem-sucedida
-// quando o worker de sincronização existir (arquitetura de informação, 7.7: critério é pendência de engenharia).
-export const DIAS_ATE_DESATUALIZADA = 45;
+// Estado da sincronização como a faixa do padrão 7.7 precisa: se avisa e desde quando (data civil de Brasília).
+// O critério de "tempo demais sem sincronizar" é da API (`estado-sincronizacao.ts`).
+export type Sincronizacao = { desatualizada: boolean; desde: string };
 
-export const possivelmenteDesatualizada = (vigente: VersaoListada | undefined, dia: string) =>
-  !!vigente &&
-  (Date.parse(dia) - Date.parse(vigente.dataIso)) / 86_400_000 > DIAS_ATE_DESATUALIZADA;
+export const estadoDaSincronizacao = async (): Promise<Sincronizacao> => {
+  const e = await api.sincronizacao();
+  return {
+    desatualizada: e.desatualizada,
+    desde: e.ultimaSincronizacaoEm
+      ? formatarData(dataCivilDe(e.ultimaSincronizacaoEm))
+      : "sem registro",
+  };
+};
 
 // ---- Consulta ----------------------------------------------------------------------------------
 
@@ -214,10 +226,10 @@ const classificacao = (c: {
 export const obterCodigo = async (
   tabela: Exclude<TabelaComApi, "cst">,
   codigo: string,
-  f: { versaoId?: string },
+  f: { versaoId?: string; em?: string },
 ): Promise<{ versao: VersaoListada; codigo: CodigoDaTabela } | null> => {
   try {
-    return await ignorandoVersaoInexistente({ versaoId: f.versaoId }, async (c) => {
+    return await ignorandoVersaoInexistente({ versaoId: f.versaoId, em: f.em }, async (c) => {
       if (tabela === "cclasstrib") {
         const r = await api.cClassTribDetalhe(codigo, c);
         return {
@@ -270,5 +282,88 @@ export const totaisDasTabelas = async (versaoId: string): Promise<Record<TabelaC
     nbs: nbs.paginacao.totalItens,
     cst: cst.paginacao.totalItens,
     cclasstrib: cclasstrib.paginacao.totalItens,
+  };
+};
+
+// ---- Histórico de um código (T3) ---------------------------------------------------------------
+
+// Versões em que o código muda, da mais nova para a mais antiga. Só NCM, NBS e cClassTrib têm detalhe.
+export const historicoDoCodigo = async (
+  tabela: Exclude<TabelaComApi, "cst">,
+  codigo: string,
+): Promise<MudancaNoHistorico[]> => {
+  try {
+    const r = await api.historicoDoCodigo(
+      tabela === "cclasstrib" ? "c-class-trib" : tabela,
+      codigo,
+    );
+    return r.mudancas.map((m) => ({
+      versao: deResumo(m.versao),
+      versaoAnteriorId: m.versaoAnterior.id,
+      tipo: m.tipo,
+      campos: semMarcacaoNosCampos(m.campos),
+    }));
+  } catch (e) {
+    // Código que nenhuma Versão tem: quem mostra o "não encontrado" é o detalhe.
+    if (e instanceof ErroDaApi && e.codigo === "codigo_tabela_nao_encontrado") return [];
+    throw e;
+  }
+};
+
+// ---- Comparar duas Versões (T5) ----------------------------------------------------------------
+
+type Campos = { rotulo: string; antes: string | null; depois: string | null }[];
+
+// As descrições da Receita trazem marcação (`<i>`); a tela mostra só o texto.
+const semMarcacaoNosCampos = (campos: Campos): Campos =>
+  campos.map((c) => ({
+    ...c,
+    antes: c.antes && semMarcacao(c.antes),
+    depois: c.depois && semMarcacao(c.depois),
+  }));
+
+const textoDosCampos = (campos: Campos, lado: "antes" | "depois") =>
+  campos
+    .filter((c) => c[lado] !== null)
+    .map((c) => `${c.rotulo}: ${c[lado]}`)
+    .join("; ");
+
+export type Comparacao = {
+  de: VersaoListada;
+  para: VersaoListada;
+  mudancas: MudancaDeCodigo[];
+  totais: { acrescentados: number; removidos: number; alterados: number };
+  // Tabelas com mais mudanças do que as listadas; os totais são completos.
+  truncadas: NomeTabela[];
+};
+
+export const compararVersoes = async (deId: string, paraId: string): Promise<Comparacao> => {
+  const r = await api.diferencas(deId, paraId);
+  return {
+    de: deResumo(r.de),
+    para: deResumo(r.para),
+    totais: r.totais,
+    truncadas: r.tabelas.filter((t) => t.truncado).map((t) => t.tabela),
+    mudancas: r.tabelas.flatMap((t) =>
+      t.mudancas.map(
+        (m): MudancaDeCodigo => ({
+          tabela: t.tabela,
+          codigo: m.codigo,
+          tipo: m.tipo,
+          antes:
+            m.tipo === "removido"
+              ? semMarcacao(m.descricao)
+              : m.tipo === "alterado"
+                ? semMarcacao(textoDosCampos(m.campos, "antes"))
+                : undefined,
+          depois:
+            m.tipo === "acrescentado"
+              ? semMarcacao(m.descricao)
+              : m.tipo === "alterado"
+                ? semMarcacao(textoDosCampos(m.campos, "depois"))
+                : undefined,
+        }),
+      ),
+    ),
   };
 };

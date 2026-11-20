@@ -2,13 +2,7 @@ import type { Metadata } from "next";
 import { ListaDeVersoes } from "../../../../componentes/telas/tabela-codigo";
 import { RegiaoDeErro } from "../../../../componentes/telas/tabelas-comum";
 import { CabecalhoPagina } from "../../../../componentes/ui/cabecalho-pagina";
-import {
-  hoje,
-  listarVersoes,
-  possivelmenteDesatualizada,
-  tentar,
-  versaoVigenteDe,
-} from "../../../../dominio/tabelas";
+import { estadoDaSincronizacao, listarVersoes, tentar } from "../../../../dominio/tabelas";
 
 export const metadata: Metadata = { title: "Versões das tabelas" };
 
@@ -16,7 +10,10 @@ export const metadata: Metadata = { title: "Versões das tabelas" };
 export const dynamic = "force-dynamic";
 
 export default async function Versoes() {
-  const consulta = await tentar(listarVersoes);
+  const consulta = await tentar(async () => ({
+    versoes: await listarVersoes(),
+    sincronizacao: await estadoDaSincronizacao(),
+  }));
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
       <CabecalhoPagina
@@ -25,8 +22,8 @@ export default async function Versoes() {
       />
       {consulta.ok ? (
         <ListaDeVersoes
-          versoes={consulta.valor}
-          desatualizada={possivelmenteDesatualizada(versaoVigenteDe(consulta.valor), hoje())}
+          versoes={consulta.valor.versoes}
+          sincronizacao={consulta.valor.sincronizacao}
         />
       ) : (
         <RegiaoDeErro titulo="Não foi possível carregar as Versões" href="/tabelas/versoes" />

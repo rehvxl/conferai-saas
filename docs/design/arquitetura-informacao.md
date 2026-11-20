@@ -488,7 +488,7 @@ Estados: calculando; erro do motor (mensagem e dados enviados); Simulação avul
 ### 6.8 T2, T3, T5 e T6, tabelas e Versões
 
 - **T2:** (1) **Versão das tabelas consultada**, com troca por Versão ou data (37) — sempre visível; (2) busca e filtros; (3) tabela de códigos com descrição; quem entra com data resolve para a Versão correspondente e a URL passa a ter `versao`. Estados: sem resultado; Versão fora do intervalo existente (diz o intervalo).
-- **T3:** código, descrição, **base legal com o trecho citado**, regras associadas (por exemplo reduções e alíquotas, quando houver), Versão consultada, e a lista de Versões em que o código muda.
+- **T3:** código, descrição, **base legal com o trecho citado**, regras associadas (por exemplo reduções e alíquotas, quando houver), Versão consultada, e a lista de Versões em que o código muda (cada uma com o antes e o depois e o link para T5). Com `?em=` (ou o campo "Consultar como era em"), mostra o código como era na data: a Versão vigente nela, a vigência que a cobre e a frase de que ele vigorava, ainda não vigorava ou já não vigorava.
 - **T4:** lista de Versões (identificador, data, resumo das mudanças em contagens), com "Comparar" e "Ver impacto". A vigente é dita.
 - **T5:** duas Versões escolhidas no topo; resultado agrupado por tabela (acrescentados, removidos, alterados) com o antes e depois de cada código alterado e link a T3 (38). Estado vazio: "sem diferenças".
 - **T6:** (1) Versão e o resumo do que mudou; (2) **Itens confirmados afetados, agrupados por Empresa atendida**, com contagem; (3) por Empresa, a ação "Revisar" leva a I1 com `afetadosPor`. Estado vazio: nenhum Item confirmado afetado.
@@ -583,7 +583,7 @@ Menu "Exportar" na barra de ações da tela (`Shift+E`): PDF e planilha. A plani
 
 ### 7.7 Tabelas possivelmente desatualizadas
 
-Quando a sincronização das Versões das tabelas não conclui com sucesso por mais tempo do que o esperado, o contador é avisado (Q11, princípio 4): uma faixa junto da Versão das tabelas, em T1, T2, T4, I2, I6, S2 e S4, U3 e nos PDFs e planilhas gerados nessa condição, com a data da última sincronização bem-sucedida e a Versão usada. A faixa **não bloqueia** nada. O critério de "por mais tempo do que o esperado" é pendência de engenharia.
+Quando a sincronização das Versões das tabelas não conclui com sucesso por mais tempo do que o esperado, o contador é avisado (Q11, princípio 4): uma faixa junto da Versão das tabelas, em T1, T2, T4, I2, I6, S2 e S4, U3 e nos PDFs e planilhas gerados nessa condição, com a data da última sincronização bem-sucedida e a Versão usada. A faixa **não bloqueia** nada. "Mais tempo do que o esperado" é **mais de 48 horas sem sincronização bem-sucedida** (a sincronização é diária: um ciclo perdido não avisa, dois avisam); sem nenhuma sincronização registrada, conta a carga da Versão mais recente. O critério é da API (`GET /tabelas/sincronizacao`, campo `desatualizada`) e a data da faixa é a da última sincronização bem-sucedida.
 
 ## 8. Rastreabilidade: histórias e telas
 
@@ -790,7 +790,7 @@ Respostas dadas na aprovação do PR #67 às perguntas da primeira versão. Cada
 
 1. ~~Limites do Pro~~ (decididos na revisão do PR #75: Empresas atendidas e Simulações ilimitadas, 1.000 Classificações com IA por mês, histórico completo de Versões das tabelas; a página de preços os mostra).
 2. ~~Limites do Simulador público (#17)~~ (decididos nos protótipos da onda 2, a aprovar) e detalhe do app (#19).
-3. Critério de "tabelas possivelmente desatualizadas" (7.7): quanto tempo sem sincronização conta.
+3. ~~Critério de "tabelas possivelmente desatualizadas" (7.7)~~ (decidido na #24: mais de 48 horas sem sincronização bem-sucedida, calculado pela API).
 4. Política de Itens duplicados e limites de tamanho do arquivo e de linhas na importação (13.3).
 5. Preço do Plano de API (89).
 

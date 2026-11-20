@@ -34,6 +34,10 @@ type ConsultaBase = Pick<
 const resolver = (sql: postgres.Sql, q: ConsultaBase) =>
   resolverVersao(sql, { versaoId: q.versaoId, em: q.em });
 
+// Com `em`, o detalhe prefere a vigência que cobre a data; sem ela (ou sem nenhuma que cubra) vale a mais recente.
+const cobreEm = (sql: postgres.Sql, em?: string) =>
+  sql`${em ?? null}::date between inicio_vigencia and coalesce(fim_vigencia, 'infinity'::date)`;
+
 export const buscarNcm = async (sql: postgres.Sql, q: ConsultaBase) => {
   const versao = await resolver(sql, q);
   const offset = (q.pagina - 1) * q.tamanhoPagina;
@@ -105,7 +109,7 @@ export const detalheNcm = async (
   >`
     select codigo, descricao, inicio_vigencia::text, fim_vigencia::text
     from tabelas.ncm where versao_id = ${versao.id} and codigo = ${codigo}
-    order by inicio_vigencia desc
+    order by ${cobreEm(sql, em)} desc nulls last, inicio_vigencia desc
     limit 1
   `;
   if (!linha) throw new CodigoTabelaNaoEncontrado();
@@ -229,7 +233,7 @@ export const detalheNbs = async (
   >`
     select codigo, descricao, lc116, inicio_vigencia::text, fim_vigencia::text
     from tabelas.nbs where versao_id = ${versao.id} and codigo = ${codigo}
-    order by inicio_vigencia desc
+    order by ${cobreEm(sql, em)} desc nulls last, inicio_vigencia desc
     limit 1
   `;
   if (!linha) throw new CodigoTabelaNaoEncontrado();
@@ -423,7 +427,7 @@ export const detalheCClassTrib = async (
            inicio_vigencia::text, fim_vigencia::text
     from tabelas.classificacao_tributaria
     where versao_id = ${versao.id} and codigo = ${codigo}
-    order by inicio_vigencia desc
+    order by ${cobreEm(sql, em)} desc nulls last, inicio_vigencia desc
     limit 1
   `;
   if (!linha) throw new CodigoTabelaNaoEncontrado();

@@ -1,7 +1,7 @@
 // DADOS ILUSTRATIVOS. Nada aqui é de empresa, norma, tabela, Conta ou valor reais; nenhum foi conferido
 // contra a Receita. Ver `dominio/fixtures.ts`.
 
-import type { CodigoDaTabela, ImpactoPorEmpresa, MudancaDeCodigo, NomeTabela } from "../tipos";
+import type { CodigoDaTabela, ImpactoPorEmpresa, NomeTabela } from "../tipos";
 import { pad } from "./base";
 import { empresas } from "./empresas";
 import { baseLegalDe, itensDaEmpresa } from "./itens";
@@ -85,82 +85,6 @@ export const codigosDaTabela = (tabela: NomeTabela): CodigoDaTabela[] => {
     versoesEmQueMuda: n % 4 === 0 ? ["T-0043", "T-0041"] : n % 7 === 0 ? ["T-0042"] : [],
   }));
 };
-
-export const mudancas: MudancaDeCodigo[] = [
-  {
-    tabela: "cclasstrib",
-    codigo: "900003",
-    tipo: "alterado",
-    antes: "Redução de 60,0000%",
-    depois: "Redução de 30,0000%",
-  },
-  { tabela: "cclasstrib", codigo: "900011", tipo: "alterado", antes: "CST 010", depois: "CST 200" },
-  {
-    tabela: "cclasstrib",
-    codigo: "900041",
-    tipo: "acrescentado",
-    depois: "Classificação tributária de exemplo 41",
-  },
-  {
-    tabela: "cclasstrib",
-    codigo: "900042",
-    tipo: "acrescentado",
-    depois: "Classificação tributária de exemplo 42",
-  },
-  {
-    tabela: "cclasstrib",
-    codigo: "900008",
-    tipo: "removido",
-    antes: "Classificação tributária de exemplo 08",
-  },
-  {
-    tabela: "ncm",
-    codigo: "9901.00.12",
-    tipo: "alterado",
-    antes: "cClassTrib 900002",
-    depois: "cClassTrib 900003",
-  },
-  {
-    tabela: "ncm",
-    codigo: "9901.00.27",
-    tipo: "alterado",
-    antes: "cClassTrib 900005",
-    depois: "cClassTrib 900011",
-  },
-  {
-    tabela: "ncm",
-    codigo: "9901.00.41",
-    tipo: "acrescentado",
-    depois: "Mercadoria de exemplo, posição 41",
-  },
-  {
-    tabela: "aliquotas",
-    codigo: "REF-002",
-    tipo: "alterado",
-    antes: "18,0000%",
-    depois: "17,7000%",
-  },
-  {
-    tabela: "fundamentacao-legal",
-    codigo: "LC214-031",
-    tipo: "acrescentado",
-    depois: "Dispositivo de exemplo 31",
-  },
-  {
-    tabela: "nbs",
-    codigo: "9.9901.00.09",
-    tipo: "alterado",
-    antes: "cClassTrib 900001",
-    depois: "cClassTrib 900004",
-  },
-  {
-    tabela: "cst",
-    codigo: "180",
-    tipo: "alterado",
-    antes: "Situação de exemplo 18",
-    depois: "Situação de exemplo 18, texto revisado",
-  },
-];
 
 export const impactoDaVersao = (versaoId: string): ImpactoPorEmpresa[] =>
   versaoId !== versaoVigente.id

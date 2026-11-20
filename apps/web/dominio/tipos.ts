@@ -177,7 +177,17 @@ export type CodigoDaTabela = {
     fundamentacaoLegal: string;
     vigenteDesde: string;
   }[];
+  // Tabelas sem API: ids de exemplo. As que têm API trazem `historico`.
   versoesEmQueMuda: string[];
+  historico?: MudancaNoHistorico[];
+};
+
+// Uma Versão em que o código muda, com o que mudou (a API, `GET /tabelas/{tabela}/{codigo}/historico`).
+export type MudancaNoHistorico = {
+  versao: VersaoListada;
+  versaoAnteriorId: string;
+  tipo: "acrescentado" | "removido" | "alterado";
+  campos: { rotulo: string; antes: string | null; depois: string | null }[];
 };
 
 // A Versão como a API entrega: o que a consulta das tabelas precisa e mais nada.
@@ -188,8 +198,7 @@ export type VersaoListada = VersaoTabelas & {
   codigoReceita?: string;
 };
 
-// Ainda ilustrativa: os totais de acrescentados/removidos/alterados e o impacto dependem da comparação
-// entre Versões (#24), sem API.
+// Ainda ilustrativa (T6): o impacto nos Itens confirmados depende dos Itens, que ainda não têm API.
 export type VersaoDasTabelas = VersaoListada & {
   resumo: { acrescentados: number; removidos: number; alterados: number };
   itensConfirmadosAfetados: number;

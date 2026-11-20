@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { formatarData } from "../../dominio/formatar";
 import type { NomeTabela, VersaoListada } from "../../dominio/tipos";
+import { montarUrl, type Params } from "../../prototipo/params";
 import { RegiaoComEstados } from "../painel/regiao";
 import { Aviso, AvisoTabelasDesatualizadas } from "../ui/aviso";
 import { Botao } from "../ui/botao";
+import { Campo, CampoTexto } from "../ui/campo";
 import { nomeDaVersao } from "../ui/selo-versao-tabelas";
 
 export const link = "text-nota underline underline-offset-2 rounded-sm";
@@ -42,8 +46,8 @@ export const AvisoDoGratuito = () => (
   </Aviso>
 );
 
-// `desde`: data da última sincronização. Nas telas ainda ilustrativas (T5, T6) fica a data fixa dos dados
-// de exemplo; nas ligadas à API é a data de publicação da Versão vigente (ainda não há sincronização).
+// `desde`: data da última sincronização bem-sucedida. Na tela ainda ilustrativa (T6) fica a data fixa dos
+// dados de exemplo; nas ligadas à API vem do estado real da sincronização.
 export const Desatualizadas = ({
   versao,
   desde = "12/11/2026",
@@ -88,4 +92,52 @@ export const RegiaoSemVersao = () => (
   >
     {null}
   </RegiaoComEstados>
+);
+
+// "Consultar como era em": a data resolve para a Versão vigente nela (a URL passa a ter `versao`, D4).
+export const ConsultaPorData = ({ base, params }: { base: string; params: Params }) => {
+  const router = useRouter();
+  const [data, setData] = useState("");
+  return (
+    <form
+      noValidate
+      className="flex items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (data)
+          router.replace(
+            montarUrl(base, params, { em: data, versao: undefined, pagina: undefined }),
+          );
+      }}
+    >
+      <Campo rotulo="Consultar como era em" ajuda="Resolve para a Versão vigente na data.">
+        {(p) => (
+          <CampoTexto
+            {...p}
+            type="date"
+            className="texto-codigo"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+          />
+        )}
+      </Campo>
+      <Botao variante="secundario" type="submit" disabled={!data}>
+        Consultar
+      </Botao>
+    </form>
+  );
+};
+
+// Data fora do intervalo das Versões guardadas: a tela diz o intervalo (T2 e T3).
+export const AvisoForaDoIntervalo = ({
+  data,
+  intervalo,
+}: {
+  data: string;
+  intervalo: { de: string; ate: string };
+}) => (
+  <Aviso tom="erro" titulo={`Não há Versão das tabelas em ${formatarData(data)}`}>
+    As Versões guardadas vão de {formatarData(intervalo.de)} a {formatarData(intervalo.ate)}.
+    Escolha uma data nesse intervalo.
+  </Aviso>
 );
