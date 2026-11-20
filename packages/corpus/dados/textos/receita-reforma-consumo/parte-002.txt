@@ -1,0 +1,1310 @@
+• Toda a lÃ³gica legal da CBS, IBS e IS estÃ¡ incorporada diretamente na Calculadora.
+
+• As regras sÃ£o aplicadas de forma uniforme e auditÃ¡vel, minimizando a necessidade de parametrizaÃ§Ãµes manuais.
+
+• A Receita Federal Ã© responsÃ¡vel por manter o conteÃºdo normativo sempre atualizado, assegurando aderÃªncia Ã s alteraÃ§Ãµes legislativas e normativas, sem intervenÃ§Ã£o externa dos contribuintes ou desenvolvedores.
+
+• SimulaÃ§Ã£o de operaÃ§Ãµes (Simulador de CÃ¡lculo Online)
+
+• Interface web que permite simular operaÃ§Ãµes reais de consumo, sem necessidade de instalaÃ§Ã£o.
+
+• AcessÃ­vel por computadores, tablets ou celulares, com resultados claros, base legal e memÃ³ria de cÃ¡lculo.
+
+• Ideal para testes, capacitaÃ§Ã£o e validaÃ§Ã£o por contribuintes, contadores e consultores.
+
+ ExecuÃ§Ã£o local e integraÃ§Ã£o com sistemas
+
+• A Calculadora pode ser baixada e instalada para uso offline.
+
+• Integra-se diretamente aos sistemas contÃ¡beis e ERPs por meio de API REST.
+
+• Permite que o cÃ¡lculo seja incorporado Ã s rotinas internas dos contribuintes, com autonomia tÃ©cnica, sigilo e aderÃªncia Ã s normas.
+
+• TransparÃªncia e auditabilidade
+
+• Os cÃ¡lculos gerados apresentam justificativas claras, base legal aplicada e memÃ³ria de cÃ¡lculo.
+
+• A lÃ³gica Ã© aberta, documentada e passÃ­vel de auditoria por qualquer pessoa ou organizaÃ§Ã£o.
+
+ Assistente de EmissÃ£o:
+
+ A Calculadora tambÃ©m oferece suporte tÃ©cnico Ã emissÃ£o dos documentos fiscais por meio do Assistente de EmissÃ£o, que inclui:
+
+• GeraÃ§Ã£o automÃ¡tica dos grupos de tributaÃ§Ã£o da CBS, IBS e IS com base na saÃ­da da Calculadora, prontos para inserÃ§Ã£o no documento fiscal. Inicialmente disponÃ­vel para NF-e.
+
+• ValidaÃ§Ã£o da estrutura do documento fiscal antes do envio para autorizaÃ§Ã£o, verificando se o layout estÃ¡ em conformidade com os padrÃµes tÃ©cnicos exigidos. Inicialmente disponÃ­vel para NF-e, CT-e e CT-e Simplificado.
+
+ Essas capacidades tornam o processo de emissÃ£o mais seguro, padronizado e menos sujeito a erros.
+
+ Alinhamento internacional e inovaÃ§Ã£o pÃºblica
+
+ Alinhada ao conceito de â€œsistemas naturaisâ€ da OCDE, a Calculadora adota os princÃ­pios da AdministraÃ§Ã£o TributÃ¡ria 3.0, com foco em automaÃ§Ã£o, cooperaÃ§Ã£o e conformidade assistida. A soluÃ§Ã£o Ã© tecnicamente classificada como modelo pÃºblico de TAAS â€“ Tax as a Service , em que o cÃ¡lculo Ã© entregue como serviÃ§o funcional com conteÃºdo normativo embarcado. Ela promove conformidade contÃ­nua, interoperabilidade e autonomia tÃ©cnica , funcionando diretamente nos sistemas dos contribuintes, sem necessidade de conexÃ£o com servidores da Receita Federal .
+
+ Uma entrega aberta para toda a sociedade
+
+ A disponibilizaÃ§Ã£o pÃºblica da Calculadora reafirma o compromisso da Receita Federal com um sistema tributÃ¡rio moderno, confiÃ¡vel e centrado no contribuinte . A ferramenta estÃ¡ pronta para ser testada, utilizada e integrada por toda a sociedade, em um ambiente de cÃ³digo aberto, governanÃ§a pÃºblica e cooperaÃ§Ã£o federativa.
+
+ ConfianÃ§a se constrÃ³i com transparÃªncia, cÃ³digo aberto e testes pÃºblicos . A Calculadora estÃ¡ disponÃ­vel. O novo modelo de conformidade tributÃ¡ria jÃ¡ comeÃ§ou.
+
+ Categoria
+ FinanÃ§as, Impostos e GestÃ£o PÃºblica
+
+ Compartilhe:
+
+ Compartilhe por Facebook
+
+ Compartilhe por Twitter
+
+ Compartilhe por LinkedIn
+
+ Compartilhe por WhatsApp
+
+ link para Copiar para Ã¡rea de transferÃªncia
+
+ -->
+
+• Assuntos
+
+•
+
+ CatÃ¡logo de ServiÃ§os
+
+•
+
+ NotÃ­cias
+
+•
+
+ Todas as notÃ­cias
+
+•
+
+ ArrecadaÃ§Ã£o e CobranÃ§a
+
+•
+
+ Cidadania Fiscal
+
+•
+
+ Combate ao contrabando
+
+•
+
+ Combate Ã corrupÃ§Ã£o
+
+•
+
+ Combate Ã sonegaÃ§Ã£o
+
+•
+
+ Institucional
+
+•
+
+ ServiÃ§os
+
+•
+
+ TributaÃ§Ã£o
+
+•
+
+ â€¢ Acordos, Pagamentos e Parcelamentos
+
+•
+
+ Consultar dÃ­vidas e pendÃªncias
+
+•
+
+ Pagar impostos
+
+•
+
+ Alterar pagamentos
+
+•
+
+ Consultar pagamentos
+
+•
+
+ Parcelar dÃ­vidas
+
+•
+
+ Consultar parcelamentos
+
+•
+
+ Fazer acordo de transaÃ§Ã£o
+
+•
+
+ Revisar dÃ©bitos e pendÃªncias
+
+•
+
+ â€¢ Aduana e ComÃ©rcio Exterior
+
+•
+
+ Acessar o portal Aduana e ComÃ©rcio Exterior
+
+•
+
+ Acessar sistemas aduaneiros
+
+•
+
+ AFRMM - Adicional ao Frete para RenovaÃ§Ã£o da Marinha Mercante
+
+•
+
+ Bagagem
+
+•
+
+ Carga
+
+•
+
+ Despachante Aduaneiro e Ajudante Despachante Aduaneiro
+
+•
+
+ e-DMOV - DeclaraÃ§Ã£o de MovimentaÃ§Ã£o Internacional de Valores
+
+•
+
+ ExportaÃ§Ã£o
+
+•
+
+ HabilitaÃ§Ã£o para Operar no ComÃ©rcio Exterior
+
+•
+
+ ImportaÃ§Ã£o
+
+•
+
+ OEA - Operador EconÃ´mico Autorizado
+
+•
+
+ Obter laudo pericial de mercadoria importada ou exportada
+
+•
+
+ Recof
+
+•
+
+ Remessa Expressa e Postal
+
+•
+
+ TrÃ¢nsito Aduaneiro
+
+•
+
+ Regimes Aduaneiros Especiais
+
+•
+
+ â€¢ Agenda TributÃ¡ria
+
+•
+
+ â€¢ Auditorias Fiscais
+
+•
+
+ Consultar procedimentos fiscais
+
+•
+
+ Responder notificaÃ§Ãµes
+
+•
+
+ Obter laudo fiscal
+
+•
+
+ â€¢ Cadastros e Registros Especiais
+
+•
+
+ CidadÃ£o (CPF/CAEPF)
+
+•
+
+ Pessoa JurÃ­dica (CNPJ)
+
+•
+
+ ImÃ³vel Rural
+
+•
+
+ Obra de ConstruÃ§Ã£o Civil
+
+•
+
+ Grandes Contribuintes
+
+•
+
+ Registros Especiais
+
+•
+
+ â€¢ CertidÃµes e Atestados
+
+•
+
+ Consultar certidÃµes emitidas
+
+•
+
+ Emitir certidÃ£o
+
+•
+
+ Anular certidÃ£o
+
+•
+
+ Obter atestado fiscal
+
+•
+
+ â€¢ ComunicaÃ§Ãµes EletrÃ´nicas
+
+•
+
+ Compartilhar dados fiscais
+
+•
+
+ Consultar correio eletrÃ´nico
+
+•
+
+ Consultar editais e ADEs
+
+•
+
+ Optar pelo DTE
+
+•
+
+ â€¢ DeclaraÃ§Ãµes e EscrituraÃ§Ãµes
+
+•
+
+ Consultar informaÃ§Ãµes
+
+•
+
+ Entregar escrituraÃ§Ã£o
+
+•
+
+ Entregar declaraÃ§Ã£o
+
+•
+
+ Entregar documentos de malha
+
+•
+
+ Cancelar declaraÃ§Ã£o
+
+•
+
+ Obter cÃ³pias de declaraÃ§Ãµes
+
+•
+
+ Simular cÃ¡lculos
+
+•
+
+ â€¢ Defesas e Recursos
+
+•
+
+ â€¢ InterpretaÃ§Ã£o da LegislaÃ§Ã£o e DiÃ¡logo com Contribuinte
+
+•
+
+ Consultar normas da RFB
+
+•
+
+ Consultar soluÃ§Ãµes da RFB
+
+•
+
+ Formalizar consulta de NCM
+
+•
+
+ Formalizar consulta da legislaÃ§Ã£o
+
+•
+
+ â€¢ IsenÃ§Ãµes e Regimes Especiais
+
+•
+
+ â€¢ Processos Digitais
+
+•
+
+ Consultar processos
+
+•
+
+ Juntar documentos a processo
+
+•
+
+ Validar e assinar documentos
+
+•
+
+ â€¢ ProcuraÃ§Ãµes (AutorizaÃ§Ãµes de Acesso)
+
+•
+
+ Cadastrar ou cancelar procuraÃ§Ã£o
+
+•
+
+ Restringir procuraÃ§Ã£o
+
+•
+
+ â€¢ RestituiÃ§Ãµes e CompensaÃ§Ãµes
+
+•
+
+ Consultar restituiÃ§Ã£o
+
+•
+
+ Obter restituiÃ§Ã£o
+
+•
+
+ Compensar impostos
+
+•
+
+ â€¢ Reforma TributÃ¡ria
+
+•
+
+ Aderir ao Piloto da Reforma TributÃ¡ria da ContribuiÃ§Ã£o sobre Bens e ServiÃ§os (CBS)
+
+•
+
+ Emitir Nota Fiscal de ServiÃ§o EletrÃ´nica (NFS-e)
+
+•
+
+ Consultar Nota Fiscal de ServiÃ§o EletrÃ´nica (NFS-e)
+
+•
+
+ Escolher Regime de ApuraÃ§Ã£o de IBS e CBS
+
+•
+
+ â€¢ ServiÃ§os para Conveniados e Parceiros
+
+•
+
+ Estados e MunicÃ­pios
+
+•
+
+ Rede Arrecadadora
+
+•
+
+ Casa da Moeda
+
+•
+
+ Outras Entidades
+
+•
+
+ Taxas de Juros
+
+•
+
+ Mais OrientaÃ§Ãµes Aduaneiras
+
+•
+
+ Portal Aduana e ComÃ©rcio Exterior
+
+•
+
+ Atendimento via e-CAC
+
+•
+
+ ClassificaÃ§Ã£o Fiscal de Mercadorias
+
+•
+
+ Controle de Carga e TrÃ¢nsito (CCT)
+
+•
+
+ Como Importar ou Exportar
+
+•
+
+ Compras Internacionais
+
+•
+
+ Guia do Viajante
+
+•
+
+ ExportaÃ§Ã£o
+
+•
+
+ ImportaÃ§Ã£o
+
+•
+
+ Intervenientes no ComÃ©rcio Exterior
+
+•
+
+ Manuais Aduaneiros
+
+•
+
+ Operador EconÃ´mico Autorizado (OEA)
+
+•
+
+ Regimes Aduaneiros Especiais
+
+•
+
+ Remessas Internacionais
+
+•
+
+ ServiÃ§os - Aduana
+
+•
+
+ Siscomex
+
+•
+
+ NotÃ­cias Aduaneiras
+
+•
+
+ Mais OrientaÃ§Ãµes TributÃ¡rias
+
+•
+
+ BenefÃ­cios Fiscais
+
+•
+
+ Cadastros
+
+•
+
+ CobranÃ§as e IntimaÃ§Ãµes
+
+•
+
+ Controles Fiscais Especiais
+
+•
+
+ CPF
+
+•
+
+ ConstruÃ§Ã£o Civil
+
+•
+
+ DeclaraÃ§Ãµes e Demonstrativos
+
+•
+
+ Empresas e NegÃ³cios
+
+•
+
+ FiscalizaÃ§Ã£o
+
+•
+
+ Julgamento Administrativo
+
+•
+
+ LeilÃ£o e DoaÃ§Ã£o
+
+•
+
+ Pagamentos e Parcelamentos
+
+•
+
+ Processos Digitais
+
+•
+
+ RestituiÃ§Ã£o, Ressarcimento, Reembolso e CompensaÃ§Ã£o
+
+•
+
+ Senhas de acesso
+
+•
+
+ Sigilo Fiscal
+
+•
+
+ TransaÃ§Ã£o TributÃ¡ria
+
+•
+
+ Tributos
+
+• Acesso Ã InformaÃ§Ã£o
+
+•
+
+ Institucional
+
+•
+
+ Estrutura
+
+•
+
+ Quem Ã© Quem
+
+•
+
+ Cadeia de Valor
+
+•
+
+ CompetÃªncias
+
+•
+
+ HistÃ³ria da Receita Federal
+
+•
+
+ Planejamento EstratÃ©gico
+
+•
+
+ RelaÃ§Ãµes Internacionais
+
+•
+
+ AÃ§Ãµes e Programas
+
+•
+
+ AÃ§Ãµes, Atividades, Obras, Programas e Projetos
+
+•
+
+ GovernanÃ§a
+
+•
+
+ Carta de ServiÃ§os
+
+•
+
+ Cidadania Fiscal
+
+•
+
+ Confia
+
+•
+
+ CNPJ
+
+•
+
+ Devedor Contumaz
+
+•
+
+ Ã‰ Golpe?
+
+•
+
+ IsenÃ§Ãµes e Outros BenefÃ­cios
+
+•
+
+ Operador EconÃ´mico Autorizado
+
+•
+
+ Painel Receita
+
+•
+
+ PrÃªmio de Criatividade e InovaÃ§Ã£o (PCI)
+
+•
+
+ Receita Sintonia
+
+•
+
+ Reforma TributÃ¡ria do Consumo
+
+•
+
+ Remessa Conforme
+
+•
+
+ ParticipaÃ§Ã£o Social
+
+•
+
+ AudiÃªncias e Consultas PÃºblicas
+
+•
+
+ Conselhos e Ã“rgÃ£os Colegiados
+
+•
+
+ Congressos
+
+•
+
+ Ouvidoria
+
+•
+
+ Auditorias
+
+•
+
+ ConvÃªnios e TransferÃªncias
+
+•
+
+ Receitas e Despesas
+
+•
+
+ LicitaÃ§Ãµes, Contratos e Chamamentos PÃºblicos
+
+•
+
+ Avisos de Edital de Leilao
+
+•
+
+ Contratos
+
+•
+
+ LicitaÃ§Ãµes
+
+•
+
+ Anexos
+
+•
+
+ Chamamentos PÃºblicos
+
+•
+
+ Servidores
+
+•
+
+ ServiÃ§o de InformaÃ§Ã£o ao CidadÃ£o (SIC)
+
+•
+
+ RelatÃ³rios
+
+•
+
+ Autoridade de Monitoramento
+
+•
+
+ Perguntas Frequentes
+
+•
+
+ BenefÃ­cios Fiscais
+
+•
+
+ Cadastros
+
+•
+
+ Compartilhamento de Dados
+
+•
+
+ Concursos PÃºblicos
+
+•
+
+ CAFIR e CNIR
+
+•
+
+ ConstruÃ§Ã£o Civil
+
+•
+
+ DeclaraÃ§Ã£o de ServiÃ§os MÃ©dicos e de SaÃºde
+
+•
+
+ Imposto de Renda
+
+•
+
+ IsenÃ§Ã£o para compra de carro
+
+•
+
+ Piloto da Reforma TributÃ¡ria do Consumo
+
+•
+
+ Programa Nacional de Apoio Ã s Microempresas e Empresas de Pequeno Porte
+
+•
+
+ Receita de Consenso
+
+•
+
+ ServiÃ§os Digitais
+
+•
+
+ TransaÃ§Ã£o TributÃ¡ria
+
+•
+
+ Sped
+
+•
+
+ Dados Abertos
+
+•
+
+ SanÃ§Ãµes Administrativas
+
+•
+
+ DecisÃµes de Processo Administrativo de ResponsabilizaÃ§Ã£o
+
+•
+
+ NotificaÃ§Ãµes e IntimaÃ§Ãµes em Processo Administrativo de ResponsabilizaÃ§Ã£o
+
+•
+
+ Privacidade e ProteÃ§Ã£o de Dados
+
+•
+
+ Boas PrÃ¡ticas
+
+•
+
+ Encarregado
+
+•
+
+ RelatÃ³rios de Auditoria
+
+•
+
+ Termo de Uso e PolÃ­tica de Privacidade
+
+•
+
+ LegislaÃ§Ã£o e JurisprudÃªncia
+
+•
+
+ LegislaÃ§Ã£o
+
+•
+
+ JurisprudÃªncia
+
+•
+
+ Processos Seletivos
+
+• Canais de Atendimento
+
+•
+
+ Digital
+
+•
+
+ Portal e-CAC
+
+•
+
+ Presencial
+
+•
+
+ E-mail
+
+•
+
+ Online (Chat)
+
+•
+
+ Fale Conosco
+
+•
+
+ Conveniados
+
+•
+
+ AlfÃ¢ndegas
+
+•
+
+ Imprensa
+
+•
+
+ Ouvidoria
+
+• Centrais de ConteÃºdo
+
+•
+
+ Atas e Pautas
+
+•
+
+ ComitÃª Gestor do Programa de Produtividade da Receita Federal
+
+•
+
+ Turmas Recursais - Atas e Pautas de Julgamento
+
+•
+
+ CÃ¢maras Recursais â€“ Atas e Pautas de Julgamento
+
+•
+
+ ComitÃª de GovernanÃ§a Institucional
+
+•
+
+ Editais
+
+•
+
+ Editais EletrÃ´nicos
+
+•
+
+ TransaÃ§Ã£o TributÃ¡ria
+
+•
+
+ NotificaÃ§Ãµes e IntimaÃ§Ãµes em Processo Administrativo de ResponsabilizaÃ§Ã£o (PAR)
+
+•
+
+ FormulÃ¡rios
+
+•
+
+ Cadastros
+
+•
+
+ CertidÃµes
+
+•
+
+ ComÃ©rcio Exterior
+
+•
+
+ DeclaraÃ§Ãµes
+
+•
+
+ Regimes Especiais
+
+•
+
+ Outros Processos
+
+•
+
+ Modelos de Documentos
+
+•
+
+ Reforma TributÃ¡ria
+
+•
+
+ Imagens
+
+•
+
+ Fotos do IV Congresso de Direito TributÃ¡rio e Aduaneiro
+
+•
+
+ Planilhas
+
+•
+
+ PainÃ©is
+
+•
+
+ Aduana e ComÃ©rcio Exterior
+
+•
+
+ ArrecadaÃ§Ã£o e CobranÃ§a
+
+•
+
+ BenefÃ­cios Fiscais
+
+•
+
+ Cadastros
+
+•
+
+ Conformidade
+
+•
+
+ FiscalizaÃ§Ã£o
+
+•
+
+ Programas e Aplicativos
+
+•
+
+ Apps para Celular e Tablet
+
+•
+
+ Programas de DeclaraÃ§Ã£o
+
+•
+
+ Programas do SPED
+
+•
+
+ RestituiÃ§Ã£o e CompensaÃ§Ã£o
+
+•
+
+ Receitanet
+
+•
+
+ Validador de arquivos
+
+•
+
+ PublicaÃ§Ãµes
+
+•
+
+ Acordos de CooperaÃ§Ã£o
+
+•
+
+ ApresentaÃ§Ãµes
+
+•
+
+ Documentos TÃ©cnicos
+
+•
+
+ eBooks
+
+•
+
+ Estudos TributÃ¡rios e Aduaneiros
+
+•
+
+ Folheteria
+
+•
+
+ Guias e Roteiros
+
+•
+
+ Manuais
+
+•
+
+ Materiais DidÃ¡ticos
+
+•
+
+ Modelos de Documentos
+
+•
+
+ Passo a Passos
+
+•
+
+ Perguntas e Respostas
+
+•
+
+ RelatÃ³rios
+
+•
+
+ RepresentaÃ§Ãµes Fiscais
+
+•
+
+ Revistas
+
+•
+
+ Redes Sociais
+
+•
+
+ VÃ­deos
+
+•
+
+ Concurso PÃºblico
+
+•
+
+ Sinter
+
+•
+
+ TV Receita Federal
+
+•
+
+ Ã‰ golpe?
+
+•
+
+ VÃ­deos das HistÃ³rias de Trabalho
+
+• Portais Relacionados
+
+•
+
+ Empresas e NegÃ³cios
+
+•
+
+ ENAT
+
+•
+
+ eSocial
+
+•
+
+ ITR OrientaÃ§Ãµes para celebraÃ§Ã£o de convÃªnios
+
+•
+
+ Nota Fiscal de ServiÃ§o EletrÃ´nica (NFS-e)
+
+•
+
+ Nota Fiscal EletrÃ´nica
+
+•
+
+ Nota Fiscal EletrÃ´nica do Ouro (NF-e Ouro)
+
+•
+
+ Portal CNIR
+
+•
+
+ Procuradoria da Fazenda (PGFN)
+
+•
+
+ Registrato
+
+•
+
+ Simples Nacional
+
+•
+
+ Sinter
+
+•
+
+ Siscomex
+
+•
+
+ Sped
+
+•
+
+ Vice-PresidÃªncia Regional da OMA para as AmÃ©ricas e o Caribe
+
+•
+
+ Sobre
+
+•
+
+ Vice-PresidÃªncia Regional
+
+•
+
+ Membros
+
+•
+
+ Oficina Regional de Fortalecimento de Capacidades
+
+•
+
+ Agenda e eventos
+
+•
+
+ Documentos e publicaÃ§Ãµes
+
+•
+
+ Contato
+
+•
+
+ Galeria
+
+•
+
+ NotÃ­cias da OMA
+
+• ServiÃ§os
+
+•
+
+ CatÃ¡logo de ServiÃ§os da Receita Federal
+
+•
+
+ ServiÃ§os de A a Z
+
+• ComposiÃ§Ã£o
+
+ Redefinir Cookies
+
+ Redes sociais
+
+•
+ Facebook
+
+•
+ Instagram
+
+•
+ Linkedin
+
+•
+ Twitter
+
+•
+ YouTube
+
+ Acesso Ã InformaÃ§Ã£o
+
+ Todo o conteÃºdo deste site estÃ¡ publicado sob a licenÃ§a Creative Commons AtribuiÃ§Ã£o-SemDerivaÃ§Ãµes 3.0 NÃ£o Adaptada .
+
+ Voltar ao topo da pÃ¡gina
+
+ Rejeitar
+
+ Fale Agora
+
+ Refazer a busca
+
+ Ajude a melhorar o gov.br
+
+ Ao compartilhar sua opiniÃ£o, vocÃª nos ajuda a identificar problemas e a melhorar a navegaÃ§Ã£o para vocÃª.
+
+ Agora nÃ£o
+ Responder pesquisa
+
+ NÃ£o exibir esta mensagem novamente.

@@ -1,0 +1,1015 @@
+RTC â€” Portal da Nota Fiscal de ServiÃ§o eletrÃ´nica
+
+ Ir para o
+ ConteÃºdo
+ 1
+
+ Ir para a
+ PÃ¡gina Inicial
+ 2
+
+ Ir para o menu de
+ NavegaÃ§Ã£o
+ 3
+
+ Ir para a
+ Busca
+ 4
+
+ Ir para o
+ Mapa do site
+ 5
+
+ AtenÃ§Ã£o!
+ Seu navegador nÃ£o pode executar javascript. Alguns recursos podem nÃ£o funcionar corretamente.
+
+ -->
+
+ Abrir menu principal de navegaÃ§Ã£o
+
+ Nome do site -->
+
+ Portal da Nota Fiscal de ServiÃ§o eletrÃ´nica
+
+ Termos mais buscados
+
+•
+
+ Desenrola Brasil
+
+•
+
+ mei
+
+•
+
+ assinatura
+
+•
+
+ enem
+
+•
+
+ imposto de renda
+
+ Termos mais buscados
+
+•
+
+ Desenrola Brasil
+
+•
+
+ mei
+
+•
+
+ assinatura
+
+• MEI e demais empresas
+
+•
+
+ Emissor de NFS-e WEB
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Acesso aos Sistemas
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Prestador de ServiÃ§os
+
+•
+
+ MunicÃ­pio
+
+•
+
+ CidadÃ£o
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Lista de ServiÃ§os Anexa Ã Lei Complementar nÂº 116, de 31 de julho de 2003
+
+• Consumidor dos serviÃ§os
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Apps NFSe Mobile
+
+• MunicÃ­pios
+
+•
+
+ ConheÃ§a a NFS-e
+
+•
+
+ O que Ã© a NFS-e
+
+•
+
+ HistÃ³rico da NFS-e
+
+•
+
+ O padrÃ£o nacional da NFS-e
+
+•
+
+ O que Ã© SPED
+
+•
+
+ BenefÃ­cios
+
+•
+
+ Produtos disponÃ­veis
+
+•
+
+ Ambiente de Dados Nacional
+
+•
+
+ Emissor NFS-e WEB
+
+•
+
+ APP emissor de NFS-e
+
+•
+
+ APP CidadÃ£o (NFSe Cidadao)
+
+•
+
+ Secretaria de FinanÃ§as Nacional
+
+•
+
+ Guia de Recolhimento
+
+•
+
+ Portal NFS-e
+
+•
+
+ Webservices Municipais
+
+•
+
+ Webservices empresariais
+
+•
+
+ Webservices conveniados
+
+•
+
+ EFD ISS
+
+•
+
+ API de integraÃ§Ã£o
+
+•
+
+ Painel Administrativo Municipal
+
+•
+
+ Como conveniar-se
+
+•
+
+ Como conveniar-se
+
+•
+
+ Como implementar a NFS-e
+
+•
+
+ ImplementaÃ§Ã£o da NFS-e - ADN
+
+•
+
+ ImplementaÃ§Ã£o da NFS-e - Emissores PÃºblicos
+
+•
+
+ Monitoramento das AdesÃµes Ã NFS-e
+
+•
+
+ Plano de ImplantaÃ§Ã£o da NFS-e
+
+•
+
+ Painel Municipal (parametrizaÃ§Ã£o)
+
+• NFS-e Via
+
+•
+
+ SolicitaÃ§Ã£o de cadastramento no Portal das ConcessionÃ¡rias de ExploraÃ§Ã£o de Vias
+
+•
+
+ DocumentaÃ§Ã£o tÃ©cnica
+
+•
+
+ Manuais e anexos
+
+•
+
+ Leiautes
+
+•
+
+ Arquivos dos esquemas XSD
+
+•
+
+ Notas tÃ©cnicas
+
+•
+
+ VersÃµes anteriores da documentaÃ§Ã£o
+
+•
+
+ Links
+
+• Canais de Atendimento
+• Biblioteca
+
+•
+
+ Portarias e ResoluÃ§Ãµes do CGNFS-e
+
+•
+
+ DocumentaÃ§Ã£o tÃ©cnica
+
+•
+
+ AtualizaÃ§Ãµes e ImplantaÃ§Ãµes
+
+•
+
+ DocumentaÃ§Ã£o Atual (ProduÃ§Ã£o)
+
+•
+
+ DocumentaÃ§Ã£o TÃ©cnica (HomologaÃ§Ã£o/testes)
+
+•
+
+ APIs - Prod. Restrita e ProduÃ§Ã£o
+
+•
+
+ RTC
+
+•
+
+ Leiaute e esquemas antigos (julho de 2022 a 28/09/2025)
+
+•
+
+ Logos da NFS-e
+
+•
+
+ Links com Passo a Passo
+
+•
+
+ LegislaÃ§Ã£o AplicÃ¡vel ao MEI
+
+•
+
+ Eventos NFS-e
+
+•
+
+ AlÃ­quotas de ISSQN
+
+• Perguntas Frequentes
+• Privacidade e ProteÃ§Ã£o de Dados
+•
+
+ GOV.BR
+
+•
+ ServiÃ§os
+
+•
+ Buscar serviÃ§os por
+
+•
+ Categorias
+
+•
+ Ã“rgÃ£os
+
+•
+ Estados
+
+•
+ ServiÃ§os por pÃºblico alvo
+
+•
+ CidadÃ£os
+
+•
+ Empresas
+
+•
+ Ã“rgÃ£os e Entidades PÃºblicas
+
+•
+ Demais segmentos (ONGs, organizaÃ§Ãµes sociais, etc)
+
+•
+ Servidor PÃºblico
+
+•
+ Temas em Destaque
+
+•
+ OrÃ§amento Nacional
+
+•
+ Redes de Atendimento da AdministraÃ§Ã£o PÃºblica Federal
+
+•
+ ProteÃ§Ã£o de Dados Pessoais
+
+•
+ ServiÃ§os para Imigrantes
+
+•
+ PolÃ­tica e OrÃ§amento Educacionais
+
+•
+ EducaÃ§Ã£o Profissional e TecnolÃ³gica
+
+•
+ EducaÃ§Ã£o Profissional para Jovens e Adultos
+
+•
+ Trabalho e Emprego
+
+•
+ ServiÃ§os para Pessoas com DeficiÃªncia
+
+•
+ Combate Ã DiscriminaÃ§Ã£o Racial
+
+•
+ PolÃ­tica de ProteÃ§Ã£o Social
+
+•
+ PolÃ­tica para Mulheres
+
+•
+ SaÃºde Reprodutiva da Mulher
+
+•
+ Cuidados na Primeira InfÃ¢ncia
+
+•
+ HabitaÃ§Ã£o Popular
+
+•
+ Controle de PoluiÃ§Ã£o e ResÃ­duos SÃ³lidos
+
+•
+ NotÃ­cias
+
+•
+ SaÃºde
+
+•
+ Agricultura e PecuÃ¡ria
+
+•
+ Cidadania e AssistÃªncia Social
+
+•
+ CiÃªncia e Tecnologia
+
+•
+ ComunicaÃ§Ã£o
+
+•
+ Cultura e Esporte
+
+•
+ Economia e GestÃ£o PÃºblica
+
+•
+ EducaÃ§Ã£o e Pesquisa
+
+•
+ Energia
+
+•
+ ForÃ§as Armadas e Defesa Civil
+
+•
+ Infraestrutura
+
+•
+ JustiÃ§a e SeguranÃ§a
+
+•
+ Meio Ambiente
+
+•
+ Trabalho e PrevidÃªncia
+
+•
+ FGTS
+
+•
+ Direitos do Trabalhador
+
+•
+ Turismo
+
+•
+ Direitos do Viajante
+
+•
+ Viaje o Brasil
+
+•
+ Galeria de Aplicativos
+
+•
+ Acompanhe o Planalto
+
+•
+ NavegaÃ§Ã£o
+
+•
+ Acessibilidade
+
+•
+ Mapa do Site
+
+•
+ Termo de Uso e Aviso de Privacidade
+
+•
+ Consultar minhas solicitaÃ§Ãµes
+
+•
+ Ã“rgÃ£os do Governo
+
+•
+ Por dentro do Gov.br
+
+•
+ DÃºvidas Frequentes em relaÃ§Ã£o ao Portal gov.br
+
+•
+ DÃºvidas Frequentes da conta gov.br
+
+•
+ Ajuda para Navegar o Portal
+
+•
+ ConheÃ§a os elementos do Portal
+
+•
+ PolÃ­tica de e-participaÃ§Ã£o
+
+•
+ Termos de Uso
+
+•
+ Governo Digital
+
+•
+ Guia de EdiÃ§Ã£o de ServiÃ§os do Portal Gov.br
+
+•
+ Canais do Executivo Federal
+
+•
+ Dados da AdministraÃ§Ã£o PÃºblica Federal
+
+•
+ Dados Abertos
+
+•
+ Painel EstatÃ­stico de Pessoal
+
+•
+ Painel de Compras da AdministraÃ§Ã£o PÃºblica Federal
+
+•
+ Acesso Ã InformaÃ§Ã£o
+
+•
+ Empresas e NegÃ³cios
+
+ Links Ãšteis
+
+ Ã“rgÃ£os do Governo
+ -->
+
+•
+ Galeria de Aplicativos
+
+•
+ Participe
+
+ Ã“rgÃ£os do Governo
+
+•
+ Galeria de Aplicativos
+
+ LegislaÃ§Ã£o
+
+•
+ Acesso Ã InformaÃ§Ã£o
+
+•
+ Participe
+
+ Ajude a melhorar o gov.br
+
+ Redes sociais
+
+•
+ Twitter
+
+•
+ YouTube
+
+•
+ Facebook
+
+•
+ Flickr
+
+ VocÃª estÃ¡ aqui:
+
+ PÃ¡gina Inicial
+
+ Biblioteca
+
+ DocumentaÃ§Ã£o tÃ©cnica
+
+ RTC
+
+ -->
+
+ Info
+
+ RTC
+
+ DocumentaÃ§Ã£o TÃ©cnica com AtualizaÃ§Ãµes da Reforma TributÃ¡ria do Consumo: Grupos "IBSCBS".
+
+ Compartilhe:
+
+ Compartilhe por Facebook
+
+ Compartilhe por Twitter
+
+ Compartilhe por LinkedIn
+
+ Compartilhe por WhatsApp
+
+ link para Copiar para Ã¡rea de transferÃªncia
+
+ Publicado em
+
+ 10/12/2025 19h54
+
+ Atualizado em
+ 26/10/2026 15h52
+
+ Anexo VIII versÃ£o 1.02.00 (26/10/2026) - CorrelaÃ§Ã£o entre Item de Serv., NBS, cClassTrib e cIndOp (AnexoVII)
+
+• ATENÃ‡ÃƒO: Este Anexo Ã© apenas um trabalho inicial, ainda em desenvolvimento;
+
+• NÃƒO HÃ REGRAS DE NEGÃ“CIO BASEADAS NESTE ANEXO NO AMBIENTE DO PILOTO RTC (PRODUÃ‡ÃƒO RESTRITA) NEM EM PRODUÃ‡ÃƒO;
+
+• Estamos recebendo sugestÃµes acerca de suas informaÃ§Ãµes. Elas podem ser endereÃ§adas para a caixa municipios.nfs-e@rfb.gov.br (sugere-se dispor "AnexoVIII" no tÃ­tulo do e-mail).
+
+ Nota TÃ©cnica 010 SE/CGNFS-e nÂº 010 versÃ£o 1.00
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do leiaute da NFS-e Via e do Evento de ManifestaÃ§Ã£o do Adquirente.
+
+ A documentaÃ§Ã£o relacionada estÃ¡ neste link .
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 009Â versÃ£o 1.01 (01/10/2026)
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+ AnexoVI-LeiautesRN_RTC_IBSCBS-v1.04.01 - NT009 v1.01
+
+ AnexoVII-IndOp_IBSCBS_v1.03.00 - NT009 v1.01
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 008
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre o DANFSe.
+
+ Anexo VIII versÃ£o 1.01.00 - CorrelaÃ§Ã£o entre Item de Serv., NBS, cClassTrib e cIndOp (AnexoVII)
+
+• Este Anexo Ã© apenas um trabalho inicial, ainda em desenvolvimento;
+
+• NÃ£o hÃ¡ regras de negÃ³cio baseadas neste anexo no ambiente do Piloto RTC (ProduÃ§Ã£o Restrita) nem em ProduÃ§Ã£o;
+
+• Estamos recebendo sugestÃµes acerca de suas informaÃ§Ãµes. Elas podem ser endereÃ§adas para a caixa municipios.nfs-e@rfb.gov.br (sugere-se dispor "AnexoVIII" no tÃ­tulo do e-mail).
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 007
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e e esclarecimentos acerca da plataforma NFS-e.
+
+ AnexoVI-LeiautesRN_RTC_IBSCBS-V1.03.00 â€“ NT007
+
+ AnexoVII-IndOp_IBSCBS_V1.01.00
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 006
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e Via, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+ A documentaÃ§Ã£o relacionada estÃ¡ neste link .
+
+ AnexoVIII versÃ£o 1.00.00 - CorrelaÃ§Ã£o entre Item de ServiÃ§o, NBS, cClassTrib e cIndOp (AnexoVII)
+
+• Este Anexo Ã© apenas um trabalho inicial, ainda em desenvolvimento;
+
+• NÃ£o hÃ¡ regras de negÃ³cio baseadas neste anexo no ambiente do Piloto RTC (ProduÃ§Ã£o Restrita) e nem haverÃ¡ em ProduÃ§Ã£o, quando o ambiente RTC estiver disponÃ­vel em 1Âº de janeiro de 2026;
+
+• Estamos recebendo sugestÃµes acerca de suas informaÃ§Ãµes. Elas podem ser endereÃ§adas para a caixa municipios.nfs-e@rfb.gov.br (sugere-se dispor "AnexoVIII" no tÃ­tulo do e-mail).
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 005
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+• Esta versÃ£o NÃƒO estarÃ¡ disponÃ­vel em ambiente de ProduÃ§Ã£o em janeiro de 2026. A data de sua futura disponibilizaÃ§Ã£o serÃ¡ publicada neste portal.
+
+ AnexoVI-LeiautesRN_RTC_IBSCBS-V1.02.01 - NT005
+
+ Â
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 004
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+• Esta versÃ£o estÃ¡ disponÃ­vel no ambiente de ProduÃ§Ã£o Restrita (homologaÃ§Ã£o/testes) desde 10 de dezembro de 2025, sendo a versÃ£o do piloto disponÃ­vel para testes. Sua documentaÃ§Ã£o completa pode ser acessada aqui ;
+
+• Esta versÃ£o serÃ¡ disponibilizada no ambiente de produÃ§Ã£o da NFS-e a partir de 5 de janeiro de 2026.
+
+ AnexoVI-LeiautesRN_RTC_IBSCBS-V1.01.03 - NT004
+
+ AnexoVII-IndOp_IBSCBS_V1.00.00
+
+ Esquemas XSDÂ -Â AnexoVI-LeiautesRN_RTC_IBSCBS-V1.01.03 - NT004
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 003
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 002
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+ Nota TÃ©cnica SE/CGNFS-e nÂº 001
+
+ Nota TÃ©cnica da Secretaria-Executiva do ComitÃª Gestor da NFS-e (SE/NFS-e) que dispÃµe sobre as adequaÃ§Ãµes do layout da NFS-e, dado o contexto da Reforma TributÃ¡ria do Consumo.
+
+ Compartilhe:
+
+ Compartilhe por Facebook
+
+ Compartilhe por Twitter
+
+ Compartilhe por LinkedIn
+
+ Compartilhe por WhatsApp
+
+ link para Copiar para Ã¡rea de transferÃªncia
+
+ -->
+
+• MEI e demais empresas
+
+•
+
+ Emissor de NFS-e WEB
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Acesso aos Sistemas
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Prestador de ServiÃ§os
+
+•
+
+ MunicÃ­pio
+
+•
+
+ CidadÃ£o
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Lista de ServiÃ§os Anexa Ã Lei Complementar nÂº 116, de 31 de julho de 2003
+
+• Consumidor dos serviÃ§os
+
+•
+
+ Consultar Nota Fiscal
+
+•
+
+ Apps NFSe Mobile
+
+• MunicÃ­pios
+
+•
+
+ ConheÃ§a a NFS-e
+
+•
+
+ O que Ã© a NFS-e
+
+•
+
+ HistÃ³rico da NFS-e
+
+•
+
+ O padrÃ£o nacional da NFS-e
+
+•
+
+ O que Ã© SPED
+
+•
+
+ BenefÃ­cios
+
+•
+
+ Produtos disponÃ­veis
+
+•
+
+ Ambiente de Dados Nacional
+
+•
+
+ Emissor NFS-e WEB
+
+•
+
+ APP emissor de NFS-e
+
+•
+
+ APP CidadÃ£o (NFSe Cidadao)
+
+•
+
+ Secretaria de FinanÃ§as Nacional
+
+•
+
+ Guia de Recolhimento
+
+•
+
+ Portal NFS-e
+
+•
+
+ Webservices Municipais
+
+•
+
+ Webservices empresariais
+
+•
+
+ Webservices conveniados
+
+•
+
+ EFD ISS
+
+•
+
+ API de integraÃ§Ã£o
+
+•
+
+ Painel Administrativo Municipal
+
+•
+
+ Como conveniar-se
+
+•
+
+ Como conveniar-se
+
+•
+
+ Como implementar a NFS-e
+
+•
+
+ ImplementaÃ§Ã£o da NFS-e - ADN
+
+•
+
+ ImplementaÃ§Ã£o da NFS-e - Emissores PÃºblicos
+
+•
+
+ Monitoramento das AdesÃµes Ã NFS-e
+
+•
+
+ Plano de ImplantaÃ§Ã£o da NFS-e
+
+•
+
+ Painel Municipal (parametrizaÃ§Ã£o)
+
+• NFS-e Via
+
+•
+
+ SolicitaÃ§Ã£o de cadastramento no Portal das ConcessionÃ¡rias de ExploraÃ§Ã£o de Vias
+
+•
+
+ DocumentaÃ§Ã£o tÃ©cnica
+
+•
+
+ Manuais e anexos
+
+•
+
+ Leiautes
+
+•
+
+ Arquivos dos esquemas XSD
+
+•
+
+ Notas tÃ©cnicas
+
+•
+
+ VersÃµes anteriores da documentaÃ§Ã£o
+
+•
+
+ Links
+
+• Canais de Atendimento
+• Biblioteca
+
+•
+
+ Portarias e ResoluÃ§Ãµes do CGNFS-e
+
+•
+
+ DocumentaÃ§Ã£o tÃ©cnica
+
+•
+
+ AtualizaÃ§Ãµes e ImplantaÃ§Ãµes
+
+•
+
+ DocumentaÃ§Ã£o Atual (ProduÃ§Ã£o)
+
+•
+
+ DocumentaÃ§Ã£o TÃ©cnica (HomologaÃ§Ã£o/testes)
+
+•
+
+ APIs - Prod. Restrita e ProduÃ§Ã£o
+
+•
+
+ RTC
+
+•
+
+ Leiaute e esquemas antigos (julho de 2022 a 28/09/2025)
+
+•
+
+ Logos da NFS-e
+
+•
+
+ Links com Passo a Passo
+
+•
+
+ LegislaÃ§Ã£o AplicÃ¡vel ao MEI
+
+•
+
+ Eventos NFS-e
+
+•
+
+ AlÃ­quotas de ISSQN
+
+• Perguntas Frequentes
+• Privacidade e ProteÃ§Ã£o de Dados
+
+ Redefinir Cookies
+
+ Redes sociais
+
+•
+ Twitter
+
+•
+ YouTube
+
+•
+ Facebook
+
+•
+ Flickr
+
+ Acesso Ã InformaÃ§Ã£o
+
+ Todo o conteÃºdo deste site estÃ¡ publicado sob a licenÃ§a Creative Commons AtribuiÃ§Ã£o-SemDerivaÃ§Ãµes 3.0 NÃ£o Adaptada .
+
+ Voltar ao topo da pÃ¡gina
+
+ Rejeitar
+
+ Fale Agora
+
+ Refazer a busca
+
+ Ajude a melhorar o gov.br
+
+ Ao compartilhar sua opiniÃ£o, vocÃª nos ajuda a identificar problemas e a melhorar a navegaÃ§Ã£o para vocÃª.
+
+ Agora nÃ£o
+ Responder pesquisa
+
+ NÃ£o exibir esta mensagem novamente.

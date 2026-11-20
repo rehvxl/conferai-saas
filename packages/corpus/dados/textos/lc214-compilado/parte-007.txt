@@ -1,0 +1,538 @@
+ § 12. Nas hipóteses de devolução e no cancelamento de operações em
+ que o adquirente seja contribuinte do regime regular, o regulamento
+ disciplinará os procedimentos e requisitos a serem observados, que
+ poderão consistir em:
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ I - para o adquirente, constituição de débito ou estorno de crédito;
+ e
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ II - para o fornecedor, apropriação de crédito ou estorno de débito.
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ § 13. Na devolução e no cancelamento de operações cujo débito do IBS
+ e da CBS tenha sido extinto, no todo ou em parte, em razão de
+ recolhimento na liquidação financeira realizado na forma dos arts. 31
+ a 34 desta Lei Complementar ( split payment ), o regulamento
+ poderá prever a transferência total ou parcial ao fornecedor do
+ valor recolhido, observado o seguinte:
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ I - a transferência deverá ser realizada no prazo de até 3 (três)
+ dias úteis contado da data do estorno do débito ou da data em que
+ seria permitida a apropriação de crédito pelo fornecedor; e
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ II - o valor transferido não poderá ser apropriado como crédito pelo
+ fornecedor.
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ Art. 48.
+ Ficará dispensado o requisito de extinção dos débitos para fins de
+ apropriação dos créditos de que trata o caput do art. 47
+ desta Lei Complementar, exclusivamente, se não houver sido implementada
+ nenhuma das seguintes modalidades de extinção:
+
+ I -
+ recolhimento na liquidação financeira da operação ( split
+
+ payment ) ,
+ nos termos dos arts. 31 e 32 desta Lei Complementar; ou
+
+ II -
+ recolhimento pelo adquirente, nos termos do art. 36 desta Lei
+ Complementar.
+
+ Parágrafo
+ único. Na hipótese de que trata o caput deste artigo, a
+ apropriação dos créditos ficará condicionada ao destaque dos valores
+ corretos do IBS e da CBS no documento fiscal eletrônico relativo à
+ aquisição.
+
+ Art. 49.
+ As operações imunes, isentas ou sujeitas a alíquota zero, a
+ diferimento ou a suspensão não permitirão a apropriação de créditos
+ pelos adquirentes dos bens e serviços.
+
+ Parágrafo
+ único. O disposto no caput deste artigo não impede a
+ apropriação dos créditos presumidos previstos expressamente nesta Lei
+ Complementar.
+
+ Art. 50.
+ Nas hipóteses de suspensão, caso haja a exigência do crédito
+ suspenso, a apropriação dos créditos será admitida somente no momento da
+ extinção dos débitos por qualquer das modalidades previstas no art. 27
+ desta Lei Complementar, vedada a apropriação de créditos em relação aos
+ acréscimos legais.
+
+ Art. 51.
+ A imunidade e a isenção acarretarão a anulação dos créditos
+ relativos às operações anteriores.
+
+ § 1º A
+ anulação dos créditos de que trata o caput deste artigo
+ será proporcional ao valor das operações imunes e isentas sobre o valor
+ de todas as operações do fornecedor.
+
+ § 2º O
+ disposto no caput e no § 1º deste artigo não se aplica às:
+
+ I -
+ exportações; e
+
+ II -
+ operações de que tratam os incisos IV e VI do caput do
+ art. 9º desta Lei Complementar.
+
+ Art. 52. No
+ caso de operações sujeitas a alíquota zero, serão mantidos os créditos
+ relativos às operações anteriores.
+
+ Art. 53.
+ Os créditos do IBS e da CBS apropriados em cada período de apuração
+ poderão ser utilizados, na seguinte ordem, mediante:
+
+ I -
+ compensação com o saldo a recolher do IBS e da CBS vencido, não extinto
+ e não inscrito em dívida ativa relativo a períodos de apuração
+ anteriores, inclusive os acréscimos legais; e
+
+ II -
+ compensação com os débitos do IBS e da CBS decorrentes de fatos
+ geradores do mesmo período de apuração, observada a ordem cronológica de
+ que trata o inciso I do parágrafo único do art. 27 desta Lei
+ Complementar; e
+
+ III -
+ compensação, respectivamente, com os débitos do IBS e da CBS decorrentes
+ de fatos geradores de períodos de apuração subsequentes, observada a
+ ordem cronológica de que trata o inciso I do parágrafo único do art. 27
+ desta Lei Complementar.
+
+ § 1º
+ Alternativamente ao disposto no inciso III, o contribuinte poderá
+ solicitar ressarcimento, nos termos da Seção X deste Capítulo.
+
+ § 2º Os
+ créditos do IBS e da CBS serão apropriados e compensados ou ressarcidos
+ pelo seu valor nominal, vedadas correção ou atualização monetária, sem
+ prejuízo das hipóteses de acréscimos de juros relativos a ressarcimento
+ expressamente previstas nesta Lei Complementar.
+
+ Art. 54. O
+ direito de utilização dos créditos extinguir-se-á após o prazo de 5
+ (cinco) anos, contado do primeiro dia do período subsequente ao de
+ apuração em que tiver ocorrido a apropriação do crédito.
+
+ Art. 55.
+ É vedada a transferência, a qualquer título, para outra pessoa ou
+ entidade sem personalidade jurídica, de créditos do IBS e da CBS.
+
+ Parágrafo
+ único. Na hipótese de fusão, cisão ou incorporação, os créditos
+ apropriados e ainda não utilizados poderão ser transferidos para a
+ pessoa jurídica sucessora, ficando preservada a data original da
+ apropriação dos créditos para efeitos da contagem do prazo de que trata
+ o art. 54 desta Lei Complementar.
+
+ Art. 56.
+ O disposto nesta Seção aplica-se a todas as hipóteses de apropriação
+ e de utilização de créditos do IBS e da CBS previstas nesta Lei
+ Complementar.
+
+ Seção XIII
+
+ Dos Bens e Serviços de Uso ou Consumo Pessoal
+
+ Art. 57.
+ Consideram-se de uso ou consumo pessoal:
+
+ I - os
+ seguintes bens e serviços:
+
+ a) joias,
+ pedras e metais preciosos;
+
+ b) obras de
+ arte e antiguidades de valor histórico ou arqueológico;
+
+ c) bebidas
+ alcoólicas;
+
+ d) derivados
+ do tabaco;
+
+ e) armas e
+ munições;
+
+ f) bens e
+ serviços recreativos, esportivos e estéticos;
+
+ g) bens e serviços relacionados à aquisição ou à manutenção dos bens
+ de que trata este inciso;
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ II - os bens e serviços adquiridos pelo contribuinte e fornecidos de
+ forma não onerosa ou a valor inferior ao de mercado para:
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ a) o próprio
+ contribuinte, quando este for pessoa física;
+
+ b) as pessoas
+ físicas que sejam sócios, acionistas, administradores e membros de
+ conselhos de administração e fiscal e comitês de assessoramento do
+ conselho de administração do contribuinte previstos em lei;
+
+ c) os empregados do contribuinte; e
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ d) os
+ cônjuges, companheiros ou parentes, consanguíneos ou afins, até o
+ terceiro grau, das pessoas físicas referidas nas alíneas “a”, “b” e “c”
+ deste inciso.
+
+ § 1º Para
+ fins do inciso II do caput deste artigo, consideram-se bens e
+ serviços de uso ou consumo pessoal, entre outros:
+
+ I - bem
+ imóvel residencial e os demais bens e serviços relacionados à sua
+ aquisição e manutenção; e
+
+ II - veículo
+ e os demais bens e serviços relacionados à sua aquisição e manutenção,
+ inclusive seguro e combustível.
+
+ § 2º No caso
+ de sociedade que tenha como atividade principal a gestão de bens das
+ pessoas físicas referidas no inciso II do caput deste
+ artigo e dos ativos financeiros dessas pessoas físicas ( family
+
+ office ) ,
+ os bens e serviços relacionados à gestão serão considerados de uso e
+ consumo pessoal.
+
+ § 3º Não se
+ consideram bens e serviços de uso ou consumo pessoal aqueles utilizados
+ preponderantemente na atividade econômica do contribuinte, de acordo com
+ os seguintes critérios:
+
+ I - os bens
+ previstos nas alíneas “a” a “d” do inciso I do caput deste
+ artigo que sejam comercializados ou utilizados para a fabricação de bens
+ a serem comercializados;
+
+ II - os bens
+ previstos na alínea “e” do inciso I do caput deste artigo
+ que cumpram o disposto no inciso I deste parágrafo ou sejam utilizados
+ por empresas de segurança;
+
+ III - os bens
+ previstos na alínea “f” do inciso I do caput deste artigo
+ que cumpram o disposto no inciso I deste parágrafo ou sejam utilizados
+ exclusivamente em estabelecimento físico pelos seus clientes;
+
+ IV - os bens
+ e serviços previstos no inciso II do caput deste artigo
+ que consistam em:
+
+ a) uniformes
+ e fardamentos;
+
+ b)
+ equipamentos de proteção individual;
+
+ c)
+ alimentação e bebida não alcoólica disponibilizada no estabelecimento do
+ contribuinte para seus empregados e administradores durante a jornada de
+ trabalho;
+
+ d) serviços
+ de saúde disponibilizados no estabelecimento do contribuinte para seus
+ empregados e administradores durante a jornada de trabalho;
+
+ e) serviços
+ de creche disponibilizados no estabelecimento do contribuinte para seus
+ empregados e administradores durante a jornada de trabalho;
+
+ f) serviços de planos de assistência à saúde destinados a empregados
+ e seus dependentes em decorrência de acordo ou convenção coletiva de
+ trabalho, sendo os créditos na aquisição desses serviços
+ equivalentes aos respectivos débitos do fornecedor apurados e
+ extintos de acordo com o disposto no regime específico de planos de
+ assistência à saúde;
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ g) benefícios
+ educacionais a seus empregados e dependentes em decorrência de acordo ou
+ convenção coletiva de trabalho, inclusive mediante concessão de bolsas
+ de estudo ou de descontos na contraprestação, desde que esses benefícios
+ sejam oferecidos a todos os empregados, autorizada a diferenciação em
+ favor dos empregados de menor renda ou com maior núcleo familiar; e
+
+ h) fornecimento de vale-transporte, vale-refeição e
+ vale-alimentação, sendo os créditos na aquisição desses serviços
+ equivalentes aos respectivos débitos do fornecedor apurados e
+ extintos de acordo com o disposto no regime específico de serviços
+ financeiros, observada a disciplina aplicável aos arranjos de
+ pagamento;
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ V - outros
+ bens e serviços que obedeçam a critérios estabelecidos no regulamento.
+
+ § 4º
+ (Revogado) .
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ § 5º Em
+ relação aos bens e serviços de uso ou consumo pessoal de que trata este
+ artigo, fica vedada a apropriação de créditos.
+
+ § 6º
+ (Revogado) .
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ § 7º
+ (Revogado) .
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ § 8º O
+ regulamento disporá sobre a forma de identificação da pessoa física
+ destinatária dos bens e serviços de que trata este artigo.
+
+ § 9º Na hipótese de alienação de bem que não tenha permitido a
+ apropriação de crédito quando de sua aquisição, nos termos do § 5º
+ deste artigo, o contribuinte poderá excluir da base de cálculo o
+ valor de aquisição do bem, até o limite do valor da alienação, desde
+ que seja possível a identificação inequívoca do bem.
+
+ (Incluído pela Lei
+ Complementar nº 227, de 2026)
+
+ CAPÍTULO III
+
+ DA OPERACIONALIZAÇÃO DO IBS E DA CBS
+
+ Seção I
+
+ Disposições Gerais
+
+ Art. 58.
+ O Comitê Gestor do IBS e a RFB atuarão de forma conjunta para
+ implementar soluções integradas para a administração do IBS e da CBS,
+ sem prejuízo das respectivas competências legais.
+ Produção de efeitos
+
+ § 1º O
+ contribuinte acessará as informações da apuração e do pagamento do IBS e
+ da CBS em plataforma eletrônica unificada, com gestão compartilhada
+ entre o Comitê Gestor do IBS e a RFB.
+
+ § 2º A
+ plataforma eletrônica unificada de que trata o § 1º deste artigo
+ disponibilizará canal de atendimento ao contribuinte para resolução de
+ problemas operacionais relacionados à apuração e pagamento do IBS e da
+ CBS.
+
+ § 3º Sem
+ prejuízo do disposto nos §§ 1º e 2º deste artigo, o Comitê Gestor do IBS
+ e a RFB poderão manter seus próprios sistemas para administração do IBS
+ e da CBS.
+
+ § 4º É assegurada ao contribuinte a gratuidade de acesso aos
+ mecanismos de integração sistêmica para envio e recebimento de dados
+ e transações mínimos destinados à apuração e ao cumprimento de
+ obrigações acessórias relativas ao IBS e à CBS, disponibilizados,
+ respectivamente, pelo CGIBS e pela RFB.
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ § 5º O CGIBS e a RFB poderão fornecer, mediante ressarcimento dos
+ custos, transações automatizadas que extrapolem as mínimas
+ necessárias para apuração e cumprimento de obrigações acessórias,
+ conforme definido em regulamento.
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ Seção II
+
+ Do Cadastro com Identificação Única
+
+ Art. 59.
+ As pessoas físicas e jurídicas e as entidades sem personalidade
+ jurídica sujeitas ao IBS e à CBS são obrigadas a se registrar em
+ cadastro com identificação única, observado o disposto nas alíneas “a” e
+ “b” do inciso I do § 3º do art. 11 desta Lei Complementar.
+
+ § 1º Para
+ efeitos do disposto no caput deste artigo, consideram-se
+ os seguintes cadastros administrados pela RFB:
+
+ I - de
+ pessoas físicas, o Cadastro de Pessoas Físicas (CPF);
+
+ II - de
+ pessoas jurídicas e entidades sem personalidade jurídica, o Cadastro
+ Nacional da Pessoa Jurídica (CNPJ); e
+
+ III - de
+ imóveis rurais e urbanos, o Cadastro Imobiliário Brasileiro (CIB).
+
+ § 2º As
+ informações cadastrais terão integração, sincronização, cooperação e
+ compartilhamento obrigatório e tempestivo em ambiente nacional de dados
+ entre as administrações tributárias federal, estaduais, distrital e
+ municipais.
+
+ § 3º O
+ ambiente nacional de compartilhamento e integração das informações
+ cadastrais terá gestão compartilhada por meio do Comitê para Gestão da
+ Rede Nacional para Simplificação do Registro e da Legalização de
+ Empresas e Negócios (CGSIM) de que trata o
+ inciso III do caput do art. 2º da Lei Complementar nº 123, de 14
+ de dezembro de 2006.
+
+ § 4º As
+ administrações tributárias federal, estaduais, distrital e municipais
+ poderão tratar dados complementares e atributos específicos para gestão
+ fiscal do IBS e da CBS, observado o disposto no § 2º deste artigo.
+
+ § 5º O Domicílio Tributário Eletrônico (DTE) previsto no art. 332
+ desta Lei Complementar será unificado, no âmbito do IBS, e
+ obrigatório para todas as entidades e demais pessoas jurídicas
+ sujeitas à inscrição no CNPJ.
+
+ (Redação dada pela Lei Complementar nº
+ 227, de 2026)
+
+ Seção III
+
+ Do Documento Fiscal Eletrônico
+
+ Art. 60 .
+ O sujeito passivo do IBS e da CBS, ao realizar operações com bens ou
+ com serviços, inclusive exportações, e importações, deverá emitir
+ documento fiscal eletrônico.
+
+ § 1º As
+ informações prestadas pelo sujeito passivo nos termos deste artigo
+ possuem caráter declaratório e constituem confissão do valor devido de
+ IBS e de CBS consignados no documento fiscal.
+
+ § 2º A
+ obrigação de emissão de documentos fiscais eletrônicos aplica-se
+ inclusive:
+
+ I - a
+ operações imunes, isentas ou contempladas com alíquota zero ou
+ suspensão;
+
+ II - à
+ transferência de bens entre estabelecimentos pertencentes ao mesmo
+ contribuinte; e
+
+ III - a
+ outras hipóteses previstas no regulamento.
+
+ § 3º Para
+ fins de apuração do IBS e da CBS, o Comitê Gestor do IBS e as
+ administrações tributárias responsáveis pela autorização ou recepção de
+ documentos fiscais eletrônicos observarão a forma, o conteúdo e os
+ prazos previstos em ato conjunto do Comitê Gestor do IBS e da RFB.
+ Produção de efeitos
+
+ § 4º Os
+ documentos fiscais eletrônicos relativos às operações com bens ou com
+ serviços deverão ser compartilhados com todos os entes federativos no
+ momento da autorização ou da recepção, com utilização de padrões
+ técnicos uniformes.
+
+ § 5º O
+ regulamento poderá exigir do sujeito passivo a apresentação de
+ informações complementares necessárias à apuração do IBS e da CBS.
+
+ § 6º
+ Considera-se documento fiscal idôneo o registro de informações que
+ atenda às exigências estabelecidas no regulamento, observado o disposto
+ nesta Lei Complementar.
+
+ § 7º Para fins de simplificação, o ato conjunto de que trata o § 3º
+ deste artigo deverá permitir a emissão de documentos fiscais
+ consolidados.
+
+ (Incluído pela Lei Complementar nº 227,
+ de 2026)
+
+ Seção IV
+
+ Dos Programas de Incentivo à Cidadania Fiscal
+
+ Art. 61.
+ O Comitê Gestor do IBS e a RFB poderão instituir programas de
+ incentivo à cidadania fiscal por meio de estímulo à exigência, pelos
+ consumidores, da emissão de documentos fiscais.
+
+ § 1º Os
+ programas de que trata o caput deste artigo poderão ser
+ financiados pelo montante equivalente a até 0,05% (cinco centésimos por
+ cento) da arrecadação do IBS e da CBS.
+
+ § 2º O
+ regulamento poderá prever hipóteses em que as informações apresentadas
+ nos termos do inciso I do § 1º do art. 32 desta Lei Complementar poderão
+ ser utilizadas para identificar o adquirente que não seja contribuinte
+ do IBS e da CBS nos respectivos documentos fiscais eletrônicos,
+ garantida a opção do adquirente por outra forma de identificação.
+
+ Seção V
+
+ Disposições Transitórias
+
+ Art. 62.
+ Ficam a União, os Estados, o Distrito Federal e os Municípios
+ obrigados a: Produção
+ de efeitos
+
+ I - adaptar
+ os sistemas autorizadores e aplicativos de emissão simplificada de
+ documentos fiscais eletrônicos vigentes para utilização de leiaute
+ padronizado, que permita aos contribuintes informar os dados relativos
+ ao IBS e à CBS, necessários à apuração desses tributos; e
+
+ II -
+ compartilhar os documentos fiscais eletrônicos, após a recepção,
+ validação e autorização, com o ambiente nacional de uso comum do Comitê

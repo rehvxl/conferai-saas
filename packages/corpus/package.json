@@ -1,0 +1,19 @@
+{
+  "name": "@conferai/corpus",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "ingestir": "tsx scripts/ingestir.ts"
+  },
+  "dependencies": {
+    "unpdf": "0.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15"
+  }
+}

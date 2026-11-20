@@ -8,10 +8,12 @@
     "test": "vitest run",
     "db:migrar": "tsx --env-file-if-exists=.env scripts/migrar.ts",
     "db:gerar": "drizzle-kit generate --config drizzle.config.ts",
-    "tabelas:carregar-inicial": "tsx --env-file-if-exists=.env scripts/carregar-tabelas-oficiais.ts"
+    "tabelas:carregar-inicial": "tsx --env-file-if-exists=.env scripts/carregar-tabelas-oficiais.ts",
+    "corpus:carregar": "tsx --env-file-if-exists=.env scripts/corpus-carregar.ts"
   },
   "dependencies": {
     "@conferai/contratos": "workspace:*",
+    "@conferai/corpus": "workspace:*",
     "@conferai/motor": "workspace:*",
     "@hono/node-server": "2.1.9",
     "@hono/zod-openapi": "1.6.3",
