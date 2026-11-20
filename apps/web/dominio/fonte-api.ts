@@ -462,3 +462,7 @@ export const listarAvisosDaApi = async (f: {
 // Sem sessão ou sem API o contador fica em zero: o shell do painel também serve as telas públicas.
 export const contarAvisosNaoLidosDaApi = () =>
   avisosDaApi.contarNaoLidos().catch(seSemApiOuSessao(0));
+
+// Limite de gasto de IA da Conta aberta em AD1 (o ajuste por Conta mora no detalhe dela).
+export const limiteDeGastoDaContaDaApi = async (contaId: string) =>
+  casasDoUsd((await adminUsoDaApi.detalheDoUsoDeIa(contaId)).limiteDeGasto);

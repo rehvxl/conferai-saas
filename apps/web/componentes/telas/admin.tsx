@@ -45,6 +45,7 @@ const AvisoDoDono = () => (
 export type AcoesDeAdmin = {
   conceder: (contaId: string, motivo: string, fimEm?: string) => Promise<ResultadoDaAcao>;
   revogar: (contaId: string, motivo: string) => Promise<ResultadoDaAcao>;
+  ajustarLimite?: (contaId: string, limite: string) => Promise<ResultadoDaAcao>;
 };
 type ResultadoDaAcao = { ok: true } | { ok: false; erro: string };
 
@@ -403,7 +404,16 @@ const DetalheDaConta = ({ conta, acoes }: { conta: ContaNaLista; acoes?: AcoesDe
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            setMensagem(`Limite de gasto de IA desta Conta: ${usd(limite)} por mês.`);
+            const ajustar = acoes?.ajustarLimite;
+            const sucesso = limite.trim()
+              ? `Limite de gasto de IA desta Conta: ${usd(limite)} por mês.`
+              : "Limite de gasto de IA desta Conta voltou ao padrão do Plano.";
+            if (!ajustar) return setMensagem(sucesso);
+            void concluir(
+              () => ajustar(conta.id, limite),
+              sucesso,
+              () => {},
+            );
           }}
         >
           <Campo

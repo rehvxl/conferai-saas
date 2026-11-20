@@ -60,6 +60,23 @@ test("AD2: o dono vê o resumo e a lista de uso de IA ordenada pela API; quem n�
   await expect(porCusto.locator("tbody tr").first()).toContainText("US$ 25,00");
   await expect(porCusto.locator("tbody tr").first()).toContainText("Limite atingido");
 
+  // Orçamento ajustável: no detalhe da Conta (AD1), o dono sobe o limite dela, e AD2 passa a mostrá-lo.
+  await admin.goto(`/admin/contas?q=uso-ad2-caro&conta=${muitoCusto.id}`, { waitUntil: "load" });
+  await hidratada(admin);
+  const limite = admin.getByLabel("Limite de gasto de IA desta Conta, US$ por mês");
+  await expect(limite).toHaveValue("0.50");
+  await limite.fill("30");
+  await admin.getByRole("button", { name: "Salvar o limite" }).click();
+  await expect(admin.getByText("Limite de gasto de IA desta Conta: US$ 30 por mês.")).toBeVisible();
+  await admin.goto("/admin/uso?ordem=custo", { waitUntil: "load" });
+  await hidratada(admin);
+  const ajustada = admin
+    .getByRole("region", { name: "Uso e custo de IA por Conta" })
+    .locator("tbody tr")
+    .first();
+  await expect(ajustada).toContainText("US$ 30,00");
+  await expect(ajustada).toContainText("Dentro do limite");
+
   // Sem o padrão do Plano na API, a seção do limite padrão não aparece na tela integrada.
   await expect(admin.getByRole("region", { name: "Limite de gasto de IA" })).toHaveCount(0);
 

@@ -92,7 +92,7 @@ type Parametros = Record<string, string | number | undefined>;
 // leitura vira o 404 da página.
 type Opcoes = {
   sessao?: boolean | "opcional";
-  metodo?: "GET" | "POST" | "PATCH" | "DELETE";
+  metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   // `FormData` segue como multipart (envio de planilha); qualquer outro valor vai como JSON.
   corpo?: unknown;
 };
