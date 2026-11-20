@@ -1,5 +1,6 @@
 import { cors } from "hono/cors";
 import { z } from "zod";
+import { ganchosLgpdContas } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { opcional } from "../opcional.ts";
 import type { ConfigContas, DependenciasAuth } from "./auth.ts";
@@ -87,4 +88,5 @@ export const moduloContas = definirModulo({
       provedoresSimulados: !!dependencias.provedoresSimulados,
     }),
   rotas: (app) => registrarContas(app),
+  ...ganchosLgpdContas,
 });

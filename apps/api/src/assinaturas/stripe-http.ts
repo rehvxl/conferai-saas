@@ -8,6 +8,21 @@ export const criarStripeHttp = (
   chaveSecreta: string,
   urlBase = "https://api.stripe.com",
 ): PortaStripe => {
+  const deletar = async (caminho: string) => {
+    const resposta = await fetch(new URL(caminho, urlBase), {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${chaveSecreta}` },
+      signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
+    });
+    const corpo = (await resposta.json().catch(() => null)) as {
+      error?: { type?: string; code?: string };
+    } | null;
+    if (!resposta.ok)
+      throw new Error(
+        `Stripe respondeu ${resposta.status} (${corpo?.error?.type ?? "?"}/${corpo?.error?.code ?? "?"})`,
+      );
+  };
+
   const postar = async (caminho: string, campos: [string, string][]) => {
     const resposta = await fetch(new URL(caminho, urlBase), {
       method: "POST",
@@ -50,5 +65,6 @@ export const criarStripeHttp = (
         ["customer", p.clienteId],
         ["return_url", p.urlRetorno],
       ]),
+    cancelarAssinatura: (assinaturaStripeId) => deletar(`/v1/subscriptions/${assinaturaStripeId}`),
   };
 };

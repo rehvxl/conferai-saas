@@ -5,6 +5,7 @@ import { moduloContas } from "./contas/modulo.ts";
 import { moduloEmail } from "./email/modulo.ts";
 import { moduloEmpresasAtendidas } from "./empresas-atendidas/modulo.ts";
 import { moduloImportacao } from "./importacao/modulo.ts";
+import { moduloLgpd } from "./lgpd/modulo.ts";
 import { moduloPlanos } from "./planos/modulo.ts";
 import { moduloSimplesNacional } from "./simples-nacional/modulo.ts";
 import { moduloSimulacao } from "./simulacao/modulo.ts";
@@ -22,6 +23,7 @@ export const modulos = [
   moduloEmail,
   moduloEmpresasAtendidas,
   moduloImportacao,
+  moduloLgpd,
   moduloPlanos,
   moduloSimplesNacional,
   moduloSimulacao,

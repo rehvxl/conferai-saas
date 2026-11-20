@@ -77,6 +77,14 @@ export const criarStripeSimulado = ({
   const porta: PortaStripe = {
     criarSessaoDeCheckout: (p) => abrir({ ...p, tipo: "checkout" }),
     criarSessaoDoPortal: (p) => abrir({ ...p, tipo: "portal" }),
+    cancelarAssinatura: async (assinaturaStripeId) => {
+      const [linha] = await db
+        .select()
+        .from(assinatura)
+        .where(eq(assinatura.assinaturaStripeId, assinaturaStripeId));
+      if (!linha) return;
+      await disparar("deleted", { ...dadosDe(linha), status: "canceled" });
+    },
   };
 
   const segundos = (d: Date) => Math.floor(d.getTime() / 1000);

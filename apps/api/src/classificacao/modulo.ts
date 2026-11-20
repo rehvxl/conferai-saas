@@ -1,3 +1,4 @@
+import { ganchosLgpdClassificacao } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { executarClassificarTodos, TIPO_JOB_CLASSIFICAR_TODOS } from "./classificar-todos.ts";
 import { registrarClassificacao } from "./rotas.ts";
@@ -30,4 +31,5 @@ export const moduloClassificacao = definirModulo({
       [TIPO_JOB_CLASSIFICAR_TODOS]: executarClassificarTodos,
     },
   },
+  ...ganchosLgpdClassificacao,
 });

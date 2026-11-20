@@ -1,4 +1,5 @@
 import { contarEmpresasDaConta } from "../empresas-atendidas/servico.ts";
+import { ganchosLgpdPlanos } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { registrarPlanos } from "./rotas.ts";
 import { criarPlanos, type Planos } from "./servico.ts";
@@ -25,4 +26,5 @@ export const moduloPlanos = definirModulo({
         dependencias.contarEmpresas ?? ((contaId) => contarEmpresasDaConta(db, contaId)),
     }),
   rotas: (app) => registrarPlanos(app),
+  ...ganchosLgpdPlanos,
 });

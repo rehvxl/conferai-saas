@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ganchosLgpdEmpresasAtendidas } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { criarFonteCnpjBrasilApi, type PortaCnpj } from "./porta-cnpj.ts";
 import { registrarEmpresasAtendidas } from "./rotas.ts";
@@ -29,4 +30,5 @@ export const moduloEmpresasAtendidas = definirModulo({
   criar: ({ db, portas, servicos }) =>
     criarEmpresasAtendidas({ db, planos: servicos.planos, cnpj: portas.cnpj }),
   rotas: (app) => registrarEmpresasAtendidas(app),
+  ...ganchosLgpdEmpresasAtendidas,
 });
