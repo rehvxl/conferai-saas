@@ -44,6 +44,10 @@ _Avoid_: Base, release, versão do banco
 O cálculo de CBS, IBS e Imposto Seletivo para uma operação, com memória de cálculo, incluindo os anos de transição até 2033.
 _Avoid_: Cálculo, estimativa, projeção
 
+**Memória de cálculo**:
+O passo a passo de cada tributo na Simulação: base, alíquotas publicadas, reduções, expressões aplicadas e valores intermediários. A base legal e a Versão das tabelas ficam no bloco de rastreabilidade; o motor só devolve o identificador da versão que recebeu.
+_Avoid_: Demonstrativo, extrato
+
 **Imposto Seletivo**:
 Tributo sobre bens específicos, calculado por alíquota ad valorem (percentual sobre a base), ad rem (valor por unidade de medida) ou as duas combinadas. O valor calculado entra na base de CBS e IBS.
 _Avoid_: Seletivo, imposto do pecado

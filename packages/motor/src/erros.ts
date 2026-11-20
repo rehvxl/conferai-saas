@@ -28,3 +28,18 @@ export class ExpressaoInvalida extends ErroDoMotor {
     super("EXPRESSAO_INVALIDA", `Expressão inválida: ${detalhe}`);
   }
 }
+
+/**
+ * Recusa de entrada, com a mesma mensagem e o mesmo HTTP do JAR (4xx).
+ * O código é estável para a API; a mensagem é a do JAR, para a bateria conferir o motivo.
+ */
+export class EntradaRecusada extends ErroDoMotor {
+  constructor(
+    code: string,
+    message: string,
+    readonly status: 400 | 404 | 422,
+  ) {
+    super(code, message);
+    this.name = "EntradaRecusada";
+  }
+}

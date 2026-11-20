@@ -165,6 +165,37 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       ...vig(l, "EARP"),
     })),
     ncms: q("select NCM_CD from NCM where length(NCM_CD) = 8").map((l) => String(l.NCM_CD)),
+    versaoTabelas: String(versao ? Object.values(versao)[0] : "desconhecida"),
+    ncmVigencias: q("select NCM_CD, NCM_INICIO_VIGENCIA, NCM_FIM_VIGENCIA from NCM").map((l) => ({
+      codigo: String(l.NCM_CD),
+      ...vig(l, "NCM"),
+    })),
+    nbsVigencias: q("select NBS_CD, NBS_INICIO_VIGENCIA, NBS_FIM_VIGENCIA from NBS").map((l) => ({
+      codigo: String(l.NBS_CD),
+      ...vig(l, "NBS"),
+    })),
+    ncmAplicavel: q("select * from NCM_APLICAVEL").map((l) => ({
+      id: Number(l.NCMA_ID),
+      ncm: String(l.NCMA_NCM_CD),
+      classificacaoId: Number(l.NCMA_CLTR_ID),
+      ...vig(l, "NCMA"),
+    })),
+    excecoesNcmAplicavel: q("select * from EXCECAO_NCM_APLICAVEL").map((l) => ({
+      ncm: String(l.ENCM_NCM_CD),
+      ncmAplicavelId: Number(l.ENCM_NCMA_ID),
+      ...vig(l, "ENCM"),
+    })),
+    nbsAplicavel: q("select * from NBS_APLICAVEL").map((l) => ({
+      id: Number(l.NBSA_ID),
+      nbs: String(l.NBSA_NBS_CD),
+      classificacaoId: Number(l.NBSA_CLTR_ID),
+      ...vig(l, "NBSA"),
+    })),
+    excecoesNbsAplicavel: q("select * from EXCECAO_NBS_APLICAVEL").map((l) => ({
+      nbs: String(l.ENBS_NBS_CD),
+      nbsAplicavelId: Number(l.ENBS_NBSA_ID),
+      ...vig(l, "ENBS"),
+    })),
   };
   db.close();
   return tabelas;
@@ -174,9 +205,10 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
 export interface Nomenclaturas {
   ncmAplicavel: (Vigencia & { id: number; ncm: string; classificacaoId: number })[];
   excecoesNcm: (Vigencia & { ncm: string; ncmAplicavelId: number })[];
-  nbsAplicavel: (Vigencia & { nbs: string; classificacaoId: number })[];
+  nbsAplicavel: (Vigencia & { id: number; nbs: string; classificacaoId: number })[];
   ncms: (Vigencia & { codigo: string })[];
   nbs: (Vigencia & { codigo: string })[];
+  excecoesNbs: (Vigencia & { nbs: string; nbsAplicavelId: number })[];
   /**
    * NCM com registro de Imposto Seletivo. A bateria de CBS/IBS pula esses códigos porque não manda o
    * grupo de IS; os casos de IS estão em `casosIs.ts` e usam esses NCM de propósito.
@@ -204,6 +236,7 @@ export function extrairNomenclaturas(caminhoDb: string): Nomenclaturas {
       ...vig(l, "ENCM"),
     })),
     nbsAplicavel: q("select * from NBS_APLICAVEL").map((l) => ({
+      id: Number(l.NBSA_ID),
       nbs: String(l.NBSA_NBS_CD),
       classificacaoId: Number(l.NBSA_CLTR_ID),
       ...vig(l, "NBSA"),
@@ -215,6 +248,11 @@ export function extrairNomenclaturas(caminhoDb: string): Nomenclaturas {
     nbs: q("select * from NBS where length(NBS_CD) = 9").map((l) => ({
       codigo: String(l.NBS_CD),
       ...vig(l, "NBS"),
+    })),
+    excecoesNbs: q("select * from EXCECAO_NBS_APLICAVEL").map((l) => ({
+      nbs: String(l.ENBS_NBS_CD),
+      nbsAplicavelId: Number(l.ENBS_NBSA_ID),
+      ...vig(l, "ENBS"),
     })),
     ncmComImpostoSeletivo: [
       ...q("select AAVP_NCM_CD c from ALIQUOTA_AD_VALOREM_PRODUTO"),

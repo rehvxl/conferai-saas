@@ -5,6 +5,7 @@ import { avaliar } from "../src/expressao.ts";
 import {
   CalculoForaDoEscopo,
   calcularCbsIbs,
+  EntradaRecusada,
   RegistroNaoEncontrado,
   type TabelasCbsIbs,
 } from "../src/index.ts";
@@ -217,7 +218,7 @@ describe("calcularCbsIbs", () => {
 
   it("recusa em vez de aproximar o que ainda não foi portado", () => {
     const entrada = { cst: "200", cClassTrib: "200099", data: "2026-06-15", baseCalculo: "10.00" };
-    expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(CalculoForaDoEscopo);
+    expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(EntradaRecusada);
   });
 });
 
@@ -249,8 +250,14 @@ describe("alíquota fixa", () => {
   });
 
   it("recusa quando a tabela não tem a alíquota na data", () => {
+    const semAliquota = { ...tabelas, aliquotasAdValorem: [] };
+    const entrada = { cst: "220", cClassTrib: "221001", data: "2026-07-01", baseCalculo: "1.00" };
+    expect(() => calcularCbsIbs(entrada, semAliquota)).toThrow(RegistroNaoEncontrado);
+  });
+
+  it("a partir de 2027 recusa a alíquota nominal ausente antes de consultar a tabela", () => {
     const entrada = { cst: "220", cClassTrib: "221001", data: "2027-07-01", baseCalculo: "1.00" };
-    expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(RegistroNaoEncontrado);
+    expect(() => calcularCbsIbs(entrada, tabelas)).toThrow(EntradaRecusada);
   });
 });
 
@@ -520,11 +527,25 @@ describe("suspensão (tributação regular)", () => {
 
   it("recusa sem a tributação regular, com regular incompatível, com ajuste ou monofasia", () => {
     const { tributacaoRegular, ...semRegular } = entrada;
-    expect(() => calcularCbsIbs(semRegular, tabelas)).toThrow(CalculoForaDoEscopo);
-    for (const cClassTrib of ["200050", "200099", "200060", "550001"])
-      expect(() =>
-        calcularCbsIbs({ ...entrada, tributacaoRegular: { cst: "200", cClassTrib } }, tabelas),
-      ).toThrow(CalculoForaDoEscopo);
+    expect(() => calcularCbsIbs(semRegular, tabelas)).toThrow(EntradaRecusada);
+    expect(() =>
+      calcularCbsIbs(
+        { ...entrada, tributacaoRegular: { cst: "200", cClassTrib: "200050" } },
+        tabelas,
+      ),
+    ).toThrow(EntradaRecusada);
+    expect(() =>
+      calcularCbsIbs(
+        { ...entrada, tributacaoRegular: { cst: "200", cClassTrib: "200099" } },
+        tabelas,
+      ),
+    ).toThrow(EntradaRecusada);
+    expect(() =>
+      calcularCbsIbs(
+        { ...entrada, tributacaoRegular: { cst: "200", cClassTrib: "200060" } },
+        tabelas,
+      ),
+    ).toThrow(CalculoForaDoEscopo);
   });
 });
 

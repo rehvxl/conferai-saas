@@ -71,9 +71,32 @@ export interface Caso {
 }
 /** O JAR recusa o caso como "ainda não possui tratamento tributário implementado" (ajuste, monofasia). */
 export const RECUSA_NAO_IMPLEMENTADO = "RECUSA_NAO_IMPLEMENTADO";
+
+/** Recusa do JAR (HTTP 4xx) com a mensagem de `detail`, para o motor recusar pelo mesmo motivo. */
+export interface RecusaEsperada {
+  status: number;
+  mensagem: string;
+}
+export const ehRecusa = (e: unknown): e is RecusaEsperada =>
+  !!e && typeof e === "object" && "status" in e && "mensagem" in e;
+
+/** Textos de memória que o JAR devolve quando o cálculo segue (perfil offline, memória ligada). */
+export interface TextosMemoria {
+  versaoTabelas: string;
+  cbs: string | null;
+  ibsUF: string | null;
+  ibsMun: string | null;
+  impostoSeletivo: string | null;
+}
 export interface CasoComEsperado extends Caso {
-  /** `null`: o JAR não devolve grupo de IBS/CBS (situação tributária sem grupo, como isenção). */
-  esperado: Esperado | null | typeof RECUSA_NAO_IMPLEMENTADO;
+  /**
+   * `null`: o JAR não devolve grupo de IBS/CBS (situação tributária sem grupo, como isenção).
+   * `RecusaEsperada`: o JAR recusou a entrada. O sentinela de ajuste continua valendo para o que
+   * o motor recusa como não implementado.
+   */
+  esperado: Esperado | null | typeof RECUSA_NAO_IMPLEMENTADO | RecusaEsperada;
+  /** Preenchido quando o JAR responde 200. A situação sem grupo também traz texto. */
+  memoria?: TextosMemoria;
 }
 
 const tributo = (t: ResultadoTributo): TributoSaida => ({

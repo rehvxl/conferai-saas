@@ -1,4 +1,5 @@
 import type { EnteGovernamental, TabelasCbsIbs } from "../src/index.ts";
+import { casosInvalidos } from "./casosInvalidos.ts";
 import { casosImpostoSeletivo } from "./casosIs.ts";
 import type { Caso } from "./comparar.ts";
 import type { Nomenclaturas } from "./tabelas.ts";
@@ -110,8 +111,19 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
       (a) => a.classificacaoId === classificacaoId && entre(a, data),
     );
     if (nbsLinhas.length > 0) {
+      const excecoesDe = (id: number) =>
+        n.excecoesNbs.filter((e) => e.nbsAplicavelId === id && entre(e, data));
       const lista = n.nbs
-        .filter((x) => entre(x, data) && nbsLinhas.some((a) => x.codigo.startsWith(a.nbs)))
+        .filter((x) => {
+          if (!entre(x, data)) return false;
+          const cobrem = nbsLinhas.filter((a) => x.codigo.startsWith(a.nbs));
+          if (cobrem.length === 0) return false;
+          const atingido = cobrem.some((a) =>
+            excecoesDe(a.id).some((e) => x.codigo.startsWith(e.nbs)),
+          );
+          // Exceção vigente sem outro vínculo livre: o JAR recusa. A bateria só manda o que passa.
+          return !atingido || cobrem.some((a) => excecoesDe(a.id).length === 0);
+        })
         .map((x) => x.codigo);
       return [lista[0], lista[Math.floor(rnd() * lista.length)]]
         .filter((x): x is string => !!x)
@@ -299,5 +311,6 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
   }
   // Semente própria: não consome o PRNG dos casos de CBS/IBS, para a bateria da #6 continuar estável.
   casos.push(...casosImpostoSeletivo(t, n));
+  casos.push(...casosInvalidos(t, n));
   return casos;
 }

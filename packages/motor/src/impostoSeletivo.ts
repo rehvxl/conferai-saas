@@ -4,12 +4,15 @@ import {
   arredondarValorFiscal,
   decimal,
   dividirPorCem,
+  formatarMoeda,
   type Valor,
   ZERO,
 } from "./decimal.ts";
 import { RegistroNaoEncontrado } from "./erros.ts";
 import { avaliar } from "./expressao.ts";
+import type { MemoriaImpostoSeletivo, PassoMemoria } from "./memoria.ts";
 import { type Data, type TabelasCbsIbs, type Vigencia, vigenteEm } from "./tabelas.ts";
+import { validarEntrada } from "./validacao.ts";
 
 /** Tributo do Imposto Seletivo no banco oficial. Não entra em `TRIBUTO_ID`: aquele mapa é só CBS/IBS. */
 const TRIBUTO_IS = 1;
@@ -27,6 +30,7 @@ export interface ResultadoImpostoSeletivo {
   unidade: string | null;
   /** `vIS` publicado. `null` se o tratamento não tem expressão de tributo devido. */
   valor: Valor | null;
+  memoria: MemoriaImpostoSeletivo;
 }
 
 export interface ResultadoTributos extends ResultadoCbsIbs {
@@ -45,12 +49,19 @@ export function calcularTributos(
   entrada: EntradaCbsIbs,
   tabelas: TabelasCbsIbs,
 ): ResultadoTributos | null {
-  const impostoSeletivo = entrada.impostoSeletivo
-    ? calcularImpostoSeletivo(entrada, tabelas)
+  // A validação do JAR acontece antes dos dois cálculos. `calcularCbsIbs` valida de novo:
+  // o núcleo também é chamado direto, e a segunda passagem é idempotente.
+  const validada = validarEntrada(entrada, tabelas);
+  const impostoSeletivo = validada.impostoSeletivo
+    ? calcularImpostoSeletivo(validada, tabelas)
     : null;
-  const cbsIbs = calcularCbsIbs(entrada, tabelas, impostoSeletivo?.valor ?? ZERO);
+  const cbsIbs = calcularCbsIbs(validada, tabelas, impostoSeletivo?.valor ?? ZERO);
   if (!cbsIbs) return null;
-  return { ...cbsIbs, impostoSeletivo };
+  return {
+    ...cbsIbs,
+    impostoSeletivo,
+    memoriaCalculo: { ...cbsIbs.memoriaCalculo, impostoSeletivo: impostoSeletivo?.memoria ?? null },
+  };
 }
 
 /**
@@ -102,7 +113,7 @@ export function calcularImpostoSeletivo(
     adRemInformada === undefined ? null : arredondarAliquotaPublicada(decimal(adRemInformada));
   const fracaoAdValorem = aliquotaAdValorem === null ? null : dividirPorCem(aliquotaAdValorem);
 
-  const { tratamento } = buscarTratamentoIs(grupo.cClassTrib, data, tabelas);
+  const { classificacao, tratamento } = buscarTratamentoIs(grupo.cClassTrib, data, tabelas);
   const quantidade = grupo.quantidade === undefined ? null : decimal(grupo.quantidade);
   const variaveis: Record<string, Valor> = {
     quantidade: quantidade ?? ZERO,
@@ -130,6 +141,18 @@ export function calcularImpostoSeletivo(
     ? arredondarValorFiscal(avaliar(tratamento.expressaoTributoDevido, variaveis))
     : null;
 
+  const passos: PassoMemoria[] = [];
+  const publicar = (passo: PassoMemoria["passo"], expressao: string | null, resultado: string) => {
+    if (expressao?.trim()) passos.push({ passo, expressao, resultado });
+  };
+  publicar("baseCalculo", tratamento.expressaoBaseCalculo, formatarMoeda(baseCalculo));
+  publicar(
+    "tributoCalculado",
+    tratamento.expressaoTributoCalculado,
+    formatarMoeda(tributoCalculado),
+  );
+  if (valor) publicar("tributoDevido", tratamento.expressaoTributoDevido, formatarMoeda(valor));
+
   return {
     cst: grupo.cst,
     cClassTrib: grupo.cClassTrib,
@@ -139,6 +162,16 @@ export function calcularImpostoSeletivo(
     quantidade,
     unidade: grupo.unidade ?? null,
     valor,
+    memoria: {
+      classificacaoId: classificacao.id,
+      baseCalculo,
+      aliquotaAdValorem,
+      aliquotaAdRem,
+      quantidade: grupo.quantidade ?? "",
+      unidade: grupo.unidade ?? "",
+      valor,
+      passos,
+    },
   };
 }
 

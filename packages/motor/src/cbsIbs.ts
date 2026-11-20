@@ -7,33 +7,46 @@ import {
   arredondarValorFiscal,
   decimal,
   dividirPorCem,
+  formatarAliquota,
+  formatarMoeda,
   multiplicarPorCem,
   publicarAliquota,
   UM,
   type Valor,
   ZERO,
 } from "./decimal.ts";
-import { CalculoForaDoEscopo, RegistroNaoEncontrado } from "./erros.ts";
+import { CalculoForaDoEscopo, EntradaRecusada, RegistroNaoEncontrado } from "./erros.ts";
 import { avaliar } from "./expressao.ts";
+import type { MemoriaCalculo, MemoriaTributo, PassoMemoria } from "./memoria.ts";
 import { type Data, type TabelasCbsIbs, TRIBUTO_ID, type Tributo, vigenteEm } from "./tabelas.ts";
+import { type ComponentesBaseCalculo, type EntradaValidada, validarEntrada } from "./validacao.ts";
 
 export interface EntradaCbsIbs {
   cst: string;
   cClassTrib: string;
   /** Data do fato gerador. */
   data: Data;
-  baseCalculo: string;
+  /** Opcional quando o grupo de Imposto Seletivo ou os componentes da base a derivam, como no JAR. */
+  baseCalculo?: string;
   quantidade?: string;
+  /** Unidade do item. Ausente vale "UN", como o JAR preenche antes de calcular. */
+  unidade?: string;
+  /** Modelo do documento (55 NF-e, 65 NFC-e). Só entra na validação dos componentes da base. */
+  tpDoc?: number;
+  /** `gComponentesBC`. Quando vem preenchido, a base declarada tem de bater com a soma. */
+  componentesBaseCalculo?: ComponentesBaseCalculo;
   /** Alíquotas nominais informadas, em percentual (ex.: "8.8"); obrigatórias a partir de 2027 no JAR. */
   aliquotasNominais?: {
-    cbs: string;
-    ibsEstadual: string;
-    ibsMunicipal: string;
+    cbs?: string;
+    ibsEstadual?: string;
+    ibsMunicipal?: string;
     /** Ad valorem (percentual) e ad rem (por unidade) do Imposto Seletivo. Ausente em cada uma, vale a tabela. */
     impostoSeletivo?: { adValorem?: string; adRem?: string };
   };
-  /** NCM do item, de 8 dígitos. Só o Imposto Seletivo usa, para achar a alíquota por produto. */
+  /** NCM do item. O Imposto Seletivo usa o de 8 dígitos para achar a alíquota por produto. */
   ncm?: string;
+  /** NBS do item. Exclusiva com o NCM, como no JAR. */
+  nbs?: string;
   /** Ente governamental comprador (`gCompraGov.tpEnteGov` do JAR); sem ele não há compra governamental. */
   enteGovernamental?: EnteGovernamental;
   /**
@@ -89,6 +102,8 @@ export interface ResultadoCbsIbs {
   compraGovernamental: CompraGovernamental | null;
   /** Só na suspensão; nela os valores devidos do grupo principal são zero. */
   tributacaoRegular: TributacaoRegular | null;
+  /** Passo a passo de CBS e IBS, no que o JAR publica na memória de cálculo, mais as expressões. */
+  memoriaCalculo: MemoriaCalculo;
 }
 
 const TIPOS_ALIQUOTA_SUPORTADOS = [
@@ -116,19 +131,32 @@ export function calcularCbsIbs(
   /** vIS já publicado (2 casas). Quem calcula o item passa o valor; ausente vale zero. */
   impostoSeletivoCalculado: Valor = ZERO,
 ): ResultadoCbsIbs | null {
-  const cbs = calcularTributo("CBS", entrada, tabelas, impostoSeletivoCalculado);
-  const ibsEstadual = calcularTributo("IBS_ESTADUAL", entrada, tabelas, impostoSeletivoCalculado);
-  const ibsMunicipal = calcularTributo("IBS_MUNICIPAL", entrada, tabelas, impostoSeletivoCalculado);
+  const validada = validarEntrada(entrada, tabelas);
+  const cbs = calcularTributo("CBS", validada, tabelas, impostoSeletivoCalculado);
+  const ibsEstadual = calcularTributo("IBS_ESTADUAL", validada, tabelas, impostoSeletivoCalculado);
+  const ibsMunicipal = calcularTributo(
+    "IBS_MUNICIPAL",
+    validada,
+    tabelas,
+    impostoSeletivoCalculado,
+  );
   if (!cbs || !ibsEstadual || !ibsMunicipal) return null;
-  const compraGovernamental = entrada.enteGovernamental
-    ? redistribuir(entrada.enteGovernamental, entrada.data, tabelas, cbs, ibsEstadual, ibsMunicipal)
+  const compraGovernamental = validada.enteGovernamental
+    ? redistribuir(
+        validada.enteGovernamental,
+        validada.data,
+        tabelas,
+        cbs,
+        ibsEstadual,
+        ibsMunicipal,
+      )
     : null;
   // Suspensão: `gTribCompraGov` sai zerado (`zerarValores` do JAR), depois de já ter alimentado o regular.
   const zero = { aliquota: ZERO, valor: ZERO };
   const regular =
-    entrada.tributacaoRegular && cbs.regular && ibsEstadual.regular && ibsMunicipal.regular
+    validada.tributacaoRegular && cbs.regular && ibsEstadual.regular && ibsMunicipal.regular
       ? {
-          ...entrada.tributacaoRegular,
+          ...validada.tributacaoRegular,
           cbs: cbs.regular,
           ibsEstadual: ibsEstadual.regular,
           ibsMunicipal: ibsMunicipal.regular,
@@ -146,6 +174,16 @@ export function calcularCbsIbs(
         ? { cbs: zero, ibsEstadual: zero, ibsMunicipal: zero }
         : compraGovernamental,
     tributacaoRegular: regular,
+    memoriaCalculo: {
+      versaoTabelas: tabelas.versaoTabelas ?? null,
+      classificacaoId: cbs.classificacaoMemoriaId,
+      quantidade: validada.quantidade ?? "1",
+      unidade: validada.unidade ?? "UN",
+      cbs: cbs.memoria,
+      ibsEstadual: ibsEstadual.memoria,
+      ibsMunicipal: ibsMunicipal.memoria,
+      impostoSeletivo: null,
+    },
   };
 }
 
@@ -251,7 +289,7 @@ function buscarClassificacao(codigo: string, tributo: Tributo, data: Data, tabel
 
 function calcularTributo(
   tributo: Tributo,
-  entrada: EntradaCbsIbs,
+  entrada: EntradaValidada,
   tabelas: TabelasCbsIbs,
   impostoSeletivoCalculado: Valor,
 ): {
@@ -263,6 +301,9 @@ function calcularTributo(
   devidoAntesDaCompraGov: Valor;
   /** Tributação regular, só na suspensão. */
   regular: TributoRegular | null;
+  /** Classificação dona do texto da memória (a do item, não a regular da suspensão). */
+  classificacaoMemoriaId: number;
+  memoria: MemoriaTributo;
 } | null {
   const { data } = entrada;
   const idTributo = TRIBUTO_ID[tributo];
@@ -273,11 +314,17 @@ function calcularTributo(
   let usada = principal;
   if (suspensao) {
     if (!entrada.tributacaoRegular)
-      throw new CalculoForaDoEscopo("validação da operação (#8): tributação regular não informada");
+      throw new EntradaRecusada(
+        "TRIBUTACAO_REGULAR_NAO_INFORMADA",
+        `Dados da tributação regular devem ser informados para cClassTrib ${entrada.cClassTrib} e CST ${entrada.cst}`,
+        422,
+      );
     usada = buscarClassificacao(entrada.tributacaoRegular.cClassTrib, tributo, data, tabelas);
-    if (usada.tratamento.incompativelComSuspensao || usada.tratamento.exigeGrupoDesoneracao)
-      throw new CalculoForaDoEscopo(
-        "validação da operação (#8): classificação incompatível com suspensão",
+    if (usada.tratamento.incompativelComSuspensao)
+      throw new EntradaRecusada(
+        "CLASSIFICACAO_INCOMPATIVEL_COM_SUSPENSAO",
+        `Classificação tributária (cClassTrib) ${entrada.tributacaoRegular.cClassTrib} e situação tributária (CST) ${entrada.tributacaoRegular.cst} incompatíveis com suspensão`,
+        422,
       );
   }
   const { classificacao, tratamento } = usada;
@@ -290,7 +337,11 @@ function calcularTributo(
   // O JAR 1.7.2 recusa todo tratamento com ajuste ("ainda não possui tratamento tributário implementado"),
   // e os de monofasia (620001–620007) e transferência de crédito (800xxx) têm ajuste: não há o que portar.
   if (tratamento.possuiAjuste)
-    throw new CalculoForaDoEscopo("tratamento com ajuste (o JAR também recusa)");
+    throw new EntradaRecusada(
+      "TRATAMENTO_NAO_IMPLEMENTADO",
+      `A classificação tributária ${classificacao.codigo} ainda não possui tratamento tributário implementado na Calculadora. Essa funcionalidade está prevista no roadmap e será disponibilizada em versão futura.`,
+      422,
+    );
   if (tratamento.possuiMonofasia)
     throw new CalculoForaDoEscopo("tratamento monofásico (o JAR também recusa)");
   if (
@@ -344,9 +395,11 @@ function calcularTributo(
 
   // Uma alíquota nominal informada vale mais que uma expressão fixa ("0", "2.08/100").
   let aliquota: Valor | null = null;
+  let expressaoAliquotaAplicada: string | null = null;
   if (nominalAplicada && !/\baliquota\b/.test(tratamento.expressaoAliquota ?? "")) {
     aliquota = aliquotaTabela;
   } else if (tratamento.expressaoAliquota?.trim()) {
+    expressaoAliquotaAplicada = tratamento.expressaoAliquota;
     aliquota = avaliar(tratamento.expressaoAliquota, { ...variaveis, aliquota: aliquotaTabela });
   }
   // Política numérica (ADR 0007): cada número publicado é arredondado uma vez e é ele que segue na conta.
@@ -402,6 +455,53 @@ function calcularTributo(
   // Na suspensão o grupo de redução só existe com ente governamental, e aí `redistribuir` o refaz (zerado):
   // por isso basta o CST do item (o JAR olha a situação da classificação, o que não muda o resultado).
   const comGrupoReducao = situacao.inGrupoReducao && !suspensao;
+  const aliquotaPublicada = suspensao || aliquota === null ? ZERO : emPercentual(aliquota);
+  const situacaoUsada = tabelas.situacoes.find((s) => s.id === classificacao.situacaoId);
+  // O texto da memória lê o grupo de redução de antes da compra governamental (`obterGrupoReducao`).
+  const reducaoMemoria =
+    situacaoUsada?.inGrupoReducao &&
+    !(suspensao && !entrada.enteGovernamental) &&
+    percentualReducao !== null &&
+    aliquotaEfetiva !== null
+      ? multiplicarPorCem(percentualReducao)
+      : null;
+  const passos: PassoMemoria[] = [];
+  const publicarPasso = (
+    passo: PassoMemoria["passo"],
+    expressao: string | null,
+    resultado: string,
+  ) => {
+    if (expressao?.trim()) passos.push({ passo, expressao, resultado });
+  };
+  publicarPasso(
+    "aliquota",
+    expressaoAliquotaAplicada,
+    formatarAliquota(aliquota === null ? ZERO : emPercentual(aliquota)),
+  );
+  publicarPasso(
+    "aliquotaEfetiva",
+    tratamento.expressaoAliquotaEfetiva,
+    formatarAliquota(aliquotaEfetiva === null ? ZERO : emPercentual(aliquotaEfetiva)),
+  );
+  publicarPasso("baseCalculo", tratamento.expressaoBaseCalculo, formatarMoeda(baseCalculo));
+  publicarPasso(
+    "tributoCalculado",
+    tratamento.expressaoTributoCalculado,
+    formatarMoeda(tributoCalculado),
+  );
+  if (diferimento) {
+    publicarPasso(
+      "percentualDiferimento",
+      tratamento.expressaoPercentualDiferimento,
+      formatarAliquota(diferimento.percentual),
+    );
+    publicarPasso(
+      "valorDiferimento",
+      tratamento.expressaoValorDiferimento,
+      formatarMoeda(diferimento.valor),
+    );
+  }
+  publicarPasso("tributoDevido", tratamento.expressaoTributoDevido, formatarMoeda(tributoDevido));
   return {
     baseCalculo,
     aliquotaEfetiva,
@@ -409,8 +509,19 @@ function calcularTributo(
     regular: suspensao
       ? tributoRegular(baseCalculo, aliquota ?? ZERO, percentualReducao, aliquotaDivididaPorCem)
       : null,
+    classificacaoMemoriaId: principal.classificacao.id,
+    memoria: {
+      baseCalculo,
+      aliquota: aliquotaPublicada,
+      percentualReducao: reducaoMemoria,
+      percentualDiferimento: diferimento?.percentual ?? null,
+      valorDiferimento: diferimento?.valor ?? null,
+      tributoCalculado: suspensao ? ZERO : tributoCalculado,
+      tributoDevido: suspensao ? ZERO : tributoDevido,
+      passos,
+    },
     resultado: {
-      aliquota: suspensao || aliquota === null ? ZERO : emPercentual(aliquota),
+      aliquota: aliquotaPublicada,
       reducao:
         comGrupoReducao && percentualReducao !== null && aliquotaEfetiva !== null
           ? {

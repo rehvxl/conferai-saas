@@ -78,7 +78,7 @@ Um módulo só fala com outro pela interface pública dele. Serviços externos f
 **Simulação**
 
 1. `simulacao` monta a operação a partir dos Itens e suas Classificações.
-2. Chama o `motor` com a operação e a Versão das tabelas.
+2. Chama o `motor` com a operação e a Versão das tabelas. O motor devolve o resultado, a memória de cálculo e o identificador da versão que usou.
 3. Grava entrada, resultado, memória de cálculo e versão; marca se usou Classificação não confirmada.
 
 **Sincronização das tabelas** (diária, no worker)

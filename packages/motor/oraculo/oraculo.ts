@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { gerarCasos } from "./casos.ts";
 import type { CasoComEsperado } from "./comparar.ts";
 import { consultarJar, iniciarJar } from "./jar.ts";
+import { extrairModelos } from "./memoria.ts";
 import { extrairNomenclaturas, extrairTabelas } from "./tabelas.ts";
 
 const SAIDA = resolve(import.meta.dirname, "../.oraculo");
@@ -24,12 +25,20 @@ try {
       while (proximo < casos.length) {
         const i = proximo++;
         const caso = casos[i];
-        if (caso) resultado[i] = { ...caso, esperado: await consultarJar(caso, i + 1) };
+        if (caso) {
+          const resposta = await consultarJar(caso, i + 1);
+          resultado[i] = {
+            ...caso,
+            esperado: resposta.esperado,
+            memoria: resposta.memoria ?? undefined,
+          };
+        }
       }
     }),
   );
   mkdirSync(SAIDA, { recursive: true });
   writeFileSync(resolve(SAIDA, "tabelas.json"), JSON.stringify(tabelas));
+  writeFileSync(resolve(SAIDA, "memoria-modelos.json"), JSON.stringify(extrairModelos(DB)));
   writeFileSync(resolve(SAIDA, "casos.json"), JSON.stringify(resultado));
   console.log(`Oráculo respondeu ${resultado.length} casos: ${SAIDA}/casos.json`);
 } finally {

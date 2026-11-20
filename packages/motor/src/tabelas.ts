@@ -84,6 +84,19 @@ export interface TabelasCbsIbs {
   excecoesAdRemProduto: (Vigencia & { ncm: string; produtoId: number })[]; // EXCECAO_AD_REM_PRODUTO
   /** NCM de 8 dígitos. A busca de alíquota do Imposto Seletivo exige que o código exista. */
   ncms: string[];
+  /**
+   * Identificador da Versão das tabelas que o chamador entregou (o JAR expõe o mesmo número
+   * em `X-CALC-DB-VERSION`). O motor só devolve o que recebeu.
+   */
+  versaoTabelas?: string;
+  /** NCM com vigência, de qualquer tamanho. Ausente: a validação cai na lista `ncms` (testes). */
+  ncmVigencias?: (Vigencia & { codigo: string })[];
+  nbsVigencias?: (Vigencia & { codigo: string })[];
+  /** NCM_APLICAVEL. Ausente: o motor não critica o anexo (tabelas sintéticas dos testes). */
+  ncmAplicavel?: (Vigencia & { id: number; ncm: string; classificacaoId: number })[];
+  excecoesNcmAplicavel?: (Vigencia & { ncm: string; ncmAplicavelId: number })[];
+  nbsAplicavel?: (Vigencia & { id: number; nbs: string; classificacaoId: number })[];
+  excecoesNbsAplicavel?: (Vigencia & { nbs: string; nbsAplicavelId: number })[];
 }
 
 export const vigenteEm = (v: Vigencia, data: Data): boolean =>
