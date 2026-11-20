@@ -4,7 +4,9 @@ import {
   formatarMoeda,
   type ResultadoCbsIbs,
   type ResultadoTributo,
+  type TributacaoRegular,
   type TributoCompraGov,
+  type TributoRegular,
 } from "../src/index.ts";
 
 /** Resultado de um item do jeito que o JAR serializa (strings já arredondadas na saída). */
@@ -20,6 +22,18 @@ export interface Esperado {
     ibsEstadual: CompraGovSaida;
     ibsMunicipal: CompraGovSaida;
   } | null;
+  /** `gTribRegular`: a tributação regular da suspensão. */
+  tribRegular: {
+    cst: string;
+    cClassTrib: string;
+    cbs: RegularSaida;
+    ibsEstadual: RegularSaida;
+    ibsMunicipal: RegularSaida;
+  } | null;
+}
+export interface RegularSaida {
+  pAliqEfet: string;
+  valor: string;
 }
 export interface CompraGovSaida {
   aliquota: string;
@@ -29,6 +43,8 @@ export interface TributoSaida {
   aliquota: string;
   pRedAliq: string | null;
   pAliqEfet: string | null;
+  /** `gDif`: percentual e valor diferidos. */
+  dif: { pDif: string; vDif: string } | null;
   valor: string;
 }
 
@@ -38,15 +54,21 @@ export interface Caso {
   id: string;
   entrada: EntradaCaso;
 }
+/** O JAR recusa o caso como "ainda não possui tratamento tributário implementado" (ajuste, monofasia). */
+export const RECUSA_NAO_IMPLEMENTADO = "RECUSA_NAO_IMPLEMENTADO";
 export interface CasoComEsperado extends Caso {
   /** `null`: o JAR não devolve grupo de IBS/CBS (situação tributária sem grupo, como isenção). */
-  esperado: Esperado | null;
+  esperado: Esperado | null | typeof RECUSA_NAO_IMPLEMENTADO;
 }
 
 const tributo = (t: ResultadoTributo): TributoSaida => ({
   aliquota: formatarAliquota(t.aliquota),
   pRedAliq: t.reducao ? formatarAliquota(t.reducao.percentualReducao) : null,
   pAliqEfet: t.reducao ? formatarAliquota(t.reducao.aliquotaEfetiva) : null,
+  dif: t.diferimento && {
+    pDif: formatarAliquota(t.diferimento.percentual),
+    vDif: formatarMoeda(t.diferimento.valor),
+  },
   valor: formatarMoeda(t.tributoDevido),
 });
 
@@ -54,6 +76,18 @@ const tributo = (t: ResultadoTributo): TributoSaida => ({
 const compraGov = (t: TributoCompraGov): CompraGovSaida => ({
   aliquota: formatarAliquota(t.aliquota),
   valor: formatarMoeda(t.valor),
+});
+
+const regular = (t: TributoRegular): RegularSaida => ({
+  pAliqEfet: formatarAliquota(t.aliquotaEfetiva),
+  valor: formatarMoeda(t.valor),
+});
+const tribRegular = (r: TributacaoRegular) => ({
+  cst: r.cst,
+  cClassTrib: r.cClassTrib,
+  cbs: regular(r.cbs),
+  ibsEstadual: regular(r.ibsEstadual),
+  ibsMunicipal: regular(r.ibsMunicipal),
 });
 
 export const paraSaida = (r: ResultadoCbsIbs): Esperado => ({
@@ -67,4 +101,5 @@ export const paraSaida = (r: ResultadoCbsIbs): Esperado => ({
     ibsEstadual: compraGov(r.compraGovernamental.ibsEstadual),
     ibsMunicipal: compraGov(r.compraGovernamental.ibsMunicipal),
   },
+  tribRegular: r.tributacaoRegular && tribRegular(r.tributacaoRegular),
 });

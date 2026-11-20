@@ -48,6 +48,18 @@ _Avoid_: Cálculo, estimativa, projeção
 Operação em que o comprador é um ente público (União, Estado, Distrito Federal, Município, consórcio público ou Comitê Gestor do IBS). A partir de 2027 o IBS e a CBS são redistribuídos entre os entes (art. 473 da LC 214/2025) e o resultado mostra, ao lado do valor devido, o que seria devido sem a redistribuição.
 _Avoid_: Venda ao governo, operação pública
 
+**Diferimento**:
+Regime em que parte do IBS e da CBS calculados é adiada: o resultado mostra o percentual e o valor diferidos, e o devido é o calculado menos o diferido (510001, 515001).
+_Avoid_: Postergação
+
+**Suspensão**:
+Regime (550xxx, 200022, 200024) em que o IBS e a CBS do item não são devidos agora; o resultado traz o que seria devido pela classificação da tributação regular informada.
+_Avoid_: Isenção, desoneração
+
+**Tributação regular**:
+Situação e classificação tributárias que o usuário informa numa Suspensão e pelas quais o motor calcula o que seria devido sem ela.
+_Avoid_: Tributação normal
+
 **Auditoria**:
 A conferência de documentos fiscais eletrônicos (NF-e, NFS-e) contra a Classificação e a Simulação esperadas, apontando divergências.
 _Avoid_: Validação, conferência, FiscalCheck

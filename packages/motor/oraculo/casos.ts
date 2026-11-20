@@ -35,6 +35,9 @@ const ENTES: EnteGovernamental[] = [
   "CONSORCIO_PUBLICO",
   "COMITE_GESTOR_IBS",
 ];
+const ENTES_SUSPENSAO: EnteGovernamental[] = ["UNIAO", "ESTADO", "MUNICIPIO"];
+// Datas da bateria enxuta (suspensão com classificação regular fixa).
+const DATAS_LEVES = ["2026-06-15", "2027-03-10", "2033-01-01"];
 const TIPOS_SUPORTADOS = [
   "Padrão",
   "Uniforme nacional (referência)",
@@ -55,6 +58,7 @@ function prng(semente: number): () => number {
   };
 }
 
+type Tratamento = TabelasCbsIbs["tratamentos"][number];
 const entre = (v: { inicioVigencia: string; fimVigencia: string | null }, d: string) =>
   v.inicioVigencia <= d && (v.fimVigencia === null || v.fimVigencia >= d);
 
@@ -115,101 +119,180 @@ export function gerarCasos(t: TabelasCbsIbs, n: Nomenclaturas, semente = 1): Cas
     return [{}];
   };
 
-  for (const c of t.classificacoes) {
-    if (!TIPOS_SUPORTADOS.includes(c.tipoAliquota)) continue;
-    if (
-      c.inGrupoMonofasiaPadrao ||
-      c.inGrupoMonofasiaReten ||
-      c.inGrupoMonofasiaRet ||
-      c.inGrupoMonofasiaDiferimento
-    )
-      continue;
+  type Classificacao = TabelasCbsIbs["classificacoes"][number];
+  const dados = (c: Classificacao, data: string) => {
     const situacao = t.situacoes.find((s) => s.id === c.situacaoId);
-    if (!situacao) continue;
-    for (const data of new Set([...DATAS, ...DATAS_COMPRA_GOV])) {
-      if (!entre(c, data) || !entre(situacao, data)) continue;
-      const vinculo = t.tratamentosClassificacoes.find(
-        (v) => v.classificacaoId === c.id && entre(v, data),
-      );
-      const tr = t.tratamentos.find((x) => x.id === vinculo?.tratamentoId);
-      if (!tr || tr.possuiAjuste || tr.possuiMonofasia || tr.exigeGrupoDesoneracao) continue;
-      if (tr.expressaoPercentualDiferimento && tr.expressaoValorDiferimento) continue;
-      const tributosOk = [2, 3, 4].every(
-        (id) =>
-          t.tributos.some((x) => x.id === id && entre(x, data)) &&
+    const vinculo = t.tratamentosClassificacoes.find(
+      (v) => v.classificacaoId === c.id && entre(v, data),
+    );
+    const tr = t.tratamentos.find((x) => x.id === vinculo?.tratamentoId);
+    return entre(c, data) && situacao && entre(situacao, data) && tr ? { situacao, tr } : undefined;
+  };
+  const monofasico = (c: Classificacao) =>
+    c.inGrupoMonofasiaPadrao ||
+    c.inGrupoMonofasiaReten ||
+    c.inGrupoMonofasiaRet ||
+    c.inGrupoMonofasiaDiferimento;
+  // O cálculo só segue se as tabelas trazem tudo de que a classificação precisa na data.
+  const tabelasCompletas = (
+    c: Classificacao,
+    tr: Tratamento,
+    situacoes: { id: number }[],
+    data: string,
+  ) =>
+    [2, 3, 4].every(
+      (id) =>
+        t.tributos.some((x) => x.id === id && entre(x, data)) &&
+        situacoes.every((s) =>
           t.tributosSituacoes.some(
-            (x) => x.situacaoId === situacao.id && x.tributoId === id && entre(x, data),
-          ) &&
-          (!tr.possuiPercentualReducao ||
-            t.percentuaisReducao.some(
-              (p) => p.classificacaoId === c.id && p.tributoId === id && entre(p, data),
-            )) &&
-          (data >= "2027-01-01" ||
-            c.tipoAliquota === "Sem alíquota" ||
-            (TIPOS_ADVALOREM.includes(c.tipoAliquota)
-              ? t.aliquotasAdValorem.some(
-                  (a) =>
-                    a.classificacaoId === c.id &&
-                    a.tributoId === id &&
-                    a.valor !== null &&
-                    entre(a, data),
-                )
-              : t.aliquotasReferencia.some((a) => a.tributoId === id && entre(a, data)))),
-      );
-      if (!tributosOk) continue;
+            (x) => x.situacaoId === s.id && x.tributoId === id && entre(x, data),
+          ),
+        ) &&
+        (!tr.possuiPercentualReducao ||
+          t.percentuaisReducao.some(
+            (p) => p.classificacaoId === c.id && p.tributoId === id && entre(p, data),
+          )) &&
+        (data >= "2027-01-01" ||
+          c.tipoAliquota === "Sem alíquota" ||
+          (TIPOS_ADVALOREM.includes(c.tipoAliquota)
+            ? t.aliquotasAdValorem.some(
+                (a) =>
+                  a.classificacaoId === c.id &&
+                  a.tributoId === id &&
+                  a.valor !== null &&
+                  entre(a, data),
+              )
+            : t.aliquotasReferencia.some((a) => a.tributoId === id && entre(a, data)))),
+    );
+  // Classificações que o motor calcula direto (sem ajuste, monofasia, diferimento fora do escopo...).
+  const calculavel = (c: Classificacao, data: string) => {
+    const d = dados(c, data);
+    return (
+      d !== undefined &&
+      TIPOS_SUPORTADOS.includes(c.tipoAliquota) &&
+      !monofasico(c) &&
+      !d.tr.possuiAjuste &&
+      !d.tr.possuiMonofasia &&
+      !d.tr.exigeGrupoDesoneracao &&
+      !d.tr.incompativelComSuspensao &&
+      tabelasCompletas(c, d.tr, [d.situacao], data)
+    );
+  };
+  const todas = [...t.classificacoes].sort((x, y) => x.codigo.localeCompare(y.codigo));
+  const suspensoes = todas.filter((c) =>
+    t.tratamentosClassificacoes.some(
+      (v) =>
+        v.classificacaoId === c.id &&
+        t.tratamentos.some((x) => x.id === v.tratamentoId && x.exigeGrupoDesoneracao),
+    ),
+  );
+  const regularesDe = (suspensao: Classificacao, data: string) => {
+    const lista = todas.filter((c) => calculavel(c, data));
+    const i = suspensoes.indexOf(suspensao);
+    const rotativas = [0, 3, 5].map((k) => lista[(i * 7 + k) % lista.length]);
+    // Uma Padrão sem redução, uma com grupo de redução e uma com diferimento, para todas as suspensões.
+    const fixas = [
+      lista.find((c) => c.tipoAliquota === "Padrão" && !dados(c, data)?.tr.possuiPercentualReducao),
+      lista.find(
+        (c) =>
+          dados(c, data)?.tr.possuiPercentualReducao && dados(c, data)?.situacao.inGrupoReducao,
+      ),
+      lista.find((c) => dados(c, data)?.tr.expressaoPercentualDiferimento),
+    ];
+    return [
+      ...rotativas.map((r) => ({ r, leve: false })),
+      ...fixas.map((r, k) => ({ r, leve: true, gov: k === 1 })),
+    ].filter((x): x is { r: Classificacao; leve: boolean; gov?: boolean } => x.r !== undefined);
+  };
 
-      const nomes = nomenclaturas(c.id, data);
-      if (nomes.length === 0) continue;
-      const nominais = (fixas: boolean) =>
-        data < "2027-01-01"
-          ? undefined
-          : fixas
-            ? { cbs: "8.8", ibsEstadual: "10", ibsMunicipal: "7.7" }
-            : { cbs: aliquota(30), ibsEstadual: aliquota(30), ibsMunicipal: aliquota(10) };
-      if (DATAS.includes(data)) {
-        const bases = [...BASES_FIXAS, base(), base(), base()];
-        bases.forEach((baseCalculo, i) => {
+  const gerar = (
+    c: Classificacao,
+    usada: Classificacao,
+    data: string,
+    { leve = false, gov = true, recusa = false } = {},
+  ) => {
+    const d = dados(c, data);
+    const du = dados(usada, data);
+    if (!d || !du) return;
+    // Na suspensão o CST do item é o da suspensão e o cálculo vem da classificação regular.
+    const regular = c === usada ? undefined : { cst: du.situacao.codigo, cClassTrib: usada.codigo };
+    if (!recusa && !tabelasCompletas(usada, du.tr, [d.situacao, du.situacao], data)) return;
+    const nomes = nomenclaturas(usada.id, data);
+    if (nomes.length === 0) return;
+    const nominais = (fixas: boolean) =>
+      data < "2027-01-01"
+        ? undefined
+        : fixas
+          ? { cbs: "8.8", ibsEstadual: "10", ibsMunicipal: "7.7" }
+          : { cbs: aliquota(30), ibsEstadual: aliquota(30), ibsMunicipal: aliquota(10) };
+    const sufixo = regular ? `-reg${usada.codigo}` : "";
+    if (DATAS.includes(data) && (!leve || DATAS_LEVES.includes(data))) {
+      const bases = recusa
+        ? ["1234.56"]
+        : leve
+          ? ["1234.56", "0.01", base()]
+          : [...BASES_FIXAS, base(), base(), base()];
+      bases.forEach((baseCalculo, i) => {
+        casos.push({
+          id: `${c.codigo}${sufixo}-${data}-${i}`,
+          entrada: {
+            ...nomes[i % nomes.length],
+            cst: d.situacao.codigo,
+            cClassTrib: c.codigo,
+            data,
+            baseCalculo,
+            quantidade: QUANTIDADES[i % QUANTIDADES.length],
+            aliquotasNominais:
+              data >= "2027-01-01"
+                ? i < 2
+                  ? {
+                      cbs: i === 0 ? "8.8" : "0",
+                      ibsEstadual: i === 0 ? "0.05" : "0",
+                      ibsMunicipal: i === 0 ? "0.05" : "0",
+                    }
+                  : nominais(false)
+                : undefined,
+            tributacaoRegular: regular,
+          },
+        });
+      });
+    }
+    // Sem grupo de IBS/CBS não há o que redistribuir: um caso por data basta (o dos ENTES seria repetição).
+    if (!recusa && gov && DATAS_COMPRA_GOV.includes(data) && d.situacao.inGrupoIbsCbs) {
+      // Na suspensão, três entes bastam: Distrito Federal, consórcio e Comitê Gestor valem como Estado/Município.
+      for (const enteGovernamental of regular ? ENTES_SUSPENSAO : ENTES) {
+        (regular ? ["1234.56"] : ["1234.56", base()]).forEach((baseCalculo, j) => {
           casos.push({
-            id: `${c.codigo}-${data}-${i}`,
+            id: `${c.codigo}${sufixo}-${data}-gov-${enteGovernamental}-${j}`,
             entrada: {
-              ...nomes[i % nomes.length],
-              cst: situacao.codigo,
+              ...nomes[j % nomes.length],
+              cst: d.situacao.codigo,
               cClassTrib: c.codigo,
               data,
               baseCalculo,
-              quantidade: QUANTIDADES[i % QUANTIDADES.length],
-              aliquotasNominais:
-                data >= "2027-01-01"
-                  ? i < 2
-                    ? {
-                        cbs: i === 0 ? "8.8" : "0",
-                        ibsEstadual: i === 0 ? "0.05" : "0",
-                        ibsMunicipal: i === 0 ? "0.05" : "0",
-                      }
-                    : nominais(false)
-                  : undefined,
+              enteGovernamental,
+              aliquotasNominais: nominais(j === 0),
+              tributacaoRegular: regular,
             },
           });
         });
       }
-      // Sem grupo de IBS/CBS não há o que redistribuir: um caso por data basta (o dos ENTES seria repetição).
-      if (DATAS_COMPRA_GOV.includes(data) && situacao.inGrupoIbsCbs) {
-        for (const enteGovernamental of ENTES) {
-          ["1234.56", base()].forEach((baseCalculo, j) => {
-            casos.push({
-              id: `${c.codigo}-${data}-gov-${enteGovernamental}-${j}`,
-              entrada: {
-                ...nomes[j % nomes.length],
-                cst: situacao.codigo,
-                cClassTrib: c.codigo,
-                data,
-                baseCalculo,
-                enteGovernamental,
-                aliquotasNominais: nominais(j === 0),
-              },
-            });
-          });
-        }
+    }
+  };
+
+  for (const c of todas) {
+    for (const data of new Set([...DATAS, ...DATAS_COMPRA_GOV])) {
+      const d = dados(c, data);
+      if (!d) continue;
+      if (d.tr.exigeGrupoDesoneracao) {
+        // Antes da checagem de ajuste: o 550023 tem ajuste, mas só o tratamento da regular conta.
+        for (const { r, leve, gov } of regularesDe(c, data))
+          gerar(c, r, data, { leve, gov: gov ?? !leve });
+      } else if (monofasico(c) || d.tr.possuiAjuste || d.tr.possuiMonofasia) {
+        // O JAR 1.7.2 recusa ajuste, monofasia e transferência de crédito; o motor recusa igual.
+        gerar(c, c, data, { recusa: true });
+      } else if (TIPOS_SUPORTADOS.includes(c.tipoAliquota) && !d.tr.incompativelComSuspensao) {
+        gerar(c, c, data);
       }
     }
   }

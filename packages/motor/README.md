@@ -12,19 +12,19 @@ Cálculo de CBS/IBS portado da [`calculadora-rtc-regime-regular`](https://github
 - **Alíquota por tipo**: Padrão e Uniforme nacional (referência), Uniforme setorial e Fixa (por classificação, em `ALIQUOTA_AD_VALOREM`) e Sem alíquota. A alíquota nominal informada (obrigatória de 2027 em diante, proibida antes) vale mais que a da tabela.
 - **Fórmulas do tratamento**: alíquota, alíquota efetiva (com redução de alíquota e redutor de compra governamental), base (com redução de base), valor calculado e valor devido, com a política numérica acima; grupo de redução (`gRed`).
 - **Compra governamental** (`enteGovernamental`): redutor vigente (`REDUTOR_COMPRA_GOVERNAMENTAL`) na alíquota efetiva e, de 2027 em diante, a redistribuição entre os entes com o percentual de transferência da CBS vigente (`TRANSFERENCIA_CBS_ENTE_GOV`). O resultado traz o detalhe de antes da redistribuição (`compraGovernamental`, o `gTribCompraGov` do JAR).
+- **Diferimento** (510001, 515001): `pDif` publicado a 4 casas, `vDif = arred2(tributo exato × pDif)` e devido = calculado − `vDif` (piso em zero); com compra governamental, `vDif` e o devido saem da alíquota redistribuída (o bruto é recalculado dessa alíquota, não tirado do detalhe, que antes de 2027 já traz o diferimento).
+- **Suspensão** (550xxx, 200022, 200024): o cClassTrib só diz que há suspensão e a entrada precisa trazer `tributacaoRegular` (`cst` e `cClassTrib`); quem calcula é a classificação regular. O grupo principal sai zerado e o que seria devido vai para `tributacaoRegular` (`gTribRegular`); com ente governamental a redistribuição vai para a regular, o grupo de redução nasce zerado e `compraGovernamental` sai zerado.
 - Devolve `null` quando a situação tributária não gera grupo de IBS/CBS (isenção, imunidade).
 
 ### Fronteira com os outros tickets do motor
 
-O que o #5 cobre é o que vale para qualquer classificação. O que depende do regime de uma classificação fica de fora e lança `CalculoForaDoEscopo`, nunca valor aproximado:
-
-| Fora do núcleo | Ticket | Sinal no código/tabelas |
+| Fora do núcleo | Ticket | Situação |
 | --- | --- | --- |
-| Diferimento, suspensão (tributação regular), ajuste, monofasia, transferência de crédito | #6 | `expressaoPercentualDiferimento`, `exigeGrupoDesoneracao`, `possuiAjuste`, `possuiMonofasia`, grupos de monofasia |
+| Ajuste (220001–220003, 221002–221004, 800xxx, 810001, 811001–811003, 830001; 20 classificações com recusa conferida na bateria), monofasia (620001–620007) e transferência de crédito | #6 | **Não há o que portar:** o JAR 1.7.2 recusa todo tratamento com `possuiAjuste` (HTTP 422, "ainda não possui tratamento tributário implementado") e `getTransferenciaCredito`/`getAjusteCompetencia` devolvem `null` (TODO no código oficial). O motor recusa igual (`CalculoForaDoEscopo`) e a bateria confere a recusa. Quando a Receita implementar, a bateria acusa e o motor passa a portar. |
 | Imposto Seletivo e alíquotas combinadas (ad valorem e ad rem) | #7 | tipo "Alíquotas Combinadas"; entrada de IS ausente |
-| Validação da operação (NCM/NBS aplicável, CST, componentes da base, alíquotas nominais obrigatórias) e memória de cálculo | #8 | o gerador só produz combinações válidas |
+| Validação da operação (NCM/NBS aplicável, CST, componentes da base, alíquotas nominais obrigatórias, tributação regular ausente ou incompatível com suspensão) e memória de cálculo | #8 | o gerador só produz combinações válidas |
 
-As reduções de alíquota e de base que o #4 já portava continuam funcionando (a bateria as cobre nas classificações simples); o #6 fecha a cobertura de todos os cClassTrib com redução e os regimes.
+As reduções de alíquota e de base valem para todos os cClassTrib: a bateria cobre as 173 classificações com linha em `PERCENTUAL_REDUCAO` (as 59 com redução > 0 e grupo de IBS/CBS têm caso direto com `gRed`; as demais respondem "sem grupo", são suspensão, recusa ou combinadas do #7).
 
 Limitações conhecidas: a Alíquota padrão por UF/município (`ALIQUOTA_PADRAO`) e a alíquota ad valorem de serviços por NBS (`ALIQUOTA_AD_VALOREM_SERVICO`) vêm vazias nas tabelas oficiais e não estão portadas; a extração do oráculo falha se qualquer uma deixar de ser vazia. O percentual de transferência da CBS só é buscado com ente governamental (o JAR o busca sempre e falha fora de 2026–2033).
 
@@ -42,7 +42,7 @@ oraculo/oraculo.ts       junta tudo e grava .oraculo/{tabelas,casos}.json
 test/diferencial.test.ts compara motor × JAR em toda a bateria
 ```
 
-Fluxo: o banco de tabelas vem dos scripts SQL (`flyway/sql`) do repositório oficial no commit fixado, então tabelas e casos são reproduzíveis. Os casos cobrem cada classificação suportada × datas antes e depois de 2027 × bases e alíquotas nominais variadas (até 4 casas, o limite do JAR), com NCM/NBS aceitos pelos anexos da classificação; mais cada ente governamental × datas de 2026 a 2033 (a transferência da CBS muda de 2029 a 2033); e, para as situações sem grupo de IBS/CBS, a resposta "sem grupo" (`null`). O JAR responde a cada caso; um HTTP de erro do JAR é bug do gerador e também falha, mostrando a entrada.
+Fluxo: o banco de tabelas vem dos scripts SQL (`flyway/sql`) do repositório oficial no commit fixado, então tabelas e casos são reproduzíveis. Os casos cobrem cada classificação suportada × datas antes e depois de 2027 × bases e alíquotas nominais variadas (até 4 casas, o limite do JAR), com NCM/NBS aceitos pelos anexos da classificação; mais cada ente governamental × datas de 2026 a 2033 (a transferência da CBS muda de 2029 a 2033); para as situações sem grupo de IBS/CBS, a resposta "sem grupo" (`null`); cada suspensão × classificações regulares (rotativas, mais uma Padrão, uma com redução e uma com diferimento), com e sem ente governamental; e a recusa do JAR nos tratamentos com ajuste/monofasia. O JAR responde a cada caso; um HTTP de erro do JAR é bug do gerador e também falha, mostrando a entrada.
 
 ### Rodar localmente
 
@@ -60,8 +60,10 @@ Com vários JDKs instalados, aponte o certo: `RTC_JAVA_HOME=/caminho/do/jdk-25 p
 
 ### Versão do oráculo
 
-Fixada em `oraculo/versao.env`: tag `1.7.2` (banco V0073, igual à produção da calculadora online em 19/11/2026), Java 25. A 1.7.2 trocou a política numérica (ADR003 do repositório oficial) de "8 casas HALF_EVEN em cada passo" para conta exata com um arredondamento por número publicado; o motor a segue desde o ADR 0007 e a bateria (13.344 casos) bate 100% com o JAR. O Lombok do repositório oficial (1.18.48) compila no Java 25 sem ajuste.
+Fixada em `oraculo/versao.env`: tag `1.7.2` (banco V0073, igual à produção da calculadora online em 19/11/2026), Java 25. A 1.7.2 trocou a política numérica (ADR003 do repositório oficial) de "8 casas HALF_EVEN em cada passo" para conta exata com um arredondamento por número publicado; o motor a segue desde o ADR 0007 e a bateria (22.512 casos) bate 100% com o JAR. O Lombok do repositório oficial (1.18.48) compila no Java 25 sem ajuste.
 
 Para acompanhar uma versão nova da Receita, a bateria decide: troque a tag e o commit em `versao.env` (e o `java-version` do job `motor-oraculo`, se o Java mudar), rode `pnpm --filter @conferai/motor oraculo` e `test:diferencial`, e porte o que divergir até ficar 100% idêntico. Se mudar a política numérica ou o JDK, atualize também `CODING_STANDARDS.md` e o ADR (critério completo no ADR 0007).
 
-Verificação de que a bateria pega o arredondamento (feita à mão, não automatizada): trocar HALF_EVEN por HALF_UP em `src/decimal.ts` falha 35 casos; deixar de arredondar a alíquota efetiva falha 426; na compra governamental, trocar Estado e Município como recebedores falha 3.150 e deixar de arredondar a CBS cedida falha 125.
+Verificação de que a bateria pega os erros (feita à mão, não automatizada; casos que falham de 22.512): trocar HALF_EVEN por HALF_UP em `src/decimal.ts` falha 35; não arredondar a alíquota efetiva, 426; na compra governamental, trocar Estado e Município falha 3.150 e não arredondar a CBS cedida, 125. No #6: diferimento sem descontar o `vDif` falha 281 e sem recalcular o `vDif` na compra governamental, 168; suspensão com valor devido não zerado falha 2.513, com a alíquota não zerada 7.382, com a regular sem a redução 2.873, com a regular sem arredondar a 4 casas 110, com `gTribCompraGov` não zerado 2.358, com a regular não redistribuída 2.145, com o `gRed` não zerado 2.976, criando `gRed` na suspensão sem ente 372, calculando pela classificação principal 8.742; ajuste que deixa de ser recusado, 80.
+
+**O que a bateria não discrimina** (a tabela oficial só tem diferimento de 100%, e o motor tem teste unitário para cada um): `vDif` sobre o tributo exato e não o arredondado, `pDif` publicado a 4 casas, o bruto da compra governamental com diferimento antes de 2027 (a bateria devolve sempre devido zero) e a recusa pelas flags de grupo monofásico (os tratamentos monofásicos já são recusados pelo ajuste). Fora do repositório, o diferimento foi conferido com o JAR real com a tabela alterada (quatro rodadas com `pDif` de 33,33%/50%, 45%/12,34%, 99,99%/0,01% e 7%/66,67% nos tratamentos 20 e 21, `vDif = tributoCalculado × percentualDiferimento`): 663 casos, 0 divergências em cada rodada, e foi esse experimento que achou o erro do bruto pré-2027.

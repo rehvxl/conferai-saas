@@ -1,4 +1,10 @@
-export type { EntradaCbsIbs, ResultadoCbsIbs, ResultadoTributo } from "./cbsIbs.ts";
+export type {
+  EntradaCbsIbs,
+  ResultadoCbsIbs,
+  ResultadoTributo,
+  TributacaoRegular,
+  TributoRegular,
+} from "./cbsIbs.ts";
 export { calcularCbsIbs } from "./cbsIbs.ts";
 export type {
   CompraGovernamental,

@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { type CasoComEsperado, paraSaida } from "../oraculo/comparar.ts";
-import { calcularCbsIbs, type TabelasCbsIbs } from "../src/index.ts";
+import { type CasoComEsperado, paraSaida, RECUSA_NAO_IMPLEMENTADO } from "../oraculo/comparar.ts";
+import { CalculoForaDoEscopo, calcularCbsIbs, type TabelasCbsIbs } from "../src/index.ts";
 
 const DIR = resolve(import.meta.dirname, "../.oraculo");
 
@@ -15,6 +15,14 @@ it("o motor dá o mesmo resultado que o JAR oficial em toda a bateria", () => {
   const tabelas = JSON.parse(readFileSync(resolve(DIR, "tabelas.json"), "utf8")) as TabelasCbsIbs;
   const casos = JSON.parse(readFileSync(resolve(DIR, "casos.json"), "utf8")) as CasoComEsperado[];
   expect(casos.length).toBeGreaterThan(1000);
+  // A bateria precisa conter os regimes; sem isso, "100% igual" não diz nada sobre eles.
+  const esperados = casos.map((c) => c.esperado);
+  const com = (f: (e: Exclude<(typeof esperados)[number], null | string>) => unknown) =>
+    esperados.filter((e) => e !== null && typeof e === "object" && f(e)).length;
+  expect(com((e) => e.cbs.dif)).toBeGreaterThan(0);
+  expect(com((e) => e.tribRegular)).toBeGreaterThan(0);
+  expect(com((e) => e.tribRegular && e.compraGov)).toBeGreaterThan(0);
+  expect(esperados).toContain(RECUSA_NAO_IMPLEMENTADO);
 
   const divergencias: string[] = [];
   for (const caso of casos) {
@@ -23,7 +31,9 @@ it("o motor dá o mesmo resultado que o JAR oficial em toda a bateria", () => {
       const r = calcularCbsIbs(caso.entrada, tabelas);
       obtido = r && paraSaida(r);
     } catch (e) {
-      obtido = `erro: ${e instanceof Error ? e.message : e}`;
+      // Ajuste e monofasia: o JAR recusa como não implementados e o motor recusa igual.
+      if (e instanceof CalculoForaDoEscopo) obtido = RECUSA_NAO_IMPLEMENTADO;
+      else obtido = `erro: ${e instanceof Error ? e.message : e}`;
     }
     if (JSON.stringify(obtido) !== JSON.stringify(caso.esperado)) {
       divergencias.push(

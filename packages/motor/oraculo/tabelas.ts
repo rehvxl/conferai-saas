@@ -84,6 +84,7 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       expressaoPercentualDiferimento: texto(l.TRTR_EXPRESSAO_PERCENTUAL_DIFERIMENTO),
       expressaoValorDiferimento: texto(l.TRTR_EXPRESSAO_VALOR_DIFERIMENTO),
       exigeGrupoDesoneracao: l.TRTR_IN_EXIGE_GRUPO_DESONERACAO === 1,
+      incompativelComSuspensao: l.TRTR_IN_INCOMPATIVEL_COM_SUSPENSAO === 1,
       possuiPercentualReducao: l.TRTR_IN_POSSUI_PERCENTUAL_REDUCAO === 1,
       possuiAjuste: l.TRTR_IN_POSSUI_AJUSTE === 1,
       possuiMonofasia: l.TRTR_IN_POSSUI_MONOFASIA === 1,

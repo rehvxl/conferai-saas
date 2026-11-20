@@ -47,6 +47,7 @@ export interface TabelasCbsIbs {
     expressaoPercentualDiferimento: string | null;
     expressaoValorDiferimento: string | null;
     exigeGrupoDesoneracao: boolean;
+    incompativelComSuspensao: boolean;
     possuiPercentualReducao: boolean;
     possuiAjuste: boolean;
     possuiMonofasia: boolean;
