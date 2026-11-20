@@ -74,7 +74,14 @@ export const EntrarComGoogleSchema = z
   .object({ proximo: RotaInterna.optional() })
   .meta({ id: "EntrarComGoogle" });
 
-export const ProvedoresSchema = z.object({ google: z.boolean() }).meta({ id: "Provedores" });
+export const ProvedoresSchema = z
+  .object({
+    google: z.boolean(),
+    simulado: z.boolean().meta({
+      description: "Google e Stripe simulados (`PROVEDORES_SIMULADOS`, só em desenvolvimento).",
+    }),
+  })
+  .meta({ id: "Provedores" });
 
 export type AceitarTermos = z.infer<typeof AceitarTermosSchema>;
 export type Cadastro = z.infer<typeof CadastroSchema>;

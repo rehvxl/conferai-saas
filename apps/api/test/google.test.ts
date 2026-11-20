@@ -34,7 +34,7 @@ describe("Login com Google", () => {
     const resposta = await h.requisitar("/contas/provedores");
 
     expect(resposta.status).toBe(200);
-    expect(await resposta.json()).toEqual({ google: true });
+    expect(await resposta.json()).toEqual({ google: true, simulado: false });
   });
 
   describe("Conta nova", () => {
@@ -218,7 +218,10 @@ describe("sem credenciais do Google", () => {
   afterAll(() => h.encerrar());
 
   it("o provedor fica desligado: a web esconde o botão e a API recusa o login", async () => {
-    expect(await (await h.requisitar("/contas/provedores")).json()).toEqual({ google: false });
+    expect(await (await h.requisitar("/contas/provedores")).json()).toEqual({
+      google: false,
+      simulado: false,
+    });
 
     const inicio = await h.requisitar("/contas/google", h.json({}));
     expect(inicio.status).toBe(404);

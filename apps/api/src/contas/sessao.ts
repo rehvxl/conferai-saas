@@ -20,6 +20,8 @@ export type SessaoDaConta = {
 
 export type DependenciasContas = DependenciasAuth & {
   limitesTentativas?: Partial<Record<AcaoLimite, LimitePorAcao>>;
+  // Modo de desenvolvimento: o login com Google passa pela tela de consentimento simulada.
+  provedoresSimulados?: boolean;
 };
 
 // Interface pública do módulo: o resto da API só pergunta quem é a Conta da requisição.
@@ -53,6 +55,7 @@ export const criarContas = (dependencias: DependenciasContas) => {
     sessaoDe,
     entradasDe,
     googleAtivo: !!dependencias.provedoresSociais?.google,
+    simulado: !!dependencias.provedoresSimulados,
     urlWeb: config.urlWeb,
     config,
     db,

@@ -1,6 +1,12 @@
 // Cliente tipado da API. Cada chamada valida a resposta com o esquema Zod do pacote de contratos (a fonte
 // única da verdade), então o tipo devolvido é o do contrato e uma resposta fora dele vira erro, não dado
 // torto na tela. Só roda no servidor do Next: o endereço da API não vai para o navegador.
+
+import type {
+  AcaoDaSessaoSimulada,
+  AcaoDoPainelSimulado,
+  AutorizarGoogleSimulado,
+} from "@conferai/contratos";
 import {
   CClassTribDetalheSchema,
   ContaDoAdminSchema,
@@ -22,7 +28,9 @@ import {
   NcmDetalheSchema,
   PlanoDaContaSchema,
   ProblemaSchema,
+  RetornoSimuladoSchema,
   SessaoExternaSchema,
+  SessaoStripeSimuladaSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -205,5 +213,27 @@ export const api = {
       `/empresas-atendidas/${seg(id)}`,
       {},
       { ...daConta, metodo: "PATCH", corpo },
+    ),
+};
+
+// Telas do modo `PROVEDORES_SIMULADOS` (só em desenvolvimento): a API só tem estas rotas com o modo ligado.
+export const simulados = {
+  autorizarGoogle: (corpo: AutorizarGoogleSimulado) =>
+    chamar(RetornoSimuladoSchema, "/simulado/google/autorizar", {}, { metodo: "POST", corpo }),
+  sessaoStripe: (id: string) =>
+    chamar(SessaoStripeSimuladaSchema, `/simulado/stripe/sessoes/${seg(id)}`),
+  agirNaSessao: (id: string, acao: AcaoDaSessaoSimulada) =>
+    chamar(
+      RetornoSimuladoSchema,
+      `/simulado/stripe/sessoes/${seg(id)}/${acao}`,
+      {},
+      { metodo: "POST" },
+    ),
+  agirNaAssinatura: (acao: AcaoDoPainelSimulado) =>
+    chamar(
+      { parse: () => undefined },
+      `/simulado/stripe/assinatura/${acao}`,
+      {},
+      { ...daConta, metodo: "POST" },
     ),
 };

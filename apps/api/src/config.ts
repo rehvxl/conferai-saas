@@ -32,6 +32,10 @@ const esquema = z
     TERMOS_USO_VERSAO: z.string().min(1).default("1"),
     POLITICA_PRIVACIDADE_VERSAO: z.string().min(1).default("1"),
     PROXY_CONFIAVEL: z.coerce.boolean().default(false),
+    NODE_ENV: opcional(z.string()),
+    // Google e Stripe simulados, para usar o produto sem credenciais reais. Padrão: ligado em desenvolvimento
+    // (fora de produção e sem credenciais reais configuradas); a API recusa subir com ele em produção.
+    PROVEDORES_SIMULADOS: opcional(z.enum(["true", "false"]).transform((v) => v === "true")),
     // Login com Google: as duas juntas ligam o provedor; sem elas o botão some da web.
     GOOGLE_CLIENT_ID: opcional(z.string()),
     GOOGLE_CLIENT_SECRET: opcional(z.string()),
@@ -47,6 +51,10 @@ const esquema = z
     // Só para o e2e apontar o Stripe para um servidor local de mentira.
     STRIPE_API_URL: opcional(z.url()),
   })
+  .refine((c) => !(c.PROVEDORES_SIMULADOS && c.NODE_ENV === "production"), {
+    message: "PROVEDORES_SIMULADOS não pode ficar ligado em produção (NODE_ENV=production)",
+    path: ["PROVEDORES_SIMULADOS"],
+  })
   .refine((c) => !!c.GOOGLE_CLIENT_ID === !!c.GOOGLE_CLIENT_SECRET, {
     message: "GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET andam juntos: defina as duas ou nenhuma",
     path: ["GOOGLE_CLIENT_SECRET"],
@@ -59,7 +67,13 @@ const esquema = z
     {
       message: "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET e STRIPE_PRECO_PRO vão juntas ou nenhuma",
     },
-  );
+  )
+  .transform((c) => ({
+    ...c,
+    PROVEDORES_SIMULADOS:
+      c.PROVEDORES_SIMULADOS ??
+      (c.NODE_ENV !== "production" && !c.GOOGLE_CLIENT_ID && !c.STRIPE_SECRET_KEY),
+  }));
 
 export type Config = z.infer<typeof esquema>;
 

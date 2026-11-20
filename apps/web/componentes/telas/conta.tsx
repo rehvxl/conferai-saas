@@ -132,6 +132,8 @@ export type PlanoIntegrado = {
   situacao: "normal" | "proximo" | "atingido";
   acimaDoLimite: boolean;
   assinaturaDisponivel: boolean;
+  // Stripe simulado (`PROVEDORES_SIMULADOS`): checkout e portal locais, e o painel de desenvolvimento.
+  simulado?: boolean;
   checkout?: string;
   assinar: () => Promise<void>;
   gerenciar: () => Promise<void>;
@@ -257,6 +259,19 @@ export const TelaPlano = ({
       carregando={{ linhas: 6 }}
     >
       <div className="flex flex-col gap-8">
+        {integrado?.simulado && (
+          <Aviso
+            tom="aviso"
+            titulo="Stripe simulado"
+            acao={
+              <Botao asChild>
+                <a href="/simulado">Painel de desenvolvimento</a>
+              </Botao>
+            }
+          >
+            Assinar e gerenciar levam a páginas locais de desenvolvimento. Nada é cobrado.
+          </Aviso>
+        )}
         {assinatura.estado === "processando" && (
           <Aviso tom="info" titulo="Processando o pagamento">
             O Plano muda quando o Stripe confirmar. Esta tela se atualiza sozinha, não há nada a

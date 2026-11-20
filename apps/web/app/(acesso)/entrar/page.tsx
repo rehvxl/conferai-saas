@@ -11,10 +11,11 @@ export default async function Entrar({
   searchParams: Promise<Record<string, string>>;
 }) {
   const params = await searchParams;
-  const { google } = await obterProvedores();
+  const { google, simulado } = await obterProvedores();
   return (
     <FormularioEntrar
       google={google}
+      googleSimulado={simulado}
       erroDoGoogle={um(params.error)}
       proximo={um(params.proximo)}
     />

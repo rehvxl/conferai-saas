@@ -1,5 +1,5 @@
-import { createHmac } from "node:crypto";
 import type { PortaStripe } from "../../src/assinaturas/index.ts";
+import { assinarCorpo as assinar } from "../../src/assinaturas/simulado.ts";
 
 export const SEGREDO_DO_WEBHOOK = "whsec_segredo_de_teste";
 export const PRECO_PRO = "price_pro_teste";
@@ -34,36 +34,8 @@ export const criarStripeFake = () => {
   };
 };
 
-export type DadosDaAssinatura = {
-  contaId?: string;
-  clienteId?: string;
-  assinaturaId?: string;
-  status?: string;
-  cancelaNoFimDoPeriodo?: boolean;
-  // Instantes em segundos (Unix), como o Stripe os manda.
-  fimDoPeriodo?: number;
-};
+// Os eventos assinados são os mesmos do Stripe simulado do modo `PROVEDORES_SIMULADOS`.
+export { type DadosDaAssinatura, eventoDeAssinatura } from "../../src/assinaturas/simulado.ts";
 
-// Evento `customer.subscription.*` no formato do Stripe (versão nova: o fim do período vem no item).
-export const eventoDeAssinatura = (
-  tipo: "created" | "updated" | "deleted",
-  d: DadosDaAssinatura & { id?: string; created: number },
-) => ({
-  id: d.id ?? `evt_${tipo}_${d.created}`,
-  type: `customer.subscription.${tipo}`,
-  created: d.created,
-  data: {
-    object: {
-      id: d.assinaturaId ?? "sub_1",
-      customer: d.clienteId ?? "cus_1",
-      status: d.status ?? "active",
-      cancel_at_period_end: d.cancelaNoFimDoPeriodo ?? false,
-      items: { data: [{ current_period_end: d.fimDoPeriodo }] },
-      metadata: d.contaId ? { contaId: d.contaId } : {},
-    },
-  },
-});
-
-// Cabeçalho `Stripe-Signature` válido para o corpo, como o Stripe (ou `stripe listen`) o monta.
 export const assinarCorpo = (corpo: string, segredo = SEGREDO_DO_WEBHOOK, instante: number) =>
-  `t=${instante},v1=${createHmac("sha256", segredo).update(`${instante}.${corpo}`).digest("hex")}`;
+  assinar(corpo, segredo, instante);

@@ -109,7 +109,7 @@ jobs:
 
   # Ponta a ponta do acesso (issues #20 e #21): API de verdade sobre Postgres, e-mails no Mailpit e a web pelo
   # build de produção. Cadastro, confirmação pelo e-mail, entrar, sair, recuperar senha e o login com Google
-  # (redirecionamento ao Google interceptado).
+  # (redirecionamento ao Google interceptado) e os provedores simulados (issue #104): Google e Stripe locais.
   e2e-acesso:
     runs-on: ubuntu-latest
     services:

@@ -5,6 +5,7 @@ import { CabecalhoPagina } from "../../../../componentes/ui/cabecalho-pagina";
 import { apiIntegrada } from "../../../../dominio/api";
 import { obterAssinatura, obterUso } from "../../../../dominio/fonte";
 import { obterPlanoDaConta } from "../../../../dominio/fonte-api";
+import { obterProvedores } from "../../../../dominio/sessao";
 import { simulado } from "../../../../prototipo/simulado";
 import { assinar, gerenciarAssinatura } from "./acoes";
 
@@ -35,9 +36,10 @@ export default async function Plano({
   // Integrada à API (`API_URL`): Plano, Assinatura e uso reais, sem estados simulados. `?checkout=` é o
   // retorno do Stripe (sucesso, cancelado) ou o erro ao abri-lo.
   if (apiIntegrada()) {
-    const { assinatura, assinaturaDisponivel, uso, plano, situacao } = await obterPlanoDaConta(
-      params.checkout === "sucesso",
-    );
+    const [
+      { assinatura, assinaturaDisponivel, uso, plano, situacao },
+      { simulado: stripeSimulado },
+    ] = await Promise.all([obterPlanoDaConta(params.checkout === "sucesso"), obterProvedores()]);
     const acimaDoLimite =
       plano === "gratuito" &&
       [uso.empresas, uso.classificacoes, uso.simulacoes].some(
@@ -55,6 +57,7 @@ export default async function Plano({
             situacao,
             acimaDoLimite,
             assinaturaDisponivel,
+            simulado: stripeSimulado,
             checkout: params.checkout,
             assinar,
             gerenciar: gerenciarAssinatura,

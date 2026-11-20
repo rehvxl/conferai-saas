@@ -7,7 +7,12 @@ export default defineConfig({
   testDir: "testes",
   // Protótipos e ponta a ponta têm configuração própria (playwright.prototipos.config.ts,
   // playwright.e2e.config.ts e playwright.acesso.config.ts).
-  testIgnore: ["**/prototipos.*.spec.ts", "**/e2e.*.spec.ts", "**/acesso.e2e.spec.ts"],
+  testIgnore: [
+    "**/prototipos.*.spec.ts",
+    "**/e2e.*.spec.ts",
+    "**/acesso.e2e.spec.ts",
+    "**/simulados.e2e.spec.ts",
+  ],
   snapshotPathTemplate: "{testDir}/referencias/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

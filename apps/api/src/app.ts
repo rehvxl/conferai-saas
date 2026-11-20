@@ -7,13 +7,18 @@ import type { Ambiente } from "./ambiente.ts";
 import {
   type ConfigAssinaturas,
   criarAssinaturas,
+  criarStripeSimulado,
+  PRECO_SIMULADO,
   registrarAssinaturas,
+  SEGREDO_SIMULADO,
 } from "./assinaturas/index.ts";
 import {
   type ConfigContas,
+  CREDENCIAIS_SIMULADAS,
   criarContas,
   type DependenciasAuth,
   exigirOrigemConfiavel,
+  type GoogleSimulado,
   registrarContas,
 } from "./contas/index.ts";
 import {
@@ -26,6 +31,7 @@ import type { Logger } from "./logs.ts";
 import { criarPlanos, registrarPlanos } from "./planos/index.ts";
 import type { Portas } from "./portas.ts";
 import { registrarSaude } from "./saude.ts";
+import { registrarProvedoresSimulados } from "./simulados/rotas.ts";
 import { registrarRotasTabelas } from "./tabelas/rotas.ts";
 
 export type Dependencias = {
@@ -38,6 +44,9 @@ export type Dependencias = {
   provedoresSociais?: DependenciasAuth["provedoresSociais"];
   // Preço, segredo do webhook e URL da web; sem isso (ou sem `portas.stripe`) a Assinatura fica indisponível.
   assinaturas?: Pick<ConfigAssinaturas, "precoPro" | "segredoDoWebhook">;
+  // Modo de desenvolvimento (`PROVEDORES_SIMULADOS`): Google e Stripe locais, no lugar dos reais. `google` é o
+  // simulador já instalado no `fetch` (`main.ts`); o Stripe simulado entrega webhooks assinados à própria API.
+  provedoresSimulados?: { google: GoogleSimulado };
   // Relógio injetável: o mês do consumo e o fim das concessões dependem dele.
   agora?: () => Date;
   // Substitui a contagem real de Empresas atendidas (arquivadas inclusive, Q12): só para o teste de Planos.
@@ -56,6 +65,7 @@ export const criarApp = ({
   contarEmpresas,
   limitesTentativas,
   provedoresSociais,
+  provedoresSimulados,
 }: Dependencias & { limitesTentativas?: LimitesTentativasContas }) => {
   const db = drizzle(sql);
   const contas = criarContas({
@@ -64,15 +74,31 @@ export const criarApp = ({
     email: portas.email,
     config: configContas,
     limitesTentativas,
-    provedoresSociais,
+    provedoresSociais: provedoresSimulados ? { google: CREDENCIAIS_SIMULADAS } : provedoresSociais,
+    provedoresSimulados: !!provedoresSimulados,
   });
+  // `assinaturas` é criada logo abaixo: o simulador só a chama quando uma página simulada age.
+  const stripeSimulado =
+    provedoresSimulados &&
+    criarStripeSimulado({
+      db,
+      urlWeb: configContas.urlWeb,
+      webhook: (corpo, assinatura) => assinaturas.processarWebhook(corpo, assinatura),
+      agora,
+    });
   const assinaturas = criarAssinaturas({
     db,
     log,
     contas,
     email: portas.email,
-    stripe: portas.stripe,
-    config: configAssinaturas && { ...configAssinaturas, urlWeb: configContas.urlWeb },
+    stripe: stripeSimulado ? stripeSimulado.porta : portas.stripe,
+    config: stripeSimulado
+      ? {
+          precoPro: PRECO_SIMULADO,
+          segredoDoWebhook: SEGREDO_SIMULADO,
+          urlWeb: configContas.urlWeb,
+        }
+      : configAssinaturas && { ...configAssinaturas, urlWeb: configContas.urlWeb },
     agora,
   });
   const planos = criarPlanos({
@@ -131,6 +157,11 @@ export const criarApp = ({
   registrarPlanos(app);
   registrarEmpresasAtendidas(app);
   registrarAssinaturas(app);
+  if (provedoresSimulados && stripeSimulado)
+    registrarProvedoresSimulados(app, {
+      google: provedoresSimulados.google,
+      stripe: stripeSimulado,
+    });
   registrarRotasTabelas(app, sql);
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

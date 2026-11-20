@@ -1,11 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { COM_GOOGLE, SEM_GOOGLE } from "../playwright.acesso.config";
+import { abrir, novoEmail } from "./acesso-auxiliares";
 
 // Fluxos de acesso contra a pilha real: cadastro, confirmação pelo e-mail (Mailpit), entrar e sair.
 const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const SENHA = "uma-senha-longa-123";
-
-const novoEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@exemplo.teste`;
 
 type Resumo = { ID: string };
 
@@ -32,14 +31,6 @@ const linkDoEmail = async (para: string, assunto: string) => {
   const link = /https?:\/\/\S+/.exec(Text)?.[0];
   if (!link) throw new Error("e-mail sem link");
   return link;
-};
-
-const abrir = async (page: Page, url: string) => {
-  await page.goto(url);
-  // Antes da hidratação o clique ainda não tem manipulador.
-  await page.waitForFunction(() =>
-    Object.keys(document.querySelector("main") ?? {}).some((k) => k.startsWith("__reactFiber")),
-  );
 };
 
 const cadastrar = async (page: Page, email: string) => {

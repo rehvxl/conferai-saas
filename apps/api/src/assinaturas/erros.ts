@@ -29,3 +29,9 @@ export class ErroDoStripe extends ErroDeDominio {
   readonly status = 502;
   readonly titulo = "Não foi possível falar com o Stripe agora";
 }
+
+export class SessaoSimuladaNaoEncontrada extends ErroDeDominio {
+  readonly codigo = "sessao_simulada_nao_encontrada";
+  readonly status = 404;
+  readonly titulo = "Esta página do Stripe simulado não existe mais";
+}

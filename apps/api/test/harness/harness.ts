@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { inject, vi } from "vitest";
 import { criarApp } from "../../src/app.ts";
 import { aplicarMigracoes } from "../../src/banco/migrar.ts";
+import { criarGoogleSimulado } from "../../src/contas/index.ts";
 import { LIMITES_PADRAO } from "../../src/contas/limite-tentativas.ts";
 import { criarLogger } from "../../src/logs.ts";
 import type { Portas } from "../../src/portas.ts";
@@ -56,8 +57,11 @@ export const criarHarness = async (
     contas: contasExtra = {},
     limitesTentativas = LIMITES_TESTE,
     google = false,
+    simulado = false,
   }: {
     google?: boolean;
+    // Modo `PROVEDORES_SIMULADOS`: Google e Stripe simulados no lugar dos fakes de porta.
+    simulado?: boolean;
     urlApi?: string;
     agora?: () => Date;
     contarEmpresas?: (contaId: string) => Promise<number>;
@@ -90,6 +94,8 @@ export const criarHarness = async (
   });
   const log = criarLogger("info", destino);
 
+  const googleSimulado = simulado ? criarGoogleSimulado() : undefined;
+  const desfazerFetchSimulado = googleSimulado?.instalar();
   const email = criarEmailFake();
   const cnpj = criarCnpjFake();
   const stripe = criarStripeFake();
@@ -109,6 +115,7 @@ export const criarHarness = async (
     limitesTentativas,
     agora,
     contarEmpresas,
+    provedoresSimulados: googleSimulado && { google: googleSimulado },
     provedoresSociais: google
       ? { google: { clientId: "id-de-teste", clientSecret: "segredo-de-teste" } }
       : undefined,
@@ -227,6 +234,7 @@ export const criarHarness = async (
     logs: () => linhasDeLog.flatMap((l) => l.split("\n").filter(Boolean)).map((l) => JSON.parse(l)),
     encerrar: async () => {
       googleFake?.restaurar();
+      desfazerFetchSimulado?.();
       await sql.end();
     },
   };

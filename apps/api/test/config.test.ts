@@ -20,6 +20,47 @@ describe("carregarConfig", () => {
       TERMOS_USO_VERSAO: "1",
       POLITICA_PRIVACIDADE_VERSAO: "1",
       PROXY_CONFIAVEL: false,
+      PROVEDORES_SIMULADOS: true,
+    });
+  });
+
+  describe("provedores simulados", () => {
+    const simulados = (env: Record<string, string>) =>
+      carregarConfig({ ...base, ...env }).PROVEDORES_SIMULADOS;
+
+    it("ligam por padrão em desenvolvimento e desligam em produção", () => {
+      expect(simulados({})).toBe(true);
+      expect(simulados({ NODE_ENV: "development" })).toBe(true);
+      expect(simulados({ NODE_ENV: "production" })).toBe(false);
+    });
+
+    it("não ligam sozinhos quando há credenciais reais, mas ligam se pedido", () => {
+      const google = { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "segredo" };
+      expect(simulados(google)).toBe(false);
+      expect(
+        simulados({
+          STRIPE_SECRET_KEY: "sk_test_abc",
+          STRIPE_WEBHOOK_SECRET: "whsec_abc",
+          STRIPE_PRECO_PRO: "price_abc",
+        }),
+      ).toBe(false);
+      expect(simulados({ ...google, PROVEDORES_SIMULADOS: "true" })).toBe(true);
+    });
+
+    it("desligam com false e vazio vale como ausente", () => {
+      expect(simulados({ PROVEDORES_SIMULADOS: "false" })).toBe(false);
+      expect(simulados({ PROVEDORES_SIMULADOS: "" })).toBe(true);
+    });
+
+    it("a API recusa subir com o modo ligado em produção", () => {
+      expect(() =>
+        carregarConfig({ ...base, NODE_ENV: "production", PROVEDORES_SIMULADOS: "true" }),
+      ).toThrow(/PROVEDORES_SIMULADOS/);
+      expect(simulados({ NODE_ENV: "production", PROVEDORES_SIMULADOS: "false" })).toBe(false);
+    });
+
+    it("rejeita valor que não é true nem false", () => {
+      expect(() => carregarConfig({ ...base, PROVEDORES_SIMULADOS: "1" })).toThrow();
     });
   });
 

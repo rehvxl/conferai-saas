@@ -41,7 +41,8 @@ createServer(async (req, res) => {
     json(status, { type: `urn:conferai:problema:${codigo}`, title: codigo, status, codigo });
   const tokenValido = corpo.token === "valido";
 
-  if (req.method === "GET" && pathname === "/contas/provedores") return json(200, { google: true });
+  if (req.method === "GET" && pathname === "/contas/provedores")
+    return json(200, { google: true, simulado: false });
   if (req.method === "GET" && pathname === "/contas/eu")
     return (req.headers.cookie ?? "").includes(SESSAO)
       ? json(200, conta)

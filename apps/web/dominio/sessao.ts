@@ -26,7 +26,7 @@ export const obterProvedores = async (): Promise<Provedores> => {
   } catch {
     // A tela de acesso não depende do Google para funcionar.
   }
-  return { google: false };
+  return { google: false, simulado: false };
 };
 
 // Guarda do painel: sem sessão vai a Entrar; Conta sem aceite da versão vigente dos termos (a do Google

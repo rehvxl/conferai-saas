@@ -93,7 +93,16 @@ const CampoSenha = ({
 
 // Entrar com o Google: o botão não leva a marca do Google (sem logo de terceiros no protótipo). Só existe
 // quando a API tem as credenciais do Google (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`).
-const BotaoGoogle = ({ rotulo, proximo }: { rotulo: string; proximo?: string }) => {
+const BotaoGoogle = ({
+  rotulo,
+  proximo,
+  simulado,
+}: {
+  rotulo: string;
+  proximo?: string;
+  // Modo de desenvolvimento: o botão leva a uma tela de consentimento local, não ao Google.
+  simulado?: boolean;
+}) => {
   const [indo, setIndo] = useState(false);
   const [falhou, setFalhou] = useState(false);
   return (
@@ -116,6 +125,11 @@ const BotaoGoogle = ({ rotulo, proximo }: { rotulo: string; proximo?: string }) 
       >
         {rotulo}
       </Botao>
+      {simulado && (
+        <p className="texto-legenda text-grafite">
+          Google simulado: o botão abre uma tela local de desenvolvimento, sem credenciais reais.
+        </p>
+      )}
     </>
   );
 };
@@ -159,7 +173,13 @@ const RotuloDoAceite = (
 
 // ---- A1 Cadastro -------------------------------------------------------------------------------
 
-export const FormularioCadastro = ({ google }: { google: boolean }) => {
+export const FormularioCadastro = ({
+  google,
+  googleSimulado,
+}: {
+  google: boolean;
+  googleSimulado?: boolean;
+}) => {
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -213,7 +233,7 @@ export const FormularioCadastro = ({ google }: { google: boolean }) => {
       </Titulo>
       {google && (
         <>
-          <BotaoGoogle rotulo="Continuar com o Google" />
+          <BotaoGoogle rotulo="Continuar com o Google" simulado={googleSimulado} />
           <Separador>ou use e-mail e senha</Separador>
         </>
       )}
@@ -468,10 +488,12 @@ export const ConfirmarEmail = ({ token }: { token?: string }) => {
 
 export const FormularioEntrar = ({
   google,
+  googleSimulado,
   erroDoGoogle,
   proximo,
 }: {
   google: boolean;
+  googleSimulado?: boolean;
   // Código `?error=` do retorno do Google, quando a tentativa não se completou.
   erroDoGoogle?: string;
   proximo?: string;
@@ -536,7 +558,11 @@ export const FormularioEntrar = ({
       {erroDoGoogle && <AvisoDoGoogle erro={erroDoGoogle} />}
       {google && (
         <>
-          <BotaoGoogle rotulo="Entrar com o Google" proximo={proximo && destino} />
+          <BotaoGoogle
+            rotulo="Entrar com o Google"
+            proximo={proximo && destino}
+            simulado={googleSimulado}
+          />
           <Separador>ou use e-mail e senha</Separador>
         </>
       )}

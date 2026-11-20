@@ -20,6 +20,7 @@ import {
   TokenInvalido,
   traduzirErroDoAuth,
 } from "./erros.ts";
+import { urlDoConsentimentoSimulado } from "./google-simulado.ts";
 import { type AcaoLimite, ipDaRequisicao } from "./limite-tentativas.ts";
 import { exigirSessao, type SessaoDaConta } from "./sessao.ts";
 import { registrarAceiteDosTermos, termosPendentes } from "./termos.ts";
@@ -301,11 +302,14 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     return c.body(null, 204);
   });
 
-  app.openapi(rotas.provedores, (c) => c.json({ google: c.get("contas").googleAtivo }, 200));
+  app.openapi(rotas.provedores, (c) => {
+    const { googleAtivo, simulado } = c.get("contas");
+    return c.json({ google: googleAtivo, simulado }, 200);
+  });
 
   app.openapi(rotas.entrarComGoogle, async (c) => {
     const { proximo } = c.req.valid("json");
-    const { urlWeb, googleAtivo } = c.get("contas");
+    const { urlWeb, googleAtivo, simulado } = c.get("contas");
     if (!googleAtivo) throw new ProvedorIndisponivel();
     const destino = proximo ?? "/empresas";
     const { headers, response } = await auth(c)
@@ -326,7 +330,10 @@ export const registrarContas = (app: OpenAPIHono<Ambiente>) => {
     // O cookie de `state` do OAuth tem de voltar ao navegador para o callback validar.
     repassarCookies(c, headers);
     if (!response.url) throw new ProvedorIndisponivel();
-    return c.json({ url: response.url }, 200);
+    return c.json(
+      { url: simulado ? urlDoConsentimentoSimulado(response.url, urlWeb) : response.url },
+      200,
+    );
   });
 
   // O callback do Google é o único endpoint do handler do Better Auth exposto. As demais rotas dele

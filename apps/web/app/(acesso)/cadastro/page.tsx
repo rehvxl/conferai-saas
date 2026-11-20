@@ -5,6 +5,6 @@ import { obterProvedores } from "../../../dominio/sessao";
 export const metadata: Metadata = { title: "Criar Conta" };
 
 export default async function Cadastro() {
-  const { google } = await obterProvedores();
-  return <FormularioCadastro google={google} />;
+  const { google, simulado } = await obterProvedores();
+  return <FormularioCadastro google={google} googleSimulado={simulado} />;
 }
