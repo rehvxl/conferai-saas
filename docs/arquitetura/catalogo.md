@@ -14,4 +14,6 @@ Itens por Empresa atendida. Código em `apps/api/src/catalogo/`.
 
 **Estado da Classificação (provisório, #30).** O estado real virá do módulo `classificacao`. Até lá todo Item está **sem Classificação**: `estado` é sempre `sem-classificacao`, filtrar por `sugerida`, `a-revisar` ou `confirmada` devolve lista vazia, e só `semClassificacao` conta. Os pontos a trocar na #30 estão marcados em `servico.ts` (`ESTADO_ATUAL`, `contagemDe`, `noEstado`). Na web, com a API ligada, a lista, a busca, os filtros, o cadastro, a edição e a exclusão são reais; o estado, a base legal e as ações de Classificação (sugerir, confirmar, corrigir) continuam ilustrativos, com um aviso na tela, até a #30.
 
-**Fora deste módulo (por ora).** Importação de planilha (#29), limite de Itens por Plano (não existe) e a Classificação (#30).
+**Importação de planilha (#29).** Mora no módulo `importacao` ([`importacao.md`](importacao.md)), que cria os Itens por `cadastrarEmLote(contaId, empresaId, itens)`: o catálogo confere a Empresa arquivada e a duplicidade (mesma descrição, sem acento nem caixa, e mesmo código), grava tudo numa transação e devolve um resultado por entrada. Itens importados nascem sem Classificação.
+
+**Fora deste módulo (por ora).** Limite de Itens por Plano (não existe) e a Classificação (#30).

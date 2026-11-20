@@ -25,13 +25,17 @@ export const normalizarCodigoDoItem = (tipo: "mercadoria" | "servico", codigo: s
 export const mensagemDoCodigoInvalido = (tipo: "mercadoria" | "servico") =>
   `O ${tipo === "servico" ? "NBS" : "NCM"} tem ${digitosDoCodigo[tipo]} dígitos. Confira ou deixe em branco.`;
 
-const descricao = z.string().trim().min(1, "Informe a descrição do Item").max(500);
+const descricao = z
+  .string()
+  .trim()
+  .min(1, "Informe a descrição do Item")
+  .max(500, "A descrição tem no máximo 500 caracteres");
 const unidade = z
   .string()
   .trim()
   .toUpperCase()
   .min(1, "Informe a unidade")
-  .max(10)
+  .max(10, "A unidade tem no máximo 10 caracteres")
   .meta({ example: "UN" });
 const codigo = z
   .string()
