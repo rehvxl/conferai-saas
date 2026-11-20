@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Baixa o commit fixado da calculadora oficial, gera o banco SQLite com o Flyway e empacota o JAR.
-# Usa o Java local da versão exata exigida (RTC_JAVA); sem ele, cai para Docker (eclipse-temurin). Saída em .oraculo/.
+# Usa o Java local da versão exigida pelo pom (RTC_JAVA); sem ele, cai para Docker (eclipse-temurin). Saída em .oraculo/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
@@ -26,7 +26,7 @@ mkdir -p "$RTC/calculadora/db"
 
 PASSOS='./mvnw -q --batch-mode --errors -Dmaven.repo.local="$M2" flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf && ./mvnw -q --batch-mode --errors -Dmaven.repo.local="$M2" clean package -DskipTests'
 
-# O Lombok do commit fixado só compila no Java da versão exata (RTC_JAVA); RTC_JAVA_HOME força outro JDK.
+# Exige o Java do pom (RTC_JAVA, hoje 25); com vários JDKs, RTC_JAVA_HOME força o certo.
 if [ -n "${RTC_JAVA_HOME:-}" ]; then
   export JAVA_HOME=$RTC_JAVA_HOME PATH="$RTC_JAVA_HOME/bin:$PATH"
 fi

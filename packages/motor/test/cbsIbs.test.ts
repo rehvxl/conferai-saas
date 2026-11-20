@@ -76,6 +76,45 @@ describe("calcularCbsIbs", () => {
     });
   });
 
+  it("arredonda a alíquota efetiva a 4 casas e é ela que multiplica a base", () => {
+    const r = calcularCbsIbs(
+      {
+        cst: "200",
+        cClassTrib: "200003",
+        data: "2027-03-10",
+        baseCalculo: "1000000.00",
+        aliquotasNominais: { cbs: "8.8123", ibsEstadual: "0", ibsMunicipal: "0" },
+      },
+      tabelas,
+    );
+    // 8,8123% × 40% = 3,52492% → publicada 3,5249%; sem a política nova daria 35249.20
+    expect(r && paraSaida(r).cbs).toEqual({
+      aliquota: "8.8123",
+      pRedAliq: "60.00",
+      pAliqEfet: "3.5249",
+      valor: "35249.00",
+    });
+  });
+
+  it("soma o vIBS dos valores já arredondados", () => {
+    const r = calcularCbsIbs(
+      {
+        cst: "200",
+        cClassTrib: "200003",
+        data: "2027-03-10",
+        baseCalculo: "12.00",
+        aliquotasNominais: { cbs: "0", ibsEstadual: "0.5", ibsMunicipal: "0.5" },
+      },
+      tabelas,
+    );
+    // 12 × 0,5% × 40% = 0,024 → 0,02 cada; antes, o vIBS (0,048) saía 0,05
+    expect(r && paraSaida(r)).toMatchObject({
+      vIBS: "0.04",
+      ibsEstadual: { valor: "0.02" },
+      ibsMunicipal: { valor: "0.02" },
+    });
+  });
+
   it("usa a alíquota de referência das tabelas antes de 2027", () => {
     const r = calcularCbsIbs(
       { cst: "200", cClassTrib: "200003", data: "2026-06-15", baseCalculo: "1000.00" },
@@ -100,13 +139,13 @@ describe("avaliar", () => {
   it("respeita precedência e parênteses", () => {
     expect(avaliar("(1+2)*3-4/2", {}).toString()).toBe("7");
   });
-  it("arredonda o resultado a 8 casas em HALF_EVEN", () => {
-    expect(avaliar("x", { x: v("0.123456785") }).toString()).toBe("0.123456785"); // variável pura não arredonda
-    expect(avaliar("x*1", { x: v("0.123456785") }).toString()).toBe("0.12345678"); // meio: vai para o par
-    expect(avaliar("x*1", { x: v("0.123456775") }).toString()).toBe("0.12345678");
+  it("não arredonda soma, subtração nem multiplicação", () => {
+    expect(avaliar("x*x", { x: v("0.123456789") }).toString()).toBe("0.015241578750190521");
+    expect(avaliar("x-0.000000000001", { x: v("0.1") }).toString()).toBe("0.099999999999");
   });
-  it("divide com 34 dígitos significativos", () => {
-    expect(avaliar("1/3*3", {}).toString()).toBe("1");
+  it("divide com 34 dígitos significativos em HALF_EVEN", () => {
+    expect(avaliar("1/3", {}).toString()).toBe("0.3333333333333333333333333333333333");
+    expect(avaliar("2/3", {}).toString()).toBe("0.6666666666666666666666666666666667");
   });
   it("rejeita variável desconhecida e divisão por zero", () => {
     expect(() => avaliar("a+1", {})).toThrow(/desconhecida/);

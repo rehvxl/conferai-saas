@@ -58,7 +58,8 @@ Regras que valem para todo código do Conferai. Decisões de arquitetura e seus 
 
 ## Dinheiro e cálculo
 
-- Valores e alíquotas com `decimal.js`, 8 casas, arredondamento HALF_EVEN, igual ao motor da Receita. Nunca `number` para dinheiro.
+- Valores e alíquotas com `decimal.js`. Nunca `number` para dinheiro.
+- Política numérica igual à do motor da Receita na versão do oráculo (ADR 0007): conta exata (só a divisão tem limite, 34 dígitos) e **um único arredondamento HALF_EVEN por número publicado**, na casa do leiaute: valor com 2 casas, alíquota e percentual com até 4. O número publicado é o que entra na conta seguinte (base a 2 casas, alíquota efetiva a 4, `vIBS` = soma dos valores já arredondados). Não existe "precisão interna" de escala fixa; ninguém arredonda fora de `packages/motor/src/decimal.ts`.
 - No banco, valores em `numeric`; nunca `float`.
 - Datas de vigência são datas civis (sem hora); instantes são UTC.
 

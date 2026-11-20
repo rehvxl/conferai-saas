@@ -1,4 +1,12 @@
-import { decimal, dividirPorCem, multiplicarPorCem, type Valor, ZERO } from "./decimal.ts";
+import {
+  arredondarValorFiscal,
+  decimal,
+  dividirPorCem,
+  multiplicarPorCem,
+  publicarAliquota,
+  type Valor,
+  ZERO,
+} from "./decimal.ts";
 import { CalculoForaDoEscopo, RegistroNaoEncontrado } from "./erros.ts";
 import { avaliar } from "./expressao.ts";
 import { type Data, type TabelasCbsIbs, TRIBUTO_ID, type Tributo, vigenteEm } from "./tabelas.ts";
@@ -51,6 +59,7 @@ export function calcularCbsIbs(
     cbs: cbs.resultado,
     ibsEstadual: ibsEstadual.resultado,
     ibsMunicipal: ibsMunicipal.resultado,
+    // Soma dos valores já publicados (2 casas), não do exato.
     ibs: ibsEstadual.resultado.tributoDevido.plus(ibsMunicipal.resultado.tributoDevido),
   };
 }
@@ -147,22 +156,27 @@ function calcularTributo(
   } else if (tratamento.expressaoAliquota?.trim()) {
     aliquota = avaliar(tratamento.expressaoAliquota, { ...variaveis, aliquota: aliquotaTabela });
   }
+  // Política numérica (ADR 0007): cada número publicado é arredondado uma vez e é ele que segue na conta.
+  if (aliquota !== null && aliquotaDivididaPorCem) aliquota = publicarAliquota(aliquota);
   variaveis.aliquota = aliquota ?? ZERO;
 
   let aliquotaEfetiva: Valor | null = null;
   if (tratamento.expressaoAliquotaEfetiva?.trim()) {
     aliquotaEfetiva = avaliar(tratamento.expressaoAliquotaEfetiva, variaveis);
+    if (aliquotaDivididaPorCem) aliquotaEfetiva = publicarAliquota(aliquotaEfetiva);
   }
   variaveis.aliquotaEfetiva = aliquotaEfetiva ?? ZERO;
 
-  let baseCalculo = avaliar(tratamento.expressaoBaseCalculo, variaveis);
+  let baseCalculo = arredondarValorFiscal(avaliar(tratamento.expressaoBaseCalculo, variaveis));
   if (baseCalculo.isNegative()) baseCalculo = ZERO;
   variaveis.baseCalculo = baseCalculo;
 
-  const tributoCalculado = avaliar(tratamento.expressaoTributoCalculado, variaveis);
+  const tributoCalculado = arredondarValorFiscal(
+    avaliar(tratamento.expressaoTributoCalculado, variaveis),
+  );
   variaveis.tributoCalculado = tributoCalculado;
   const tributoDevido = tratamento.expressaoTributoDevido?.trim()
-    ? avaliar(tratamento.expressaoTributoDevido, variaveis)
+    ? arredondarValorFiscal(avaliar(tratamento.expressaoTributoDevido, variaveis))
     : null;
 
   if (!situacao.inGrupoIbsCbs) return null;

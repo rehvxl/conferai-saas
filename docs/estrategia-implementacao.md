@@ -18,7 +18,7 @@ Um `docker compose` sobe o que é serviço; as aplicações rodam em modo de des
 | Anthropic | Chave real de desenvolvimento com limite de gasto baixo; testes usam fake |
 | Fonte de CNPJ | API pública real em desenvolvimento; testes usam fake |
 | Receita Federal | Endpoints públicos reais e scripts do GitHub; testes usam fake e fixtures |
-| JAR oficial (oráculo) | Java 21 local ou container, só para os testes diferenciais do motor |
+| JAR oficial (oráculo) | Java 25 local ou container, só para os testes diferenciais do motor |
 | App (onda 4) | Expo com simulador iOS e emulador Android |
 
 Testes automatizados nunca chamam serviço externo real: usam os fakes definidos em `CODING_STANDARDS.md`.

@@ -1,17 +1,16 @@
-import { arredondarInterno, decimal, type Valor } from "./decimal.ts";
+import { decimal, dividir, type Valor } from "./decimal.ts";
 import { ExpressaoInvalida } from "./erros.ts";
 
 // Fórmulas ficam nas tabelas oficiais (colunas TRTR_EXPRESSAO_*) como aritmética JEXL.
 // Aqui só o subconjunto que elas usam: números, variáveis, + - * / e parênteses.
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(.))/y;
 
-/** Mesma regra de `AvaliadorExpressaoAritmetica.evaluate` do JAR. */
+/** Mesma regra de `AvaliadorExpressaoAritmetica.evaluate` do JAR: conta exata, só a divisão tem limite (34 dígitos). */
 export function avaliar(expressao: string, variaveis: Readonly<Record<string, Valor>>): Valor {
   const texto = expressao.trim();
-  // Expressão que é só o nome de uma variável devolve o valor sem arredondar.
   const direta = variaveis[texto];
   if (direta !== undefined) return direta;
-  return arredondarInterno(new Analisador(texto, variaveis).resolver());
+  return new Analisador(texto, variaveis).resolver();
 }
 
 class Analisador {
@@ -61,7 +60,7 @@ class Analisador {
       const d = this.unario();
       if (op === "/" && d.isZero())
         throw new ExpressaoInvalida(`divisão por zero em "${this.texto}"`);
-      v = op === "*" ? v.times(d) : v.div(d);
+      v = op === "*" ? v.times(d) : dividir(v, d);
     }
     return v;
   }

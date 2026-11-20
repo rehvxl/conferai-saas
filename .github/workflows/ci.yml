@@ -31,11 +31,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      # Java 21 é o RTC_JAVA de versao.env; mantenha os dois iguais.
+      # Java 25 é o RTC_JAVA de versao.env; mantenha os dois iguais.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - uses: actions/cache@v4
         with:
           path: packages/motor/.oraculo
