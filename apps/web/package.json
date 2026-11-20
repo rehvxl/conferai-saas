@@ -10,7 +10,9 @@
     "catalogo:build": "ladle build",
     "catalogo:testar": "ladle build && playwright test",
     "catalogo:visual": "bash scripts/visual-docker.sh",
-    "a11y": "node scripts/axe.mjs"
+    "a11y": "node scripts/axe.mjs",
+    "prototipos:testar": "next build && playwright test -c playwright.prototipos.config.ts",
+    "prototipos:visual": "bash scripts/visual-prototipos-docker.sh"
   },
   "dependencies": {
     "@conferai/ui-tokens": "workspace:*",

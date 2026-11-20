@@ -45,6 +45,32 @@ jobs:
             apps/web/playwright-report
           retention-days: 7
 
+  # Protótipos das telas da onda 1 (issue #15): `next build`, axe em toda tela e estado nos dois temas em
+  # 1280 e 390 px, testes de teclado e regressão visual contra as imagens de
+  # apps/web/testes/referencias-prototipos (geradas em Linux x64 por
+  # `pnpm --filter @conferai/web prototipos:visual atualizar`).
+  prototipos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @conferai/web exec next build
+      - run: pnpm --filter @conferai/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @conferai/web exec playwright test -c playwright.prototipos.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: prototipos-resultados
+          path: |
+            apps/web/test-results-prototipos
+            apps/web/playwright-report-prototipos
+          retention-days: 7
+
   # Teste diferencial do motor (ADR 0001): constrói o JAR oficial do commit fixado em
   # packages/motor/oraculo/versao.env, gera a bateria e compara caso a caso com o motor em TypeScript.
   motor-oraculo:

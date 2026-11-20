@@ -1,0 +1,55 @@
+# Protótipos das telas da onda 1
+
+Issue #15, etapa "protótipos de telas" da trilha do ADR 0006. São **rotas reais** do `apps/web`, construídas com os componentes base (`apps/web/componentes/ui`) e os tokens, com dados fictícios e tipados. Nenhum backend. Estrutura de informação, rotas, atalhos e padrões vêm de `arquitetura-informacao.md`; a forma, do `DESIGN.md`. A revisão cruzada e as decisões estão em `revisao-cruzada-prototipos-onda1.md`.
+
+Entregue em três PRs por grupo de telas: acesso e Conta e Plano (com a base: dados, painel e componentes), Empresas atendidas e Itens, e Simulação, tabelas, avisos e administração.
+
+Para navegar: `pnpm --filter @conferai/web dev` e abrir `/prototipos`, o índice com toda tela e o estado de região de cada uma (`?simular=carregando`, `vazio`, `erro`, `limite`, `desatualizadas`, e os próprios de cada tela, como `pagamento-pendente` em Plano e uso).
+
+## Telas
+
+| Grupo | Telas | Rotas |
+|---|---|---|
+| Acesso | A1 a A6 | `/cadastro`, `/cadastro/termos`, `/confirmar-email`, `/entrar`, `/recuperar-senha`, `/redefinir-senha?token=` |
+| Empresas atendidas | E1 a E4 | `/empresas`, `/empresas/nova`, `/empresas/:empresaId`, `/empresas/:empresaId/dados` |
+| Itens e Classificação | I1 a I6 | `/empresas/:empresaId/itens` (lista com painel, `?item=`), `.../itens/:itemId`, `.../itens/novo`, `.../itens/importar`, `.../itens/importar/:importacaoId`, `/classificacao` |
+| Simulação | S1 a S5 | `.../simulacoes`, `.../simulacoes/nova`, `/simulacao`, `.../simulacoes/:simulacaoId` (`?visao=memoria`), `.../simulacoes/:simulacaoId/comparar` |
+| Tabelas e Versões | T1 a T6 | `/tabelas`, `/tabelas/:tabela` (`?versao=`, `?em=`), `/tabelas/:tabela/:codigo`, `/tabelas/versoes`, `/tabelas/versoes/comparar?de=&para=`, `/tabelas/versoes/:versaoId/impacto` |
+| Avisos | N1 | `/avisos` |
+| Conta e Plano | C1 a C5 | `/conta`, `/conta/plano`, `/conta/dados`, `/conta/dados/excluir`, `/conta/preferencias` |
+| Administração | AD1, AD2 | `/admin/contas`, `/admin/uso` (só o dono; outra Conta vê "não encontrado") |
+
+Fora do que esta etapa desenhou, por decisão da própria arquitetura de informação: **T7** (Simples Nacional, onda 4), as abas Transição (onda 2) e Auditorias (onda 3, com a marca Pro do D8), C6 (chaves de API, onda 4), AD3 (sincronização, reservada) e o P6. `/termos` e `/privacidade` existem só como marcador: o texto é redigido pelo projeto e passa por revisão jurídica, e não se inventa aqui.
+
+## Como ligar o backend sem refazer a interface
+
+1. **Uma porta de dados.** As telas só leem dados por `apps/web/dominio/fonte.ts` (funções assíncronas: `listarEmpresas`, `listarItens`, `obterSimulacao`, `consultarTabela`...). Hoje ela lê `dominio/fixtures.ts` (que reexporta `dominio/ilustrativo/`), marcado "dados ilustrativos". No ticket de integração cada função passa a chamar o cliente tipado gerado dos contratos Zod, com a mesma assinatura, e `fixtures.ts` e `ilustrativo/` saem.
+2. **Tipos de domínio.** `dominio/tipos.ts` descreve o que as telas consomem (termos do `GLOSSARY.md`; dinheiro e alíquota em texto decimal, nunca `number`). Na integração viram `z.infer` dos esquemas de `@conferai/contratos`.
+3. **Páginas finas, telas de cliente.** Cada `page.tsx` lê `params` e `searchParams`, chama a `fonte` e entrega dados serializáveis a um componente `"use client"` em `componentes/telas/`. Estado na URL (filtro, busca, ordenação, página, `?item=`, `?versao=`) é a fonte do que a página pede; a busca com pausa e o histórico (`push` ao abrir o painel, `replace` ao filtrar) já seguem a regra 5.1.
+4. **Regra da Classificação.** `dominio/transicoes.ts` (confirmar, reabrir, corrigir, manter confirmada, sugerir) é a regra que o módulo `classificacao` vai ter; hoje roda no navegador, com teste unitário. Na integração cada transição vira uma chamada de caso de uso e a tela recarrega.
+5. **O que sai na integração:** a pasta `prototipo/` (`?simular=`, `ControlesPrototipo`, índice `/prototipos`), `dominio/fixtures.ts` com `dominio/ilustrativo/` e os `setTimeout` que fazem as vezes da IA, do worker e do motor. Os estados de região viram `loading.tsx`, `error.tsx`, resultado vazio e o Plano da Conta; os componentes `RegiaoComEstados`, `AvisoLimitePlano` e `AvisoTabelasDesatualizadas` ficam.
+6. **Preferências** (C5) guardam no navegador e aplicam o tema no `html` e a densidade no painel; na integração a escolha fica na Conta e vem no primeiro render, sem piscar.
+
+## Componentes novos em `componentes/ui` (com história no Ladle, grupo "Painel")
+
+`MenuSuspenso`, `NavegacaoAbas` (abas que são rotas), `FiltroEstados`, `Paginacao`, `CabecalhoPagina`, `FaixaTarefa`, `CampoArquivo`, `AreaTexto` (em `campo.tsx`), `Definicoes`, `MedidorUso`, `HistoricoEventos`, `SeloMudanca`, `DialogoAtalhos`. Mudanças em componentes existentes: `BlocoRastreabilidade` aceita `extras` e dispensa base legal, origem e estado quando o resultado tem vários Itens (Simulação); `Tabela` fixa a primeira coluna no celular e só gruda o cabeçalho quando a região rola; `Botao asChild` deixou de quebrar com o ícone de carregando; módulos com estado ganharam `"use client"`.
+
+Composições de tela (não são base): `componentes/painel/` (barra superior, paleta, atalhos, preferências, regiões com estados), `componentes/itens/painel-do-item.tsx` e `componentes/telas/`.
+
+## Verificação
+
+- `pnpm --filter @conferai/web prototipos:testar`: `next build` e Playwright (`playwright.prototipos.config.ts`). O manifesto `prototipo/rotas.ts` é a lista de telas e estados; tela nova entra lá e passa a ser conferida.
+- **axe** (WCAG 2.0, 2.1 e 2.2, A e AA) em toda tela e estado, claro e escuro, a 1280 px, e em toda tela a 390 px; mais uma conferência por elemento de que nada passa da borda da janela no celular fora de região que rola.
+- **Teclado** (`prototipos.teclado.spec.ts`): Ctrl/⌘ K e troca de Empresa na mesma seção sem CNPJ na URL, `?`, `g` e letra, Preferências desligando os atalhos, Enter e Esc no painel, `c` e `r` só no Item aberto, `j k x /`, Shift+C, Shift+E, desfazer da exclusão, limite do Plano, formulários.
+- **Regressão visual** (`prototipos.visual.spec.ts`): nove telas nos dois temas a 1280 px e quatro a 390 px, em Linux. Imagens novas ou mudadas: `pnpm --filter @conferai/web prototipos:visual atualizar` (Docker) e revisar o diff no PR.
+- `pnpm --filter @conferai/web test`: transições da Classificação e validade dos CNPJs de exemplo.
+
+## Decisões visuais das telas do painel
+
+Valem para as telas desta etapa e entram no `DESIGN.md` com a aprovação (o arquivo não foi tocado neste PR):
+
+- **Densidade:** o painel e o acesso usam os 36 px padrão; só as páginas públicas usam a confortável, e o contêiner delas, não o `body`, a declara.
+- **Tabela no celular:** a coluna que nomeia a linha fica fixa à esquerda e o resto rola dentro da região focável; o cabeçalho só gruda quando a região rola na vertical.
+- **Dica de atalho:** aparece no texto do botão e some abaixo de 640 px; o atalho segue em `aria-keyshortcuts` e na lista (`?`).
+- **Estados de região:** toda região com dados mostra carregando, vazio, vazio de filtro, erro, limite do Plano e tabelas possivelmente desatualizadas com os mesmos componentes (`EstadoRegiao`, `AvisoLimitePlano`, `AvisoTabelasDesatualizadas`).
+- **Sem cartão, sem sombra:** nenhuma tela usa cartão; estrutura vem de filete, preenchimento e alinhamento, e os números e códigos ficam em mono tabular à direita.

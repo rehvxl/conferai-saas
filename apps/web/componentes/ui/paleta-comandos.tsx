@@ -1,3 +1,5 @@
+"use client";
+
 import { Command } from "cmdk";
 import { Dialog, VisuallyHidden } from "radix-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";

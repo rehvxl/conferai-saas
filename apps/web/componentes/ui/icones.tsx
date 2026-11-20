@@ -107,3 +107,22 @@ export const IconeCadeado = (p: Props) => (
     <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
   </Base>
 );
+
+export const IconeMais = (p: Props) => (
+  <Base {...p}>
+    <path d="M8 3v10M3 8h10" />
+  </Base>
+);
+
+export const IconeAlterado = (p: Props) => (
+  <Base {...p}>
+    <path d="M3 6h10M3 10h10M10 3 13 6M6 13l-3-3" />
+  </Base>
+);
+
+export const IconeArquivo = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 1.75h5l3 3v9.5H4z" />
+    <path d="M9 1.75v3h3" />
+  </Base>
+);

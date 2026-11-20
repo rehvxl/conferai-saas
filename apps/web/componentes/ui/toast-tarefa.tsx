@@ -1,3 +1,5 @@
+"use client";
+
 import { Progress, Toast } from "radix-ui";
 import type { ReactNode } from "react";
 import { Botao } from "./botao";

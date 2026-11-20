@@ -1,3 +1,5 @@
+"use client";
+
 import { AlertDialog } from "radix-ui";
 import { type ReactNode, useId, useState } from "react";
 import { Botao } from "./botao";

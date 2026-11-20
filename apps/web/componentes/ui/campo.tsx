@@ -1,6 +1,15 @@
+"use client";
+
 import { Command } from "cmdk";
 import { Popover, Checkbox as RCheckbox, Select as RSelect } from "radix-ui";
-import { type InputHTMLAttributes, type ReactNode, type Ref, useId, useState } from "react";
+import {
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
+  useId,
+  useState,
+} from "react";
 import { cn } from "./cn";
 import { mascararCnpj } from "./cnpj";
 import {
@@ -77,6 +86,19 @@ export const CampoTexto = ({ carregando, className, ref, ...props }: CampoTextoP
 
 // Mascara enquanto digita; o valor devolvido já tem pontuação. Letras e números só nas 12 primeiras
 // posições, que é o que o formato alfanumérico do CNPJ permite.
+type AreaTextoProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: Ref<HTMLTextAreaElement>;
+};
+
+export const AreaTexto = ({ className, ref, rows = 3, ...props }: AreaTextoProps) => (
+  <textarea
+    ref={ref}
+    rows={rows}
+    className={cn(classeCampo, "h-auto min-h-24 resize-y py-2", className)}
+    {...props}
+  />
+);
+
 export const CampoCnpj = ({
   value,
   onChange,

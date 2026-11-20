@@ -1,0 +1,261 @@
+// Tipos de domínio da interface da onda 1. Hoje descrevem o que as telas consomem; na integração, os
+// contratos Zod de `@conferai/contratos` passam a ser a fonte e estes tipos viram `z.infer` deles, sem
+// mudar as telas. Termos do `GLOSSARY.md`. Dinheiro e alíquota viajam como texto decimal ("1250.00",
+// "9.0000"), nunca como `number` (CODING_STANDARDS.md, Dinheiro e cálculo).
+import type { BaseLegal } from "../componentes/ui/citacao-base-legal";
+import type { EtapaCalculo } from "../componentes/ui/memoria-calculo";
+import type { EmpresaAtendida as EmpresaDaPaleta } from "../componentes/ui/paleta-comandos";
+import type { Origem } from "../componentes/ui/selo-estado";
+import type { VersaoTabelas } from "../componentes/ui/selo-versao-tabelas";
+
+export type { EventoHistorico } from "../componentes/ui/historico-eventos";
+export type { BaseLegal, EtapaCalculo, Origem, VersaoTabelas };
+
+export type PlanoId = "gratuito" | "pro";
+
+export type BaseLegalComTrecho = BaseLegal & { trecho: string };
+
+// ---- Empresas atendidas ------------------------------------------------------------------------
+
+export type Pendencias = {
+  semClassificacao: number;
+  sugeridas: number;
+  // Subconjunto de `sugeridas` (D5).
+  aRevisar: number;
+  afetadosPorVersao: number;
+};
+
+export type EmpresaAtendida = EmpresaDaPaleta & {
+  nomeFantasia: string;
+  nomeCurto: string;
+  cnae: string;
+  municipio: string;
+  uf: string;
+  situacaoCadastral: "ativa" | "baixada";
+  arquivada: boolean;
+  totalItens: number;
+  pendencias: Pendencias;
+};
+
+export type DadosPublicosDoCnpj = Pick<
+  EmpresaAtendida,
+  "razaoSocial" | "nomeFantasia" | "cnae" | "municipio" | "uf" | "regime" | "situacaoCadastral"
+>;
+
+export type ResultadoConsultaCnpj =
+  | { tipo: "ok"; dados: DadosPublicosDoCnpj }
+  | { tipo: "baixado"; dados: DadosPublicosDoCnpj }
+  | { tipo: "nao-encontrado" }
+  | { tipo: "indisponivel" };
+
+// ---- Itens e Classificação ---------------------------------------------------------------------
+
+export type EstadoDoItem = "sem-classificacao" | "sugerida" | "a-revisar" | "confirmada";
+export type Confianca = "alta" | "média" | "baixa";
+
+export type ClassificacaoDoItem = {
+  // "a revisar" é marca sobre a sugerida, não um estado (D5).
+  estado: "sugerida" | "confirmada";
+  origem: Origem;
+  aRevisar?: { motivo: string };
+  codigos: { ncmNbs: string; cst: string; cClassTrib: string };
+  versao: VersaoTabelas;
+  baseLegal: BaseLegalComTrecho;
+  // Só a IA justifica e tem confiança; a regra da tabela dispensa os dois (44).
+  justificativa?: string;
+  confianca?: Confianca;
+  confirmadaPor?: string;
+  confirmadaEm?: string;
+};
+
+export type EventoDaClassificacao = {
+  em: string;
+  conta: string;
+  acao: string;
+  versaoId: string;
+};
+
+export type Item = {
+  id: string;
+  empresaId: string;
+  descricao: string;
+  tipo: "mercadoria" | "servico";
+  // NCM para mercadoria, NBS para serviço; opcional (31).
+  codigoInformado?: string;
+  unidade: string;
+  // Versão posterior que afeta o Item confirmado (39): marca, não estado.
+  afetadoPorVersaoId?: string;
+  classificacao?: ClassificacaoDoItem;
+  historico: EventoDaClassificacao[];
+};
+
+export const estadoDoItem = (i: Item): EstadoDoItem =>
+  !i.classificacao
+    ? "sem-classificacao"
+    : i.classificacao.estado === "confirmada"
+      ? "confirmada"
+      : i.classificacao.aRevisar
+        ? "a-revisar"
+        : "sugerida";
+
+export type ContagemPorEstado = {
+  todos: number;
+  semClassificacao: number;
+  sugeridas: number;
+  aRevisar: number;
+  confirmadas: number;
+  afetadosPorVersao: number;
+};
+
+export type LinhaRejeitada = { linha: number; motivo: string; conteudo: string };
+
+export type ImportacaoDeItens = {
+  id: string;
+  empresaId: string;
+  arquivo: string;
+  lidas: number;
+  aceitas: number;
+  aceitasSemClassificacao: number;
+  rejeitadas: LinhaRejeitada[];
+};
+
+// ---- Simulação ---------------------------------------------------------------------------------
+
+export type ItemSimulado = {
+  itemId?: string;
+  descricao: string;
+  quantidade: string;
+  valor: string;
+  estado: EstadoDoItem;
+  cClassTrib: string;
+  baseLegal: BaseLegal;
+  cbs: string;
+  ibs: string;
+  is: string;
+  memoria: EtapaCalculo[];
+};
+
+export type Simulacao = {
+  id: string;
+  empresaId?: string;
+  numero: string;
+  criadaEm: string;
+  dataOperacao: string;
+  uf: string;
+  municipio: string;
+  versao: VersaoTabelas;
+  salva: boolean;
+  itens: ItemSimulado[];
+  totais: { cbs: string; ibs: string; is: string; devido: string };
+};
+
+// ---- Tabelas e Versões -------------------------------------------------------------------------
+
+export type NomeTabela = "ncm" | "nbs" | "cst" | "cclasstrib" | "aliquotas" | "fundamentacao-legal";
+
+export type CodigoDaTabela = {
+  tabela: NomeTabela;
+  codigo: string;
+  descricao: string;
+  vigenteDesde: string;
+  baseLegal?: BaseLegalComTrecho;
+  regras: { rotulo: string; valor: string }[];
+  versoesEmQueMuda: string[];
+};
+
+export type VersaoDasTabelas = VersaoTabelas & {
+  // Data civil ISO; `data` (de `VersaoTabelas`) já vem formatada para a tela.
+  dataIso: string;
+  vigente: boolean;
+  resumo: { acrescentados: number; removidos: number; alterados: number };
+  itensConfirmadosAfetados: number;
+  empresasAfetadas: number;
+};
+
+export type MudancaDeCodigo = {
+  tabela: NomeTabela;
+  codigo: string;
+  tipo: "acrescentado" | "removido" | "alterado";
+  antes?: string;
+  depois?: string;
+};
+
+export type ImpactoPorEmpresa = {
+  empresaId: string;
+  razaoSocial: string;
+  cnpj: string;
+  afetados: { itemId: string; descricao: string; cClassTrib: string; resumo: string }[];
+};
+
+// ---- Avisos ------------------------------------------------------------------------------------
+
+export type TipoDeAviso = "versao" | "limite" | "pagamento" | "assinatura";
+
+export type Aviso = {
+  id: string;
+  tipo: TipoDeAviso;
+  titulo: string;
+  texto: string;
+  em: string;
+  lido: boolean;
+  href: string;
+  acao: string;
+};
+
+// ---- Conta, Plano e administração --------------------------------------------------------------
+
+export type Conta = {
+  email: string;
+  nomeEscritorio: string;
+  crc: string;
+  aceiteTermosEm: string;
+  provedores: { nome: string; ligado: boolean }[];
+  dono: boolean;
+};
+
+export type EstadoDaAssinatura =
+  | "gratuito"
+  | "processando"
+  | "pro-ativo"
+  | "pro-cancelado"
+  | "pagamento-pendente"
+  | "conta-de-teste";
+
+export type Assinatura = {
+  plano: PlanoId;
+  estado: EstadoDaAssinatura;
+  proximaCobranca?: string;
+  vigenteAte?: string;
+  prazoDoPagamento?: string;
+  concedidaEm?: string;
+  fimDaConcessao?: string;
+  motivoDaConcessao?: string;
+};
+
+export type Uso = {
+  empresas: { usadas: number; limite: number | null };
+  classificacoes: { usadas: number; limite: number | null };
+  simulacoes: { usadas: number; limite: number | null };
+  renovaEm: string;
+};
+
+export type ContaDoAdmin = {
+  id: string;
+  email: string;
+  plano: PlanoId;
+  origem: "assinatura" | "teste" | "nenhuma";
+  criadaEm: string;
+  usoDeIaNoMes: number;
+  custoDeIaNoMes: string;
+  limiteDeGasto: string;
+  limiteAtingido: boolean;
+};
+
+export type Concessao = {
+  em: string;
+  contaEmail: string;
+  acao: "concedida" | "revogada";
+  plano: PlanoId;
+  motivo: string;
+  por: string;
+};

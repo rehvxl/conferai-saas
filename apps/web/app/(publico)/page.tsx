@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { BlocoRastreabilidade, CabecalhoDoItem } from "../componentes/bloco-rastreabilidade";
-import { Botao } from "../componentes/botao";
-import { CabecalhoPublico } from "../componentes/cabecalho-publico";
-import { RodapePublico } from "../componentes/rodape-publico";
-import { SeloComMoldura } from "../componentes/selo";
+import { BlocoRastreabilidade, CabecalhoDoItem } from "../../componentes/bloco-rastreabilidade";
+import { Botao } from "../../componentes/botao";
+import { CabecalhoPublico } from "../../componentes/cabecalho-publico";
+import { RodapePublico } from "../../componentes/rodape-publico";
+import { SeloComMoldura } from "../../componentes/selo";
 
 export const metadata: Metadata = {
   title: { absolute: "Conferai: Classificação e Simulação com a base legal à vista" },

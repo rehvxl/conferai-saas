@@ -1,3 +1,5 @@
+"use client";
+
 import { Tabs } from "radix-ui";
 import type { ReactNode } from "react";
 import { cn } from "./cn";

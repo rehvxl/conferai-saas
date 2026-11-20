@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className="bg-papel text-tinta" data-densidade="confortavel">
+      <body className="bg-papel text-tinta">
         <a href="#conteudo" className="pular">
           Pular para o conteúdo
         </a>

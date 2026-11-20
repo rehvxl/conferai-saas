@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Botao } from "../../componentes/botao";
-import { CabecalhoPublico } from "../../componentes/cabecalho-publico";
-import { RodapePublico } from "../../componentes/rodape-publico";
+import { Botao } from "../../../componentes/botao";
+import { CabecalhoPublico } from "../../../componentes/cabecalho-publico";
+import { RodapePublico } from "../../../componentes/rodape-publico";
 
 export const metadata: Metadata = {
   title: "Preços",
@@ -84,6 +84,7 @@ export default function Precos() {
                 <Linha rotulo="Simulações por mês" numero>
                   20
                 </Linha>
+                <Linha rotulo="Histórico de Versões das tabelas">Não inclui</Linha>
                 <Linha rotulo="Auditoria">Não inclui</Linha>
                 <div className="border-t border-divisor" />
               </dl>

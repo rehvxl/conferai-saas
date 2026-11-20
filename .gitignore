@@ -22,3 +22,6 @@ apps/web/playwright-report/
 
 # Hallmark (capturas e log locais do sloplint)
 .hallmark/
+
+apps/web/test-results-prototipos/
+apps/web/playwright-report-prototipos/

@@ -1,3 +1,5 @@
+"use client";
+
 import { type ReactNode, useEffect, useRef } from "react";
 import { Botao } from "./botao";
 import { IconeFechar } from "./icones";

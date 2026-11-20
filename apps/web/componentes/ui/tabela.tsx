@@ -1,3 +1,5 @@
+"use client";
+
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { CampoTexto, Checkbox } from "./campo";
 import { cn } from "./cn";
@@ -23,10 +25,15 @@ export const proximaOrdenacao = (atual: Ordenacao, coluna: string): Ordenacao =>
 
 const alinhamento = (c: { tipo?: string }) =>
   c.tipo === "numero"
-    ? "texto-numero text-right"
+    ? "texto-numero whitespace-nowrap text-right"
     : c.tipo === "codigo"
-      ? "texto-codigo text-right"
+      ? "texto-codigo whitespace-nowrap text-right"
       : "texto-tabela text-left";
+
+// No celular a coluna que nomeia a linha fica à vista enquanto a tabela rola na horizontal (a primeira,
+// ou a primeira depois da caixa de marcação). Acima de `sm` não há coluna fixa.
+const fixaNoCelular = (comMarcacao?: unknown) =>
+  `bg-papel max-sm:sticky max-sm:z-[1] max-sm:max-w-40 ${comMarcacao ? "max-sm:left-10" : "max-sm:left-0"}`;
 
 const ehCampo = (alvo: EventTarget) =>
   alvo instanceof HTMLElement && alvo.matches("input, textarea, select, [contenteditable]");
@@ -37,10 +44,12 @@ export const CampoBuscaTabela = ({
   value,
   onChange,
   atalhos = true,
+  placeholder = "Descrição, NCM ou NBS",
 }: {
   value: string;
   onChange: (v: string) => void;
   atalhos?: boolean;
+  placeholder?: string;
 }) => {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -65,7 +74,7 @@ export const CampoBuscaTabela = ({
         ref={ref}
         type="search"
         aria-keyshortcuts={atalhos ? "/" : undefined}
-        placeholder="Descrição, NCM ou NBS"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -106,6 +115,9 @@ export const TabelaDensa = <T,>({
   atalhos?: boolean;
 }) => {
   const [ativa, setAtiva] = useState<string | undefined>();
+  // A linha de cabeçalho só gruda se a região rola na vertical; sem isso `sticky` é ruído (e duas tabelas
+  // na mesma tela viram dois `top: 0`).
+  const rolaNaVertical = alturaMaxima !== "max-h-none";
   const ids = linhas.map(idDa);
   const focavel = ativa && ids.includes(ativa) ? ativa : ids[0];
   const sel = selecionadas ?? new Set<string>();
@@ -140,10 +152,13 @@ export const TabelaDensa = <T,>({
   return (
     <RegiaoRolavel rotulo={rotulo} className={cn("overflow-auto bg-papel", alturaMaxima)}>
       <table className="w-full border-collapse text-left">
-        <thead className="sticky top-0 z-10 bg-papel">
+        <thead className={cn("bg-papel", rolaNaVertical && "sticky top-0 z-10")}>
           <tr className="border-b border-borda">
             {aoSelecionar && (
-              <th scope="col" className="w-10 px-(--celula-x)">
+              <th
+                scope="col"
+                className="w-10 bg-papel px-(--celula-x) max-sm:sticky max-sm:left-0 max-sm:z-10"
+              >
                 <Checkbox
                   aria-label="Selecionar todas as linhas visíveis"
                   checked={
@@ -154,7 +169,7 @@ export const TabelaDensa = <T,>({
                 />
               </th>
             )}
-            {colunas.map((c) => {
+            {colunas.map((c, i) => {
               const direita = c.tipo === "numero" || c.tipo === "codigo";
               const sentido = ordenacao?.coluna === c.id ? ordenacao.sentido : undefined;
               return (
@@ -170,7 +185,11 @@ export const TabelaDensa = <T,>({
                           : "none"
                       : undefined
                   }
-                  className={cn("texto-rotulo text-grafite", direita ? "text-right" : "text-left")}
+                  className={cn(
+                    "texto-rotulo text-grafite",
+                    direita ? "text-right" : "text-left",
+                    i === 0 && fixaNoCelular(aoSelecionar),
+                  )}
                 >
                   {c.ordenavel && aoOrdenar ? (
                     <button
@@ -217,10 +236,10 @@ export const TabelaDensa = <T,>({
                   onFocus={(e) => e.target === e.currentTarget && setAtiva(id)}
                   onKeyDown={(e) => aoTeclar(e, l)}
                   onDoubleClick={() => aoAbrir?.(l)}
-                  className="h-(--linha) scroll-mt-(--linha) border-b border-divisor hover:bg-realce data-[selecionada=true]:bg-realce"
+                  className="group h-(--linha) scroll-mt-(--linha) border-b border-divisor hover:bg-realce data-[selecionada=true]:bg-realce"
                 >
                   {aoSelecionar && (
-                    <td className="w-10 px-(--celula-x)">
+                    <td className="w-10 bg-papel px-(--celula-x) group-hover:bg-realce group-data-[selecionada=true]:bg-realce max-sm:sticky max-sm:left-0 max-sm:z-[1]">
                       <Checkbox
                         aria-label={`Selecionar ${rotuloDaLinha(l)}`}
                         checked={marcada}
@@ -228,10 +247,15 @@ export const TabelaDensa = <T,>({
                       />
                     </td>
                   )}
-                  {colunas.map((c) => (
+                  {colunas.map((c, i) => (
                     <td
                       key={c.id}
-                      className={cn("px-(--celula-x) py-(--celula-y) align-middle", alinhamento(c))}
+                      className={cn(
+                        "px-(--celula-x) py-(--celula-y) align-middle",
+                        alinhamento(c),
+                        i === 0 &&
+                          `${fixaNoCelular(aoSelecionar)} group-hover:bg-realce group-data-[selecionada=true]:bg-realce`,
+                      )}
                     >
                       {c.celula(l)}
                     </td>

@@ -60,8 +60,15 @@ export const Botao = ({
       )}
       {...props}
     >
-      {carregando && <IconeCarregando />}
-      {children}
+      {/* Slot exige um único filho: com `asChild` o ícone de carregando não cabe. */}
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {carregando && <IconeCarregando />}
+          {children}
+        </>
+      )}
     </Comp>
   );
 };

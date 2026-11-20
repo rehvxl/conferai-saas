@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type BaseLegal, LinkBaseLegal } from "./citacao-base-legal";
 import { cn } from "./cn";
 import { type EstadoClassificacao, type Origem, SeloEstado } from "./selo-estado";
@@ -15,12 +16,17 @@ export const BlocoRastreabilidade = ({
   estado,
   confirmadaPor,
   confirmadaEm,
+  extras,
   className,
 }: {
   versao: VersaoTabelas;
-  baseLegal: BaseLegal;
-  origem: Origem;
-  estado: EstadoClassificacao;
+  // Resultado de vários Itens (Simulação) tem base legal, origem e estado por Item, na tabela abaixo:
+  // nesse caso o bloco leva só a Versão e as `extras`.
+  baseLegal?: BaseLegal;
+  origem?: Origem;
+  estado?: EstadoClassificacao;
+  // Linhas a mais, na mesma forma (data da operação, Classificações usadas).
+  extras?: { rotulo: string; valor: ReactNode }[];
   // Quem e quando só existem na Confirmada.
   confirmadaPor?: string;
   confirmadaEm?: string;
@@ -38,16 +44,34 @@ export const BlocoRastreabilidade = ({
       <dd className="texto-codigo">
         {versao.id}, {versao.data}
       </dd>
-      <dt className="texto-rotulo text-grafite">Base legal</dt>
-      <dd>
-        <LinkBaseLegal {...baseLegal} />
-      </dd>
-      <dt className="texto-rotulo text-grafite">Origem</dt>
-      <dd>{origemPorExtenso[origem]}</dd>
-      <dt className="texto-rotulo text-grafite">Estado</dt>
-      <dd className="py-1">
-        <SeloEstado estado={estado} />
-      </dd>
+      {baseLegal && (
+        <>
+          <dt className="texto-rotulo text-grafite">Base legal</dt>
+          <dd>
+            <LinkBaseLegal {...baseLegal} />
+          </dd>
+        </>
+      )}
+      {origem && (
+        <>
+          <dt className="texto-rotulo text-grafite">Origem</dt>
+          <dd>{origemPorExtenso[origem]}</dd>
+        </>
+      )}
+      {estado && (
+        <>
+          <dt className="texto-rotulo text-grafite">Estado</dt>
+          <dd className="py-1">
+            <SeloEstado estado={estado} />
+          </dd>
+        </>
+      )}
+      {extras?.map((e) => (
+        <div key={e.rotulo} className="contents">
+          <dt className="texto-rotulo text-grafite">{e.rotulo}</dt>
+          <dd>{e.valor}</dd>
+        </div>
+      ))}
       {estado === "confirmada" && confirmadaPor && (
         <>
           <dt className="texto-rotulo text-grafite">Confirmada por</dt>
