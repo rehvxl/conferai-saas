@@ -1,0 +1,22 @@
+{
+  "name": "@conferai/motor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "tipos": "tsc && tsc -p tsconfig.oraculo.json",
+    "test": "vitest run",
+    "oraculo": "./oraculo/construir-jar.sh && tsx oraculo/oraculo.ts",
+    "test:diferencial": "vitest run --config vitest.diferencial.config.ts"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  }
+}

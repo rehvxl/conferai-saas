@@ -1,0 +1,145 @@
+import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Caso, Esperado } from "./comparar.ts";
+
+const RAIZ = resolve(import.meta.dirname, "..");
+const RTC = resolve(RAIZ, ".oraculo/rtc");
+const PORTA = Number(process.env.ORACULO_PORTA ?? 18080);
+const URL_CALCULO = `http://localhost:${PORTA}/api/calculadora/regime-geral`;
+
+const versaoJava =
+  readFileSync(resolve(RAIZ, "oraculo/versao.env"), "utf8").match(/^RTC_JAVA=(\d+)/m)?.[1] ?? "25";
+const OPCOES_JVM = ["-Xmx512m", "-XX:+UseSerialGC", "-Dspring.profiles.active=offline"];
+
+function javaLocalServe(): boolean {
+  // `java -version` escreve em stderr.
+  const r = spawnSync("java", ["-version"], { encoding: "utf8" });
+  return Number(r.stderr?.match(/version "(\d+)/)?.[1] ?? 0) >= Number(versaoJava);
+}
+
+/** Sobe o JAR oficial (Java local da versão exigida ou container) e devolve como pará-lo. */
+export async function iniciarJar(): Promise<() => void> {
+  let proc: ChildProcess;
+  let parar = (): void => {
+    proc.kill();
+  };
+  if (javaLocalServe()) {
+    proc = spawn(
+      "java",
+      [...OPCOES_JVM, `-Dserver.port=${PORTA}`, "-jar", "target/api-regime-geral.jar"],
+      {
+        cwd: RTC, // o caminho do banco SQLite é relativo à raiz do repositório oficial
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
+  } else {
+    const nome = `conferai-oraculo-${process.pid}`;
+    proc = spawn(
+      "docker",
+      [
+        "run",
+        "--rm",
+        "--name",
+        nome,
+        "-p",
+        `${PORTA}:8080`,
+        "-v",
+        `${RTC}:/rtc`,
+        "-w",
+        "/rtc",
+        `eclipse-temurin:${versaoJava}-jre`,
+        "java",
+        ...OPCOES_JVM,
+        "-jar",
+        "target/api-regime-geral.jar",
+      ],
+      { stdio: ["ignore", "ignore", "inherit"] },
+    );
+    parar = () => {
+      execFileSync("docker", ["rm", "-f", nome], { stdio: "ignore" });
+    };
+  }
+  const falhou = new Promise<never>((_, rej) =>
+    proc.once("exit", (c) => rej(new Error(`JAR encerrou com código ${c}`))),
+  );
+  const pronto = (async () => {
+    for (let i = 0; i < 240; i++) {
+      try {
+        await fetch(URL_CALCULO, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
+        return;
+      } catch {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
+    throw new Error("JAR não respondeu em 120 s");
+  })();
+  try {
+    await Promise.race([pronto, falhou]);
+  } catch (e) {
+    parar();
+    throw e;
+  }
+  return parar;
+}
+
+const corpo = (c: Caso, n: number): string => {
+  const e = c.entrada;
+  const nominais = e.aliquotasNominais
+    ? `,"aliquotasNominais":{"cbs":${e.aliquotasNominais.cbs},"ibsEstadual":${e.aliquotasNominais.ibsEstadual},"ibsMunicipal":${e.aliquotasNominais.ibsMunicipal}}`
+    : "";
+  // Números como texto cru: JSON.stringify perderia a escala (100.00 → 100) e passaria por double.
+  return `{"id":"${n.toString(16).padStart(32, "0")}","versao":"1.0.0","dhFatoGerador":"${e.data}T12:00:00-03:00","municipio":4314902,"uf":"RS","itens":[{"numero":1,${e.ncm ? `"ncm":"${e.ncm}",` : ""}${e.nbs ? `"nbs":"${e.nbs}",` : ""}"cst":"${e.cst}","cClassTrib":"${e.cClassTrib}","baseCalculo":${e.baseCalculo},"quantidade":${e.quantidade ?? 1},"unidade":"UN"${nominais}}]}`;
+};
+
+interface Grupo {
+  vBC: string;
+  vIBS: string;
+  gCBS: { pCBS: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vCBS: string };
+  gIBSUF: { pIBSUF: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vIBSUF: string };
+  gIBSMun: { pIBSMun: string; gRed?: { pRedAliq: string; pAliqEfet: string }; vIBSMun: string };
+}
+
+/** Pergunta ao JAR. Uma resposta de erro é bug do gerador (caso inválido) e falha mostrando o caso. */
+export async function consultarJar(c: Caso, n: number): Promise<Esperado> {
+  const r = await fetch(URL_CALCULO, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: corpo(c, n),
+  });
+  const texto = await r.text();
+  const g = r.ok
+    ? (JSON.parse(texto) as { objetos: { tribCalc: { IBSCBS: { gIBSCBS?: Grupo } } }[] }).objetos[0]
+        ?.tribCalc.IBSCBS.gIBSCBS
+    : undefined;
+  if (!g)
+    throw new Error(
+      `JAR recusou o caso ${c.id} (HTTP ${r.status}): ${texto.slice(0, 400)}\nentrada: ${JSON.stringify(c.entrada)}`,
+    );
+  return {
+    vBC: g.vBC,
+    vIBS: g.vIBS,
+    cbs: {
+      aliquota: g.gCBS.pCBS,
+      pRedAliq: g.gCBS.gRed?.pRedAliq ?? null,
+      pAliqEfet: g.gCBS.gRed?.pAliqEfet ?? null,
+      valor: g.gCBS.vCBS,
+    },
+    ibsEstadual: {
+      aliquota: g.gIBSUF.pIBSUF,
+      pRedAliq: g.gIBSUF.gRed?.pRedAliq ?? null,
+      pAliqEfet: g.gIBSUF.gRed?.pAliqEfet ?? null,
+      valor: g.gIBSUF.vIBSUF,
+    },
+    ibsMunicipal: {
+      aliquota: g.gIBSMun.pIBSMun,
+      pRedAliq: g.gIBSMun.gRed?.pRedAliq ?? null,
+      pAliqEfet: g.gIBSMun.gRed?.pAliqEfet ?? null,
+      valor: g.gIBSMun.vIBSMun,
+    },
+  };
+}

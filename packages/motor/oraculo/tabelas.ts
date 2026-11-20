@@ -1,0 +1,148 @@
+import { DatabaseSync } from "node:sqlite";
+import type { TabelasCbsIbs, Vigencia } from "../src/index.ts";
+
+export interface TabelasExtraidas extends TabelasCbsIbs {
+  /** Última linha de VERSAO_BASE_DADO do banco oficial (ex.: V0073). */
+  versaoBanco: string;
+}
+
+type Linha = Record<string, string | number | null>;
+
+/**
+ * Lê o banco SQLite que o Flyway gera dos scripts SQL do repositório oficial (no commit fixado em
+ * versao.env) e devolve só o recorte que o motor usa. Falha se uma premissa do port deixar de valer.
+ */
+export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
+  const db = new DatabaseSync(caminhoDb, { readOnly: true });
+  const q = (sql: string) => db.prepare(sql).all() as Linha[];
+  const vig = (l: Linha, p: string): Vigencia => ({
+    inicioVigencia: String(l[`${p}_INICIO_VIGENCIA`]),
+    fimVigencia: l[`${p}_FIM_VIGENCIA`] ? String(l[`${p}_FIM_VIGENCIA`]) : null,
+  });
+  const texto = (v: string | number | null | undefined) =>
+    v === null || v === undefined || v === "" ? null : String(v);
+
+  // O port só usa a alíquota de referência (ADR 0001 e README do pacote). Se a Receita popular a
+  // alíquota padrão por UF/município, o motor precisa ser estendido antes de seguir.
+  const [padrao] = q("select count(*) n from ALIQUOTA_PADRAO");
+  if (Number(padrao?.n) !== 0) {
+    throw new Error(
+      "ALIQUOTA_PADRAO deixou de ser vazia: portar a alíquota padrão antes de atualizar o oráculo.",
+    );
+  }
+
+  const [versao] = q(
+    "select VRBD_VERSAO_BASE_DADO from VERSAO_BASE_DADO order by VRBD_ID desc limit 1",
+  );
+  const tabelas: TabelasExtraidas = {
+    versaoBanco: String(versao ? Object.values(versao)[0] : "desconhecida"),
+    tributos: q("select * from TRIBUTO").map((l) => ({ id: Number(l.TBTO_ID), ...vig(l, "TBTO") })),
+    situacoes: q("select * from SITUACAO_TRIBUTARIA").map((l) => ({
+      id: Number(l.SITR_ID),
+      codigo: String(l.SITR_CD),
+      inGrupoIbsCbs: l.SITR_IND_GIBSCBS === 1,
+      inGrupoReducao: l.SITR_IND_GRED === 1,
+      ...vig(l, "SITR"),
+    })),
+    tributosSituacoes: q("select * from TRIBUTO_SITUACAO_TRIBUTARIA").map((l) => ({
+      situacaoId: Number(l.TRST_SITR_ID),
+      tributoId: Number(l.TRST_TBTO_ID),
+      ...vig(l, "TRST"),
+    })),
+    classificacoes: q("select * from CLASSIFICACAO_TRIBUTARIA").map((l) => ({
+      id: Number(l.CLTR_ID),
+      codigo: String(l.CLTR_CD),
+      situacaoId: Number(l.CLTR_SITR_ID),
+      tipoAliquota: String(l.CLTR_TIPO_ALIQUOTA),
+      inGrupoMonofasiaPadrao: l.CLTR_IND_GMONOPADRAO === 1,
+      inGrupoMonofasiaReten: l.CLTR_IND_GMONORETEN === 1,
+      inGrupoMonofasiaRet: l.CLTR_IND_GMONORET === 1,
+      inGrupoMonofasiaDiferimento: l.CLTR_IND_GMONODIF === 1,
+      ...vig(l, "CLTR"),
+    })),
+    tratamentosClassificacoes: q("select * from TRATAMENTO_CLASSIFICACAO").map((l) => ({
+      classificacaoId: Number(l.TRCL_CLTR_ID),
+      tratamentoId: Number(l.TRCL_TRTR_ID),
+      ...vig(l, "TRCL"),
+    })),
+    tratamentos: q("select * from TRATAMENTO_TRIBUTARIO").map((l) => ({
+      id: Number(l.TRTR_ID),
+      expressaoAliquota: texto(l.TRTR_EXPRESSAO_ALIQUOTA),
+      expressaoAliquotaEfetiva: texto(l.TRTR_EXPRESSAO_ALIQUOTA_EFETIVA),
+      expressaoBaseCalculo: String(l.TRTR_EXPRESSAO_BASE_CALCULO),
+      expressaoTributoCalculado: String(l.TRTR_EXPRESSAO_TRIBUTO_CALCULADO),
+      expressaoTributoDevido: texto(l.TRTR_EXPRESSAO_TRIBUTO_DEVIDO),
+      expressaoPercentualDiferimento: texto(l.TRTR_EXPRESSAO_PERCENTUAL_DIFERIMENTO),
+      expressaoValorDiferimento: texto(l.TRTR_EXPRESSAO_VALOR_DIFERIMENTO),
+      exigeGrupoDesoneracao: l.TRTR_IN_EXIGE_GRUPO_DESONERACAO === 1,
+      possuiPercentualReducao: l.TRTR_IN_POSSUI_PERCENTUAL_REDUCAO === 1,
+      possuiAjuste: l.TRTR_IN_POSSUI_AJUSTE === 1,
+      possuiMonofasia: l.TRTR_IN_POSSUI_MONOFASIA === 1,
+    })),
+    percentuaisReducao: q("select * from PERCENTUAL_REDUCAO").map((l) => ({
+      classificacaoId: Number(l.PERE_CLTR_ID),
+      tributoId: Number(l.PERE_TBTO_ID),
+      valor: String(l.PERE_VALOR),
+      ...vig(l, "PERE"),
+    })),
+    aliquotasReferencia: q("select * from ALIQUOTA_REFERENCIA").map((l) => ({
+      tributoId: Number(l.ALRE_TBTO_ID),
+      valor: String(l.ALRE_VALOR),
+      ...vig(l, "ALRE"),
+    })),
+  };
+  db.close();
+  return tabelas;
+}
+
+/** Dados só do gerador: quais NCM/NBS o JAR aceita para cada classificação. Não vão para o motor. */
+export interface Nomenclaturas {
+  ncmAplicavel: (Vigencia & { id: number; ncm: string; classificacaoId: number })[];
+  excecoesNcm: (Vigencia & { ncm: string; ncmAplicavelId: number })[];
+  nbsAplicavel: (Vigencia & { nbs: string; classificacaoId: number })[];
+  ncms: (Vigencia & { codigo: string })[];
+  nbs: (Vigencia & { codigo: string })[];
+  /** NCM com Imposto Seletivo: o JAR exige o grupo de IS, fora do escopo do primeiro cálculo. */
+  ncmComImpostoSeletivo: string[];
+}
+
+export function extrairNomenclaturas(caminhoDb: string): Nomenclaturas {
+  const db = new DatabaseSync(caminhoDb, { readOnly: true });
+  const q = (sql: string) => db.prepare(sql).all() as Linha[];
+  const vig = (l: Linha, p: string): Vigencia => ({
+    inicioVigencia: String(l[`${p}_INICIO_VIGENCIA`]),
+    fimVigencia: l[`${p}_FIM_VIGENCIA`] ? String(l[`${p}_FIM_VIGENCIA`]) : null,
+  });
+  const r: Nomenclaturas = {
+    ncmAplicavel: q("select * from NCM_APLICAVEL").map((l) => ({
+      id: Number(l.NCMA_ID),
+      ncm: String(l.NCMA_NCM_CD),
+      classificacaoId: Number(l.NCMA_CLTR_ID),
+      ...vig(l, "NCMA"),
+    })),
+    excecoesNcm: q("select * from EXCECAO_NCM_APLICAVEL").map((l) => ({
+      ncm: String(l.ENCM_NCM_CD),
+      ncmAplicavelId: Number(l.ENCM_NCMA_ID),
+      ...vig(l, "ENCM"),
+    })),
+    nbsAplicavel: q("select * from NBS_APLICAVEL").map((l) => ({
+      nbs: String(l.NBSA_NBS_CD),
+      classificacaoId: Number(l.NBSA_CLTR_ID),
+      ...vig(l, "NBSA"),
+    })),
+    ncms: q("select * from NCM where length(NCM_CD) = 8").map((l) => ({
+      codigo: String(l.NCM_CD),
+      ...vig(l, "NCM"),
+    })),
+    nbs: q("select * from NBS where length(NBS_CD) = 9").map((l) => ({
+      codigo: String(l.NBS_CD),
+      ...vig(l, "NBS"),
+    })),
+    ncmComImpostoSeletivo: [
+      ...q("select AAVP_NCM_CD c from ALIQUOTA_AD_VALOREM_PRODUTO"),
+      ...q("select AARP_NCM_CD c from ALIQUOTA_AD_REM_PRODUTO"),
+    ].map((l) => String(l.c)),
+  };
+  db.close();
+  return r;
+}

@@ -1,0 +1,59 @@
+/** Datas civis em `AAAA-MM-DD`; valores numéricos como texto decimal, para nunca passar por `number`. */
+export type Data = string;
+
+export interface Vigencia {
+  inicioVigencia: Data;
+  fimVigencia: Data | null;
+}
+
+export const TRIBUTO_ID = { CBS: 2, IBS_ESTADUAL: 3, IBS_MUNICIPAL: 4 } as const;
+export type Tributo = keyof typeof TRIBUTO_ID;
+
+/**
+ * Recorte das tabelas oficiais (calculadora-rtc-regime-regular) de que o cálculo de CBS/IBS precisa.
+ * Cada lista espelha uma tabela do banco oficial, com os mesmos nomes de coluna em camelCase.
+ * O motor não carrega nada: quem chama entrega as tabelas da Versão vigente.
+ */
+export interface TabelasCbsIbs {
+  tributos: (Vigencia & { id: number })[]; // TRIBUTO
+  situacoes: (Vigencia & {
+    // SITUACAO_TRIBUTARIA
+    id: number;
+    codigo: string;
+    inGrupoIbsCbs: boolean;
+    inGrupoReducao: boolean;
+  })[];
+  tributosSituacoes: (Vigencia & { situacaoId: number; tributoId: number })[]; // TRIBUTO_SITUACAO_TRIBUTARIA
+  classificacoes: (Vigencia & {
+    // CLASSIFICACAO_TRIBUTARIA
+    id: number;
+    codigo: string;
+    situacaoId: number;
+    tipoAliquota: string;
+    inGrupoMonofasiaPadrao: boolean;
+    inGrupoMonofasiaReten: boolean;
+    inGrupoMonofasiaRet: boolean;
+    inGrupoMonofasiaDiferimento: boolean;
+  })[];
+  tratamentosClassificacoes: (Vigencia & { classificacaoId: number; tratamentoId: number })[]; // TRATAMENTO_CLASSIFICACAO
+  tratamentos: {
+    // TRATAMENTO_TRIBUTARIO (as fórmulas são aritmética simples sobre variáveis nomeadas)
+    id: number;
+    expressaoAliquota: string | null;
+    expressaoAliquotaEfetiva: string | null;
+    expressaoBaseCalculo: string;
+    expressaoTributoCalculado: string;
+    expressaoTributoDevido: string | null;
+    expressaoPercentualDiferimento: string | null;
+    expressaoValorDiferimento: string | null;
+    exigeGrupoDesoneracao: boolean;
+    possuiPercentualReducao: boolean;
+    possuiAjuste: boolean;
+    possuiMonofasia: boolean;
+  }[];
+  percentuaisReducao: (Vigencia & { classificacaoId: number; tributoId: number; valor: string })[]; // PERCENTUAL_REDUCAO
+  aliquotasReferencia: (Vigencia & { tributoId: number; valor: string })[]; // ALIQUOTA_REFERENCIA
+}
+
+export const vigenteEm = (v: Vigencia, data: Data): boolean =>
+  v.inicioVigencia <= data && (v.fimVigencia === null || v.fimVigencia >= data);
