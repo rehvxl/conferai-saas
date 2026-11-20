@@ -28,7 +28,7 @@ Contratos: `packages/contratos/src/admin-ia.ts`. LGPD exporta `orcamentoPersonal
 Tradução: o custo e o limite vêm com seis casas (`0.420000`) e a tela mostra duas no mínimo. A linha de uso não traz `criadaEm` (só a lista de AD1 mostra a data), então o tipo `ContaDeUso` deixa de fora. Ficam de fora:
 
 - **Limite padrão do Plano** (seção "Limite de gasto de IA" do protótipo): a API não expõe o padrão nem tem rota para mudá-lo. Na tela integrada a seção não aparece.
-- **Ajuste de orçamento**: a AD2 não tem controle por Conta, então não há server action (`acoes.ts`). O controle por Conta do protótipo está no detalhe de Contas e Planos (AD1), que ainda não liga `PUT /admin/uso/contas/{contaId}/orcamento` (é PUT, não PATCH). O `chamar` de `dominio/api.ts` aceita só GET, POST, PATCH e DELETE: ligar esse PUT pede estender esse tipo.
+- **Ajuste de orçamento**: não fica na AD2. O controle por Conta está no detalhe de Contas e Planos (AD1): a página lê o limite da Conta aberta em `GET /admin/uso/contas/{contaId}` e "Salvar o limite" chama `PUT /admin/uso/contas/{contaId}/orcamento` (server action `ajustarLimiteDeGasto` em `admin/contas/acoes.ts`); campo vazio volta ao padrão do Plano.
 - **Totais e taxas** do resumo (`totalChamadasIa`, `custoEstimadoUsd`, `taxaCache`, `taxaARevisar`): o protótipo não os mostra.
 
 E2e: `apps/web/testes/e2e.admin-uso.spec.ts`, na config principal. O uso entra pelo banco de teste (`sugestao_ia.chamada` e `sugestao_ia.orcamento_mensal`).
