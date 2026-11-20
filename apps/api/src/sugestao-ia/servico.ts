@@ -8,10 +8,11 @@ import { inicioDoMes } from "../periodo.ts";
 import type { Planos } from "../planos/index.ts";
 import { VersaoTabelasNaoEncontrada } from "../tabelas/erros.ts";
 import type { Tabelas } from "../tabelas/servico.ts";
-import { LIMIAR_CONFIANCA_PADRAO, ORCAMENTO_IA_USD_MENSAL } from "./configuracao.ts";
+import { LIMIAR_CONFIANCA_PADRAO } from "./configuracao.ts";
 import { baseLegalDaSaida, buscarContextoLegal, listarCandidatosCClassTrib } from "./contexto.ts";
 import { OrcamentoDeIaAtingido } from "./erros.ts";
 import { hashEntrada } from "./hash-entrada.ts";
+import { limiteEfetivoUsd } from "./orcamento.ts";
 import type { PortaModeloIA } from "./porta-modelo-ia.ts";
 import { cacheEntrada, chamada, orcamentoMensal } from "./schema.ts";
 import { validarSaida } from "./validacao.ts";
@@ -59,7 +60,7 @@ export const criarSugestaoIa = ({
 
   const exigirOrcamento = async (contaId: string, custoPrevisto: number) => {
     const { plano } = await planos.planoEUso(contaId);
-    const limite = ORCAMENTO_IA_USD_MENSAL[plano];
+    const { limite } = await limiteEfetivoUsd(db, contaId, plano);
     const usado = await custoDoMes(contaId);
     if (usado + custoPrevisto > limite) throw new OrcamentoDeIaAtingido(plano, limite, usado);
   };

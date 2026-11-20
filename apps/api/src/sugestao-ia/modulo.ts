@@ -2,16 +2,18 @@ import { z } from "zod";
 import { ganchosLgpdSugestaoIa } from "../lgpd/ganchos.ts";
 import { definirModulo } from "../modulo.ts";
 import { opcional } from "../opcional.ts";
+import { type AdminUsoIa, criarAdminUsoIa } from "./admin.ts";
 import { criarAnthropic } from "./anthropic.ts";
 import { LIMIAR_CONFIANCA_PADRAO } from "./configuracao.ts";
 import type { PortaModeloIA } from "./porta-modelo-ia.ts";
 import { registrarSugestaoIa } from "./rotas.ts";
+import { registrarAdminUsoIa } from "./rotas-admin.ts";
 import { criarSugestaoIa, type SugestaoIa } from "./servico.ts";
 import { criarModeloSimulado } from "./simulado.ts";
 
 declare module "../modulo.ts" {
   interface ServicosDosModulos {
-    sugestaoIa: SugestaoIa;
+    sugestaoIa: SugestaoIa & { adminUsoIa: AdminUsoIa };
   }
   interface DependenciasDosModulos {
     sugestaoIa?: { limiarConfianca?: number };
@@ -70,8 +72,8 @@ export const moduloSugestaoIa = definirModulo({
     }
     return { sugestaoIa: { limiarConfianca: env.SUGESTAO_IA_LIMIAR_CONFIANCA } };
   },
-  criar: ({ sql, db, log, portas, servicos, agora, dependencias }) =>
-    criarSugestaoIa({
+  criar: ({ sql, db, log, portas, servicos, agora, dependencias }) => {
+    const sugestaoIa = criarSugestaoIa({
       sql,
       db,
       log,
@@ -80,7 +82,18 @@ export const moduloSugestaoIa = definirModulo({
       modeloIA: portas.modeloIA,
       limiarConfianca: dependencias.sugestaoIa?.limiarConfianca,
       agora,
-    }),
-  rotas: (app) => registrarSugestaoIa(app),
+    });
+    const adminUsoIa = criarAdminUsoIa({
+      db,
+      sql,
+      planos: servicos.planos,
+      contas: servicos.contas,
+      classificacao: () => servicos.classificacao,
+      agora,
+    });
+    return Object.assign(sugestaoIa, { adminUsoIa });
+  },
+  rotas: (app, ctx) =>
+    registrarSugestaoIa(app, (a) => registrarAdminUsoIa(a, ctx.servicos.sugestaoIa.adminUsoIa)),
   ...ganchosLgpdSugestaoIa,
 });

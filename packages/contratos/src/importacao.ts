@@ -63,7 +63,10 @@ export const ImportacaoSchema = z
 export const LinhaDaImportacaoSchema = z.object({
   linha: z.number().int().positive().meta({ description: "Número da linha na planilha." }),
   situacao: SituacaoDaLinhaSchema,
-  motivo: z.string().nullable(),
+  motivo: z
+    .string()
+    .nullable()
+    .meta({ description: "Na rejeitada, o motivo; na aceita, um aviso (ex.: código completado)." }),
   celulas: z.array(z.string()).meta({ description: "Conteúdo original, na ordem das colunas." }),
 });
 

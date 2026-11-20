@@ -1,5 +1,5 @@
 import type { PlanoDaConta, PlanoId, RecursoMedido } from "@conferai/contratos";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, sum } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
 import type { Assinaturas } from "../assinaturas/index.ts";
 import type { Contas } from "../contas/index.ts";
@@ -287,6 +287,47 @@ export const criarPlanos = ({
     return linhaDoAdmin(alvo, await origemDepoisDe(contaId, false));
   };
 
+  const contagensPorPlano = async () => {
+    const [teste, pagas, { total }] = await Promise.all([
+      idsDeContasDeTeste(),
+      assinaturas.idsComAssinaturaVigente(),
+      contas.listarContas({ limite: 1, deslocamento: 0 }),
+    ]);
+    const porAssinatura = new Set(pagas);
+    const soDeTeste = teste.filter((id) => !porAssinatura.has(id));
+    const idsPro = new Set([...pagas, ...soDeTeste]);
+    return {
+      gratuito: total - idsPro.size,
+      proAssinatura: pagas.length,
+      proTeste: soDeTeste.length,
+    };
+  };
+
+  const totalConsumoNoMes = async (periodo: string, recurso: RecursoMedido) => {
+    const [linha] = await db
+      .select({ total: sum(consumo.usadas) })
+      .from(consumo)
+      .where(and(eq(consumo.periodo, periodo), eq(consumo.recurso, recurso)));
+    return Number(linha?.total ?? 0);
+  };
+
+  const contaDoAdmin = async (contaId: string) => {
+    const alvo = await contas.buscarConta(contaId);
+    if (!alvo) throw new ContaNaoEncontrada();
+    const [teste, pagas] = await Promise.all([
+      idsDeContasDeTeste(),
+      assinaturas.idsComAssinaturaVigente(),
+    ]);
+    const porAssinatura = new Set(pagas);
+    const deTeste = new Set(teste.filter((id) => !porAssinatura.has(id)));
+    const origem = porAssinatura.has(contaId)
+      ? ("assinatura" as const)
+      : deTeste.has(contaId)
+        ? ("teste" as const)
+        : ("nenhuma" as const);
+    return linhaDoAdmin(alvo, origem);
+  };
+
   // shortcut: só os 50 mais recentes, sem paginação; paginar quando o histórico passar disso.
   const historicoDeConcessoes = async (limite = 50) => {
     const eventos: Concessao[] = await db
@@ -315,6 +356,9 @@ export const criarPlanos = ({
     verificar,
     registrarConsumo,
     listarContasDoAdmin,
+    contagensPorPlano,
+    totalConsumoNoMes,
+    contaDoAdmin,
     conceder,
     revogar,
     historicoDeConcessoes,

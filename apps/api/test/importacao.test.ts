@@ -259,6 +259,46 @@ describe("importação", () => {
     expect(todos.find((i) => i.codigo === "48191000")?.unidade).toBe("UN");
   });
 
+  it("completa com zero à esquerda o NCM de 7 dígitos que o Excel encurtou, e avisa na linha", async () => {
+    const { conta, empresas } = await contaComEmpresas();
+    const [empresa] = empresas;
+
+    const imp = await importado(
+      conta,
+      empresa.id,
+      csv([CABECALHO, ["Cavalo reprodutor", "1012100", "UN", ""], ["Caixa", "48191000", "UN", ""]]),
+    );
+
+    expect(imp).toMatchObject({ aceitas: 2, rejeitadas: 0 });
+    expect(
+      (await resultado(conta, empresa.id, imp.id, "?situacao=aceitas")).linhas.map((l) => l.motivo),
+    ).toEqual(["NCM completado com zero à esquerda: 01012100.", null]);
+    expect(
+      (await itens(conta, empresa.id)).find((i) => i.descricao === "Cavalo reprodutor"),
+    ).toMatchObject({
+      tipo: "mercadoria",
+      codigo: "01012100",
+    });
+  });
+
+  it("duas importações simultâneas da mesma planilha não duplicam Itens", async () => {
+    const { conta, empresas } = await contaComEmpresas();
+    const [empresa] = empresas;
+    const linhas = [
+      CABECALHO,
+      ...Array.from({ length: 50 }, (_, i) => [`Item ${i}`, "48191000", "UN", ""]),
+    ];
+
+    const [a, b] = await Promise.all([
+      importado(conta, empresa.id, csv(linhas)),
+      importado(conta, empresa.id, csv(linhas)),
+    ]);
+
+    expect(a.aceitas + b.aceitas).toBe(50);
+    expect(a.rejeitadas + b.rejeitadas).toBe(50);
+    expect(await itens(conta, empresa.id)).toHaveLength(50);
+  });
+
   it("usa o tipo padrão para Item sem código e UN quando não há coluna de unidade", async () => {
     const { conta, empresas } = await contaComEmpresas();
     const [empresa] = empresas;

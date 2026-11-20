@@ -25,6 +25,8 @@ Módulos sem `contaId` (ex.: `tabelas`, `email`, `simulados`) não participam.
 
 Não é preciso editar `app.ts`, `config.ts` nem o worker além de registrar o módulo em `modulos.ts`.
 
+O `sugestaoIa` exporta, em `sugestao-ia.json`, chamadas, orçamento mensal e o histórico de ajuste de limite (`evento_orcamento`).
+
 ## Exportação
 
 1. `POST /contas/eu/exportacao` — cria linha `pendente` e enfileira job `lgpd.exportacao`.

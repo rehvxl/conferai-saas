@@ -10,7 +10,7 @@ empresas-atendidas.json — Empresas atendidas cadastradas
 catalogo.json — Itens do catálogo
 importacao.json — resultados de importação de planilhas
 classificacao.json — histórico completo de Classificações
-sugestao-ia.json — chamadas de IA e orçamento mensal (sem descrições de Item)
+sugestao-ia.json — chamadas de IA, orçamento mensal e ajustes de limite (sem descrições de Item)
 simulacao.json — Simulações gravadas
 avisos.json — avisos da Central e Itens afetados por nova Versão
 

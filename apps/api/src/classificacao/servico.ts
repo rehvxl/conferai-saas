@@ -8,7 +8,7 @@ import type {
   VersaoDaClassificacao,
 } from "@conferai/contratos";
 import { normalizarCodigoDoItem } from "@conferai/contratos";
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
 import type postgres from "postgres";
 import type { Catalogo } from "../catalogo/index.ts";
@@ -714,6 +714,26 @@ export const criarClassificacao = ({
       ia: { ignorarOrcamento: true, registrarCusto: false },
     });
 
+  const metricasIaNoPeriodo = async (periodo: string, fim: string) => {
+    const [linha] = await db
+      .select({
+        sugestoes: count(),
+        aRevisar: sql<number>`count(*) filter (where ${registro.aRevisarMotivo} is not null)`,
+      })
+      .from(registro)
+      .where(
+        and(
+          eq(registro.origem, "ia"),
+          sql`(timezone('America/Sao_Paulo', ${registro.em})::date >= ${periodo}::date)`,
+          sql`(timezone('America/Sao_Paulo', ${registro.em})::date < ${fim}::date)`,
+        ),
+      );
+    return {
+      sugestoes: linha?.sugestoes ?? 0,
+      aRevisar: Number(linha?.aRevisar ?? 0),
+    };
+  };
+
   return {
     obter,
     pedir,
@@ -730,6 +750,7 @@ export const criarClassificacao = ({
     obterTarefaClassificarTodos,
     avulsa,
     avaliarCaso,
+    metricasIaNoPeriodo,
   };
 };
 
