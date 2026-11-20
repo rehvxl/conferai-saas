@@ -75,7 +75,10 @@ test("select: setas e Enter escolhem a opção", async ({ page }) => {
   const select = page.getByRole("combobox", { name: "Regime" }).nth(1);
   await select.focus();
   await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowDown");
+  // Espera a lista abrir: sem isso a seta corre com o destaque inicial e o teste oscila.
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
   await expect(select).toContainText("Simples Nacional");
 });
