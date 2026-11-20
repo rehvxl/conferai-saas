@@ -64,12 +64,8 @@
           "tableFrom": "assinatura",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -79,9 +75,7 @@
         "assinatura_cliente_id_unique": {
           "name": "assinatura_cliente_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "cliente_id"
-          ]
+          "columns": ["cliente_id"]
         }
       },
       "policies": {},
@@ -251,12 +245,8 @@
           "tableFrom": "aviso",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -265,12 +255,8 @@
           "tableFrom": "aviso",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -279,12 +265,8 @@
           "tableFrom": "aviso",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -293,12 +275,8 @@
           "tableFrom": "aviso",
           "tableTo": "item",
           "schemaTo": "catalogo",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -388,12 +366,8 @@
           "tableFrom": "item_afetado",
           "tableTo": "aviso",
           "schemaTo": "avisos",
-          "columnsFrom": [
-            "aviso_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["aviso_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -402,12 +376,8 @@
           "tableFrom": "item_afetado",
           "tableTo": "item",
           "schemaTo": "catalogo",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -416,12 +386,8 @@
           "tableFrom": "item_afetado",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -534,12 +500,8 @@
           "tableFrom": "item",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -548,12 +510,8 @@
           "tableFrom": "item",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -757,12 +715,8 @@
           "tableFrom": "registro",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -771,12 +725,8 @@
           "tableFrom": "registro",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -785,12 +735,8 @@
           "tableFrom": "registro",
           "tableTo": "item",
           "schemaTo": "catalogo",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -799,12 +745,8 @@
           "tableFrom": "registro",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -890,9 +832,7 @@
         "conta_email_unique": {
           "name": "conta_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -1007,12 +947,8 @@
           "tableFrom": "credencial",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1101,12 +1037,8 @@
           "tableFrom": "sessao",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1116,9 +1048,7 @@
         "sessao_token_unique": {
           "name": "sessao_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1448,12 +1378,8 @@
           "tableFrom": "trecho",
           "tableTo": "documento",
           "schemaTo": "corpus",
-          "columnsFrom": [
-            "documento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["documento_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1606,12 +1532,8 @@
           "tableFrom": "empresa_atendida",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1859,12 +1781,8 @@
           "tableFrom": "importacao",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1873,12 +1791,8 @@
           "tableFrom": "importacao",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1960,12 +1874,8 @@
           "tableFrom": "exportacao_arquivo",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2013,12 +1923,8 @@
           "tableFrom": "consumo",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2026,11 +1932,7 @@
       "compositePrimaryKeys": {
         "consumo_conta_id_periodo_recurso_pk": {
           "name": "consumo_conta_id_periodo_recurso_pk",
-          "columns": [
-            "conta_id",
-            "periodo",
-            "recurso"
-          ]
+          "columns": ["conta_id", "periodo", "recurso"]
         }
       },
       "uniqueConstraints": {},
@@ -2132,12 +2034,8 @@
           "tableFrom": "evento_de_concessao",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2288,12 +2186,8 @@
           "tableFrom": "simulacao",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2302,12 +2196,8 @@
           "tableFrom": "simulacao",
           "tableTo": "empresa_atendida",
           "schemaTo": "empresas_atendidas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2316,12 +2206,8 @@
           "tableFrom": "simulacao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2447,12 +2333,8 @@
           "tableFrom": "chamada",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2539,12 +2421,8 @@
           "tableFrom": "evento_orcamento",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2586,12 +2464,8 @@
           "tableFrom": "orcamento_mensal",
           "tableTo": "conta",
           "schemaTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2599,10 +2473,7 @@
       "compositePrimaryKeys": {
         "orcamento_mensal_conta_id_periodo_pk": {
           "name": "orcamento_mensal_conta_id_periodo_pk",
-          "columns": [
-            "conta_id",
-            "periodo"
-          ]
+          "columns": ["conta_id", "periodo"]
         }
       },
       "uniqueConstraints": {},
@@ -2719,12 +2590,8 @@
           "tableFrom": "aliquota_classificacao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2732,12 +2599,7 @@
       "compositePrimaryKeys": {
         "aliquota_classificacao_versao_id_classificacao_codigo_tributo_inicio_vigencia_pk": {
           "name": "aliquota_classificacao_versao_id_classificacao_codigo_tributo_inicio_vigencia_pk",
-          "columns": [
-            "versao_id",
-            "classificacao_codigo",
-            "tributo",
-            "inicio_vigencia"
-          ]
+          "columns": ["versao_id", "classificacao_codigo", "tributo", "inicio_vigencia"]
         }
       },
       "uniqueConstraints": {},
@@ -2859,12 +2721,8 @@
           "tableFrom": "classificacao_tributaria",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2872,11 +2730,7 @@
       "compositePrimaryKeys": {
         "classificacao_tributaria_versao_id_codigo_inicio_vigencia_pk": {
           "name": "classificacao_tributaria_versao_id_codigo_inicio_vigencia_pk",
-          "columns": [
-            "versao_id",
-            "codigo",
-            "inicio_vigencia"
-          ]
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
         }
       },
       "uniqueConstraints": {},
@@ -2944,12 +2798,8 @@
           "tableFrom": "diff_versao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_anterior_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_anterior_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2958,12 +2808,8 @@
           "tableFrom": "diff_versao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_nova_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_nova_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3077,12 +2923,8 @@
           "tableFrom": "nbs",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3090,11 +2932,7 @@
       "compositePrimaryKeys": {
         "nbs_versao_id_codigo_inicio_vigencia_pk": {
           "name": "nbs_versao_id_codigo_inicio_vigencia_pk",
-          "columns": [
-            "versao_id",
-            "codigo",
-            "inicio_vigencia"
-          ]
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
         }
       },
       "uniqueConstraints": {},
@@ -3199,12 +3037,8 @@
           "tableFrom": "ncm",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3212,11 +3046,7 @@
       "compositePrimaryKeys": {
         "ncm_versao_id_codigo_inicio_vigencia_pk": {
           "name": "ncm_versao_id_codigo_inicio_vigencia_pk",
-          "columns": [
-            "versao_id",
-            "codigo",
-            "inicio_vigencia"
-          ]
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
         }
       },
       "uniqueConstraints": {},
@@ -3320,12 +3150,8 @@
           "tableFrom": "situacao_tributaria",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3333,11 +3159,7 @@
       "compositePrimaryKeys": {
         "situacao_tributaria_versao_id_codigo_inicio_vigencia_pk": {
           "name": "situacao_tributaria_versao_id_codigo_inicio_vigencia_pk",
-          "columns": [
-            "versao_id",
-            "codigo",
-            "inicio_vigencia"
-          ]
+          "columns": ["versao_id", "codigo", "inicio_vigencia"]
         }
       },
       "uniqueConstraints": {},
@@ -3458,9 +3280,7 @@
         "versao_chave_origem_unique": {
           "name": "versao_chave_origem_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "chave_origem"
-          ]
+          "columns": ["chave_origem"]
         }
       },
       "policies": {},
@@ -3497,12 +3317,8 @@
           "tableFrom": "vinculo_nbs_classificacao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3510,11 +3326,7 @@
       "compositePrimaryKeys": {
         "vinculo_nbs_classificacao_versao_id_nbs_classificacao_codigo_pk": {
           "name": "vinculo_nbs_classificacao_versao_id_nbs_classificacao_codigo_pk",
-          "columns": [
-            "versao_id",
-            "nbs",
-            "classificacao_codigo"
-          ]
+          "columns": ["versao_id", "nbs", "classificacao_codigo"]
         }
       },
       "uniqueConstraints": {},
@@ -3552,12 +3364,8 @@
           "tableFrom": "vinculo_ncm_classificacao",
           "tableTo": "versao",
           "schemaTo": "tabelas",
-          "columnsFrom": [
-            "versao_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["versao_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3565,11 +3373,7 @@
       "compositePrimaryKeys": {
         "vinculo_ncm_classificacao_versao_id_ncm_classificacao_codigo_pk": {
           "name": "vinculo_ncm_classificacao_versao_id_ncm_classificacao_codigo_pk",
-          "columns": [
-            "versao_id",
-            "ncm",
-            "classificacao_codigo"
-          ]
+          "columns": ["versao_id", "ncm", "classificacao_codigo"]
         }
       },
       "uniqueConstraints": {},
