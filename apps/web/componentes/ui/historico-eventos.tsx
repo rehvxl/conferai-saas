@@ -21,8 +21,13 @@ export const HistoricoEventos = ({
       {eventos.length === 1 ? "evento" : "eventos"}
     </summary>
     <ol className="flex flex-col border-l border-divisor">
-      {eventos.map((e) => (
-        <li key={`${e.em}-${e.acao}`} className="texto-tabela flex flex-col gap-0.5 py-1.5 pl-3">
+      {eventos.map((e, i) => (
+        // Histórico só de acréscimo: a posição identifica o evento (dois no mesmo dia podem ter a mesma ação).
+        <li
+          // biome-ignore lint/suspicious/noArrayIndexKey: lista que só cresce no fim, nunca reordena
+          key={`${i}-${e.em}-${e.acao}`}
+          className="texto-tabela flex flex-col gap-0.5 py-1.5 pl-3"
+        >
           <span>
             <span className="texto-codigo">{e.em}</span>, {e.acao}
           </span>

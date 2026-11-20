@@ -1,8 +1,13 @@
 "use client";
 
+import type { PreviaDaPlanilha } from "@conferai/contratos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  importarPlanilha,
+  lerPrevia,
+} from "../../app/(painel)/empresas/[empresaId]/itens/importar/acoes";
 import { colunasDaPlanilha, previaDaPlanilha } from "../../dominio/fixtures";
 import type { EmpresaAtendida, ImportacaoDeItens } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
@@ -14,6 +19,7 @@ import { CampoArquivo } from "../ui/campo-arquivo";
 import { Definicoes } from "../ui/definicoes";
 import { FaixaTarefa } from "../ui/faixa-tarefa";
 import { FiltroEstados } from "../ui/filtro-estados";
+import { Paginacao } from "../ui/paginacao";
 import { RegiaoRolavel } from "../ui/regiao-rolavel";
 import { type Coluna, TabelaDensa } from "../ui/tabela";
 
@@ -33,45 +39,136 @@ const destinos = [
   { valor: "codigo", rotulo: "NCM ou NBS" },
   { valor: "unidade", rotulo: "Unidade" },
 ];
+const nomeDoDestino = { descricao: "descrição", codigo: "NCM ou NBS", unidade: "unidade" };
+const tipos = [
+  { valor: "mercadoria", rotulo: "Mercadoria" },
+  { valor: "servico", rotulo: "Serviço" },
+];
+const arquivoRecusado =
+  "Não foi possível enviar o arquivo. Confira se tem até 2 MB e se é CSV ou XLSX, e tente de novo.";
 
+// Colunas que a API reconheceu pelo nome do cabeçalho, no formato do mapa da tela (índice da coluna).
+const mapaDaSugestao = (s: PreviaDaPlanilha["sugestao"]) => {
+  const mapa: Record<string, string> = {};
+  if (s.colunaDescricao !== undefined) mapa[s.colunaDescricao] = "descricao";
+  if (s.colunaCodigo !== undefined) mapa[s.colunaCodigo] = "codigo";
+  if (s.colunaUnidade !== undefined) mapa[s.colunaUnidade] = "unidade";
+  return mapa;
+};
+
+// `integrada`: com a API a planilha é enviada e lida de verdade (colunas, prévia e contagem vêm dela); sem
+// ela, o protótipo mostra uma prévia ilustrativa.
 export const ImportarPlanilha = ({
   empresa,
   estado,
+  integrada = false,
 }: {
   empresa: EmpresaAtendida;
   estado: string;
+  integrada?: boolean;
 }) => {
   const router = useRouter();
   const [arquivo, setArquivo] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState<File | null>(null);
+  const [previa, setPrevia] = useState<PreviaDaPlanilha | null>(null);
+  const [lendo, setLendo] = useState(false);
   const [erroDoArquivo, setErroDoArquivo] = useState<string | null>(
     estado === "erro"
       ? "O arquivo não é CSV nem XLSX. Salve a planilha num desses formatos e envie de novo."
       : null,
   );
   const [mapa, setMapa] = useState<Record<string, string>>({
-    "Descrição do produto": "descricao",
-    NCM: "codigo",
-    Unidade: "unidade",
-    "Código interno": "ignorar",
-    "Preço de venda": "ignorar",
+    "0": "descricao",
+    "1": "codigo",
+    "2": "unidade",
+    "3": "ignorar",
+    "4": "ignorar",
   });
+  const [tipoPadrao, setTipoPadrao] = useState("mercadoria");
+  const [erroDeEnvio, setErroDeEnvio] = useState<string | null>(null);
   const [processando, setProcessando] = useState(estado === "carregando" ? 42 : 0);
   const [tentou, setTentou] = useState(false);
-  const semDescricao = !Object.values(mapa).includes("descricao");
+  const colunas = integrada ? (previa?.colunas ?? []) : colunasDaPlanilha;
+  const linhasDaPrevia = integrada ? (previa?.previa ?? []) : previaDaPlanilha;
+  const totalDeLinhas = integrada ? (previa?.linhas ?? 0) : 120;
+  const indices = colunas.map((_, i) => String(i));
+  const destinoDe = (i: string) => mapa[i] ?? "ignorar";
+  const colunasDe = (destino: string) => indices.filter((i) => destinoDe(i) === destino);
+  const semDescricao = colunasDe("descricao").length === 0;
+  const repetido = (["descricao", "codigo", "unidade"] as const).find(
+    (d) => colunasDe(d).length > 1,
+  );
+  const ehCodigo = (j: number) =>
+    integrada ? destinoDe(String(j)) === "codigo" : j === 1 || j === 3;
 
-  const importar = () => {
+  const escolherArquivo = async (f: File | undefined) => {
+    setTentou(false);
+    setErroDeEnvio(null);
+    setPrevia(null);
+    setEnviado(null);
+    if (!f) return setArquivo(null);
+    if (!/\.(csv|xlsx)$/i.test(f.name)) {
+      setArquivo(null);
+      return setErroDoArquivo(
+        "O arquivo não é CSV nem XLSX. Salve a planilha num desses formatos e envie de novo.",
+      );
+    }
+    setErroDoArquivo(null);
+    if (!integrada) return setArquivo(f.name);
+    setArquivo(null);
+    setLendo(true);
+    try {
+      const dados = new FormData();
+      dados.set("arquivo", f);
+      const r = await lerPrevia(empresa.id, dados);
+      if (!r.ok) return setErroDoArquivo(r.erro);
+      setPrevia(r.previa);
+      setMapa(mapaDaSugestao(r.previa.sugestao));
+      setEnviado(f);
+      setArquivo(f.name);
+    } catch {
+      setErroDoArquivo(arquivoRecusado);
+    } finally {
+      setLendo(false);
+    }
+  };
+
+  const importar = async () => {
     setTentou(true);
-    if (semDescricao) return;
+    if (semDescricao || repetido) return;
     setProcessando(1);
-    let n = 1;
-    const t = setInterval(() => {
-      n += 24;
-      setProcessando(Math.min(n, 120));
-      if (n >= 120) {
-        clearInterval(t);
-        router.push(`/empresas/${empresa.id}/itens/importar/imp_4k7m2`);
-      }
-    }, 150);
+    if (!integrada) {
+      let n = 1;
+      const t = setInterval(() => {
+        n += 24;
+        setProcessando(Math.min(n, 120));
+        if (n >= 120) {
+          clearInterval(t);
+          router.push(`/empresas/${empresa.id}/itens/importar/imp_4k7m2`);
+        }
+      }, 150);
+      return;
+    }
+    const dados = new FormData();
+    dados.set("arquivo", enviado as File);
+    const coluna = (destino: string) => colunasDe(destino)[0];
+    dados.set("colunaDescricao", coluna("descricao") as string);
+    for (const [campo, destino] of [
+      ["colunaCodigo", "codigo"],
+      ["colunaUnidade", "unidade"],
+    ] as const) {
+      const c = coluna(destino);
+      if (c !== undefined) dados.set(campo, c);
+    }
+    dados.set("tipoPadrao", tipoPadrao);
+    try {
+      const r = await importarPlanilha(empresa.id, dados);
+      if (r.ok) return router.push(`/empresas/${empresa.id}/itens/importar/${r.id}`);
+      setErroDeEnvio(r.erro);
+    } catch {
+      setErroDeEnvio(arquivoRecusado);
+    }
+    setProcessando(0);
   };
 
   return (
@@ -82,30 +179,24 @@ export const ImportarPlanilha = ({
         </h2>
         <Campo
           rotulo="Planilha de Itens"
-          ajuda="CSV ou XLSX, com uma linha por Item e a primeira linha com os nomes das colunas."
+          ajuda={`CSV ou XLSX, com uma linha por Item e a primeira linha com os nomes das colunas.${integrada ? " Até 2 MB e 5.000 linhas." : ""}`}
           erro={erroDoArquivo ?? undefined}
         >
           {(p) => (
             <CampoArquivo
               {...p}
               accept=".csv,.xlsx"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                setTentou(false);
-                if (!f) return setArquivo(null);
-                if (!/\.(csv|xlsx)$/i.test(f.name)) {
-                  setArquivo(null);
-                  return setErroDoArquivo(
-                    "O arquivo não é CSV nem XLSX. Salve a planilha num desses formatos e envie de novo.",
-                  );
-                }
-                setErroDoArquivo(null);
-                setArquivo(f.name);
-              }}
+              disabled={lendo || processando > 0}
+              onChange={(e) => escolherArquivo(e.target.files?.[0])}
             />
           )}
         </Campo>
-        {!arquivo && !erroDoArquivo && (
+        {lendo && (
+          <p role="status" className="texto-legenda text-grafite">
+            Lendo a planilha…
+          </p>
+        )}
+        {!arquivo && !erroDoArquivo && !integrada && (
           <p className="texto-legenda text-grafite">
             Neste protótipo, qualquer arquivo CSV ou XLSX mostra a prévia ilustrativa de 120 linhas.
           </p>
@@ -122,35 +213,59 @@ export const ImportarPlanilha = ({
             é obrigatória.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {colunasDaPlanilha.map((c) => (
-              <Campo key={c} rotulo={c}>
+            {colunas.map((c, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: o cabeçalho pode repetir nomes; a posição é a identidade da coluna
+              <Campo key={i} rotulo={c}>
                 {(p) => (
                   <Select
                     {...p}
-                    value={mapa[c]}
-                    onValueChange={(v) => setMapa({ ...mapa, [c]: v })}
+                    value={destinoDe(String(i))}
+                    onValueChange={(v) => setMapa({ ...mapa, [String(i)]: v })}
                     opcoes={destinos}
                   />
                 )}
               </Campo>
             ))}
           </div>
+          {integrada && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                rotulo="Tipo dos Itens sem NCM ou NBS válido"
+                ajuda="Com 8 dígitos o Item é mercadoria (NCM); com 9, serviço (NBS). Sem código, vale esta escolha."
+              >
+                {(p) => (
+                  <Select {...p} value={tipoPadrao} onValueChange={setTipoPadrao} opcoes={tipos} />
+                )}
+              </Campo>
+            </div>
+          )}
+          {integrada && colunasDe("unidade").length === 0 && (
+            <p className="texto-legenda text-grafite">
+              Sem coluna de unidade, os Itens entram como UN.
+            </p>
+          )}
           {tentou && semDescricao && (
             <Aviso tom="erro" titulo="Falta mapear a descrição">
               Escolha qual coluna é a descrição do Item para importar.
             </Aviso>
           )}
+          {tentou && repetido && (
+            <Aviso tom="erro" titulo={`Mais de uma coluna como ${nomeDoDestino[repetido]}`}>
+              Deixe só uma coluna para {nomeDoDestino[repetido]} e ignore as outras.
+            </Aviso>
+          )}
           <RegiaoRolavel rotulo="Prévia das primeiras linhas" className="overflow-x-auto">
             <table className="texto-tabela w-full border-collapse text-left">
               <caption className="texto-legenda pb-1 text-left text-grafite">
-                Prévia das 5 primeiras linhas
+                Prévia das {linhasDaPrevia.length} primeiras linhas
               </caption>
               <thead>
                 <tr className="border-b border-borda">
-                  {colunasDaPlanilha.map((c) => (
-                    <th key={c} scope="col" className="texto-rotulo px-3 py-2 text-grafite">
+                  {colunas.map((c, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: o cabeçalho pode repetir nomes; a posição é a identidade da coluna
+                    <th key={i} scope="col" className="texto-rotulo px-3 py-2 text-grafite">
                       {c}
-                      {mapa[c] === "descricao" && (
+                      {destinoDe(String(i)) === "descricao" && (
                         <span className="ml-1 text-tinta">(descrição)</span>
                       )}
                     </th>
@@ -158,14 +273,15 @@ export const ImportarPlanilha = ({
                 </tr>
               </thead>
               <tbody>
-                {previaDaPlanilha.map((l) => (
-                  <tr key={l.join("|")} className="border-b border-divisor">
-                    {l.map((v, j) => (
+                {linhasDaPrevia.map((l, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: linhas da prévia podem se repetir; a ordem é fixa
+                  <tr key={i} className="border-b border-divisor">
+                    {indices.map((j) => (
                       <td
-                        key={`${v}-${colunasDaPlanilha[j]}`}
-                        className={`px-3 py-1.5 ${j === 1 || j === 3 ? "texto-codigo" : ""}`}
+                        key={j}
+                        className={`px-3 py-1.5 ${ehCodigo(Number(j)) ? "texto-codigo" : ""}`}
                       >
-                        {v}
+                        {l[Number(j)] ?? ""}
                       </td>
                     ))}
                   </tr>
@@ -176,14 +292,25 @@ export const ImportarPlanilha = ({
         </section>
       )}
 
-      {processando > 0 && (
-        <FaixaTarefa
-          titulo="Importando a planilha"
-          feitos={processando}
-          total={120}
-          unidade="linhas"
-          versaoId="T-0043"
-        />
+      {processando > 0 &&
+        (integrada ? (
+          <p role="status" className="bg-painel p-3 texto-corpo">
+            Importando {totalDeLinhas} linhas. Mantenha esta tela aberta até o fim.
+          </p>
+        ) : (
+          <FaixaTarefa
+            titulo="Importando a planilha"
+            feitos={processando}
+            total={120}
+            unidade="linhas"
+            versaoId="T-0043"
+          />
+        ))}
+
+      {erroDeEnvio && (
+        <Aviso tom="erro" titulo="Não foi possível importar">
+          {erroDeEnvio}
+        </Aviso>
       )}
 
       {arquivo && processando === 0 && (
@@ -193,10 +320,12 @@ export const ImportarPlanilha = ({
           </h2>
           <p className="texto-legenda text-grafite">
             Importar não gasta Classificações do Plano. Classificar os Itens depois, sim.
+            {integrada &&
+              " Itens que já estão no catálogo, com a mesma descrição e o mesmo NCM ou NBS, ou que se repetem na planilha, são rejeitados e aparecem no resultado."}
           </p>
           <div>
             <Botao variante="primario" onClick={importar}>
-              Importar 120 linhas
+              Importar {totalDeLinhas} linhas
             </Botao>
           </div>
         </section>
@@ -229,6 +358,8 @@ export const ResultadoDaImportacao = ({
   const [mensagem, setMensagem] = useState<string | null>(null);
   const limite = estado === "limite";
   const rejeitadas = estado === "vazio" ? [] : importacao.rejeitadas;
+  const totalRejeitadas =
+    estado === "vazio" ? 0 : (importacao.totalRejeitadas ?? rejeitadas.length);
   const colunas: Coluna<(typeof rejeitadas)[number]>[] = [
     { id: "linha", titulo: "Linha", tipo: "numero", celula: (l) => l.linha },
     { id: "motivo", titulo: "Motivo", celula: (l) => l.motivo },
@@ -243,7 +374,7 @@ export const ResultadoDaImportacao = ({
       ? estado
       : situacao === "aceitas"
         ? "aceitas"
-        : rejeitadas.length
+        : totalRejeitadas
           ? "completo"
           : "vazio";
   return (
@@ -287,7 +418,7 @@ export const ResultadoDaImportacao = ({
             },
             {
               rotulo: "Linhas rejeitadas",
-              valor: <span className="texto-numero">{rejeitadas.length}</span>,
+              valor: <span className="texto-numero">{totalRejeitadas}</span>,
             },
           ]}
         />
@@ -296,7 +427,7 @@ export const ResultadoDaImportacao = ({
           opcoes={[
             {
               rotulo: "Rejeitadas",
-              contagem: rejeitadas.length,
+              contagem: totalRejeitadas,
               href: base,
               ativo: situacao === "rejeitadas",
             },
@@ -311,20 +442,30 @@ export const ResultadoDaImportacao = ({
         {situacao === "aceitas" ? (
           <p className="texto-corpo max-w-prose text-grafite">
             As <span className="texto-numero">{importacao.aceitas}</span> linhas aceitas já são
-            Itens, sem Classificação.{" "}
+            Itens. Os que a tabela resolve sozinha entram sugeridos pela regra; os demais ficam sem
+            Classificação.{" "}
             <Link href={`/empresas/${empresa.id}/itens?estado=sem-classificacao`} className={link}>
               Ver os Itens sem Classificação
             </Link>
           </p>
         ) : (
-          <TabelaDensa
-            rotulo="Linhas rejeitadas"
-            colunas={colunas}
-            linhas={rejeitadas}
-            idDa={(l) => String(l.linha)}
-            rotuloDaLinha={(l) => `linha ${l.linha}`}
-            alturaMaxima="max-h-none"
-          />
+          <>
+            <TabelaDensa
+              rotulo="Linhas rejeitadas"
+              colunas={colunas}
+              linhas={rejeitadas}
+              idDa={(l) => String(l.linha)}
+              rotuloDaLinha={(l) => `linha ${l.linha}`}
+              alturaMaxima="max-h-none"
+            />
+            {importacao.paginacao && importacao.paginacao.paginas > 1 && (
+              <Paginacao
+                pagina={importacao.paginacao.pagina}
+                paginas={importacao.paginacao.paginas}
+                hrefDe={(n) => montarUrl(base, params, { pagina: n === 1 ? undefined : String(n) })}
+              />
+            )}
+          </>
         )}
         {mensagem && <Aviso tom="sucesso" titulo={mensagem} />}
         <div className="flex flex-wrap gap-2">
@@ -335,16 +476,27 @@ export const ResultadoDaImportacao = ({
           >
             Classificar os Itens sem Classificação
           </Botao>
-          <Botao
-            variante="secundario"
-            onClick={() =>
-              setMensagem(
-                "Linhas rejeitadas exportadas em CSV, com número da linha e motivo, para você corrigir a planilha.",
-              )
-            }
-          >
-            Exportar linhas rejeitadas
-          </Botao>
+          {importacao.exportarHref ? (
+            // Download pela rota da web, que repassa o CSV da API; sem linha rejeitada não há o que baixar.
+            totalRejeitadas > 0 && (
+              <Botao asChild variante="secundario">
+                <a href={importacao.exportarHref} download>
+                  Exportar linhas rejeitadas
+                </a>
+              </Botao>
+            )
+          ) : (
+            <Botao
+              variante="secundario"
+              onClick={() =>
+                setMensagem(
+                  "Linhas rejeitadas exportadas em CSV, com número da linha e motivo, para você corrigir a planilha.",
+                )
+              }
+            >
+              Exportar linhas rejeitadas
+            </Botao>
+          )}
           <Botao asChild variante="fantasma">
             <Link href={`/empresas/${empresa.id}/itens/importar`}>Importar outra planilha</Link>
           </Botao>

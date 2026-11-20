@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { entrarComo, hidratada, semViolacoes, URL_API, URL_WEB } from "./e2e-apoio";
 import { CNPJS_DA_FONTE } from "./e2e-preparar";
 
-// Itens da Empresa atendida (I1 a I3) contra a pilha real: Postgres de teste, API e web. O estado da
-// Classificação é provisório (#30): todo Item está sem Classificação.
+// Itens da Empresa atendida (I1 a I3) contra a pilha real: Postgres de teste, API e web. Os NCMs daqui não
+// têm cClassTrib na tabela oficial, então nenhum Item nasce classificado (a Classificação tem o seu e2e).
 const abrir = async (page: Page, url: string) => {
   await page.goto(url, { waitUntil: "load" });
   await page.locator("main").first().waitFor();
@@ -39,7 +39,6 @@ test("I1 a I3: cadastra, busca, filtra, edita e exclui Itens; a contagem da Empr
   await expect(
     page.getByRole("heading", { name: "Esta Empresa atendida ainda não tem Itens" }),
   ).toBeVisible();
-  await expect(page.getByText("A Classificação ainda é ilustrativa").first()).toBeVisible();
 
   // I3: o NCM errado é barrado na tela; o certo grava e volta à lista.
   await page.getByRole("button", { name: /^Novo Item/ }).click();
@@ -84,7 +83,7 @@ test("I1 a I3: cadastra, busca, filtra, edita e exclui Itens; a contagem da Empr
   await abrir(page, `${itens}?q=nada-parecido`);
   await expect(page.getByRole("heading", { name: "Nenhum Item neste filtro" })).toBeVisible();
 
-  // Filtro por estado: todos estão sem Classificação por enquanto.
+  // Filtro por estado: nenhum desses Itens foi classificado.
   await abrir(page, `${itens}?estado=sem-classificacao`);
   await expect(page.getByRole("row")).toHaveCount(4);
   await abrir(page, `${itens}?estado=confirmada`);

@@ -71,6 +71,8 @@ export type ClassificacaoDoItem = {
   confianca?: Confianca;
   confirmadaPor?: string;
   confirmadaEm?: string;
+  // A checagem da API: o cClassTrib existe para o NCM ou NBS na Versão (ausente nos protótipos).
+  vinculada?: boolean;
 };
 
 export type EventoDaClassificacao = {
@@ -91,6 +93,8 @@ export type Item = {
   // Versão posterior que afeta o Item confirmado (39): marca, não estado.
   afetadoPorVersaoId?: string;
   classificacao?: ClassificacaoDoItem;
+  // Já passou por ato de uma Conta: a API não exclui um Item assim, porque o histórico não se apaga.
+  comDecisao?: boolean;
   historico: EventoDaClassificacao[];
 };
 
@@ -121,7 +125,12 @@ export type ImportacaoDeItens = {
   lidas: number;
   aceitas: number;
   aceitasSemClassificacao: number;
+  // Com a API, só a página corrente; `totalRejeitadas` e `paginacao` dizem o resto.
   rejeitadas: LinhaRejeitada[];
+  totalRejeitadas?: number;
+  paginacao?: { pagina: number; paginas: number };
+  // Endereço do CSV das linhas rejeitadas (só com a API).
+  exportarHref?: string;
 };
 
 // ---- Simulação ---------------------------------------------------------------------------------
