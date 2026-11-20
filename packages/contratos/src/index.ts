@@ -9,6 +9,7 @@ export * from "./planos.ts";
 export * from "./problema.ts";
 export * from "./saude.ts";
 export * from "./simples-nacional.ts";
+export * from "./simulacao.ts";
 export * from "./simulados.ts";
 export * from "./sugestao-ia.ts";
 export * from "./tabelas.ts";
