@@ -9,3 +9,7 @@ Nenhuma tela é construída antes de passar pela trilha de design: pesquisa → 
 - **Mantine**: muitos componentes prontos, mas visual difícil de tirar do padrão.
 - **Tamagui**: um código para web e app, mas ecossistema menor.
 - **Storybook**: mais recursos; trocado pelo Ladle por ser mais leve.
+
+## Atualização (20/11/2026, #19)
+
+O protótipo do app (`apps/app`, PR #101) usa NativeWind com primitivos do React Native (`Pressable`, `Switch`, `TextInput`, `FlatList`) e **não** adotou o `react-native-reusables`. Desvio aceito por ora: nenhuma tela do protótipo precisa de Dialog, Select ou Tabs que justifique o `@rn-primitives`. Reavaliar quando a construção do app trouxer esses componentes; os tokens (`ui-tokens`) seguem alimentando web e app como decidido. O app é uma superfície `adaptive` (HIG e Material 3) do produto `web`; ver `docs/design/app-onda4.md`.

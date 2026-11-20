@@ -19,6 +19,9 @@ const larguras = [
 
 const abrir = async (page: Page, url: string) => {
   await page.goto(url, { waitUntil: "load" });
+  // `?em=` dentro do intervalo vira `?versao=`; com `tabelas/loading.tsx` o redirect é navegação no cliente, depois do load.
+  if (url.includes("em="))
+    await page.waitForURL((u) => !u.searchParams.has("em"), { timeout: 3000 }).catch(() => {});
   await page.locator("main").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 };

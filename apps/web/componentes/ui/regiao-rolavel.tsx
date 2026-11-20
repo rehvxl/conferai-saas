@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "./cn";
 
 // Região rolável focável por teclado (axe: scrollable-region-focusable): sem foco, quem não usa
 // mouse não consegue rolar a tabela. Nomeada, para o leitor de tela saber onde está.
@@ -17,7 +18,9 @@ export const RegiaoRolavel = ({
     aria-label={rotulo}
     // biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco para rolar por teclado
     tabIndex={0}
-    className={className}
+    // `relative` prende o texto só para leitor de tela (`sr-only`, absoluto) à região: sem isso ele escapa
+    // do `overflow` e estica a página na horizontal.
+    className={cn("relative", className)}
   >
     {children}
   </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ControlesPrototipo } from "../../../../../../componentes/painel/controles-prototipo";
 import { ImportarPlanilha } from "../../../../../../componentes/telas/importacao";
 import { CabecalhoPagina } from "../../../../../../componentes/ui/cabecalho-pagina";
@@ -31,6 +32,16 @@ export default async function Importar({
         titulo="Importar planilha"
         descricao="Traga os Itens do catálogo de uma planilha CSV ou XLSX."
       />
+      <p className="texto-legenda text-grafite">
+        Planilha com milhares de linhas?{" "}
+        <Link
+          href={`/empresas/${empresaId}/itens/lotes/novo`}
+          className="text-nota underline underline-offset-2 rounded-sm"
+        >
+          Classifique em lote
+        </Link>
+        , em segundo plano.
+      </p>
       <ImportarPlanilha
         empresa={empresa}
         estado={simulado(query, ["completo", "erro", "carregando"])}

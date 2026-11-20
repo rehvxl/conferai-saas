@@ -30,6 +30,9 @@ const abrir = async (page: import("@playwright/test").Page, id: string, estado =
   const t = telas.find((x) => x.id === id);
   if (!t) throw new Error(`Tela ${id} fora do manifesto`);
   await page.goto(urlDoEstado(t.rota, estado), { waitUntil: "load" });
+  // `?em=` dentro do intervalo vira `?versao=`; com `tabelas/loading.tsx` o redirect é navegação no cliente, depois do load.
+  if (urlDoEstado(t.rota, estado).includes("em="))
+    await page.waitForURL((u) => !u.searchParams.has("em"), { timeout: 3000 }).catch(() => {});
   await page.locator("main").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() =>

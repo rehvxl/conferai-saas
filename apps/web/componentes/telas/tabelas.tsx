@@ -87,7 +87,11 @@ export const IndiceDeTabelas = ({
         <Link href="/tabelas/versoes" className={link}>
           Versões das tabelas
         </Link>
-        , com o que mudou entre elas.
+        , com o que mudou entre elas. Para empresas do Simples Nacional, veja{" "}
+        <Link href="/tabelas/simples-nacional" className={link}>
+          atividades e Classificação por data
+        </Link>
+        .
       </p>
       <TabelaDensa
         rotulo="Tabelas oficiais"

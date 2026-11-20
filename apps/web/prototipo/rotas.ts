@@ -2,6 +2,7 @@
 // estados que `?simular=` mostra. O índice `/prototipos` e os testes de acessibilidade e de teclado
 // leem este arquivo, então tela nova entra aqui uma vez e passa a ser conferida.
 import { telasDaOnda3 } from "./rotas-onda3";
+import { telasOnda4 } from "./rotas-onda4";
 
 export type TelaPrototipada = {
   id: string;
@@ -23,7 +24,8 @@ export type TelaPrototipada = {
     | "Administração"
     | "Transição da reforma"
     | "Simulador público"
-    | "Auditoria";
+    | "Auditoria"
+    | "Desenvolvedores";
 };
 
 const E = "/empresas/e_7k2m9q";
@@ -507,6 +509,7 @@ export const telas: TelaPrototipada[] = [
     estados: ["completo", "resultado", "carregando", "erro-motor", "limite"],
     grupo: "Simulador público",
   },
+  ...telasOnda4,
 ];
 
 telas.push(...telasDaOnda3);

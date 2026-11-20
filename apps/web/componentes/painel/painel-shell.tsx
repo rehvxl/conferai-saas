@@ -240,6 +240,7 @@ const Interior = ({
     { rotulo: `Avisos${avisosNaoLidos ? ` (${avisosNaoLidos})` : ""}`, href: "/avisos" },
     { rotulo: "Plano e uso", href: "/conta/plano" },
     { rotulo: "Conta", href: "/conta" },
+    { rotulo: "Chaves de API", href: "/conta/chaves-api" },
     { rotulo: "Preferências", href: "/conta/preferencias" },
     ...(donoDoProduto ? [{ rotulo: "Administração", href: "/admin/contas", separador: true }] : []),
   ];
@@ -316,6 +317,7 @@ const Interior = ({
                 itens={[
                   { rotulo: "Conta", href: "/conta" },
                   { rotulo: "Plano e uso", href: "/conta/plano" },
+                  { rotulo: "Chaves de API", href: "/conta/chaves-api" },
                   { rotulo: "Dados e privacidade", href: "/conta/dados" },
                   { rotulo: "Preferências", href: "/conta/preferencias" },
                   { rotulo: "Atalhos", aoEscolher: () => setAtalhosAbertos(true), atalho: "?" },
