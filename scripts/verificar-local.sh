@@ -36,9 +36,46 @@ RESUMO_LOG=$(mktemp)
 FALHOU=0
 SUBIU_COMPOSE=0
 PIDS_ETAPA=()
-COMPOSE_PROJECT_NAME="conferai-verificar-$$"
+LOCK_FILE="$RAIZ/.verificar.lock"
+COMPOSE_OVERRIDE=""
+VERIFICAR_PG_PORT="${VERIFICAR_PG_PORT:-5432}"
+VERIFICAR_SMTP_PORT="${VERIFICAR_SMTP_PORT:-1025}"
+VERIFICAR_MAILPIT_HTTP_PORT="${VERIFICAR_MAILPIT_HTTP_PORT:-8025}"
 DOCKER_CONFIG_ANTIGO="${DOCKER_CONFIG:-}"
 DOCKER_CONFIG_TMP=""
+
+hash_do_caminho() {
+  if command -v shasum >/dev/null 2>&1; then
+    printf '%s' "$1" | shasum -a 256 | cut -c1-12
+  else
+    printf '%s' "$1" | openssl dgst -sha256 2>/dev/null | awk '{print substr($2,1,12)}'
+  fi
+}
+
+COMPOSE_PROJECT_NAME="conferai-$(hash_do_caminho "$RAIZ")"
+export COMPOSE_PROJECT_NAME
+
+adquirir_lock() {
+  if [ -f "$LOCK_FILE" ]; then
+    local dono
+    dono=$(cat "$LOCK_FILE" 2>/dev/null || true)
+    if [ -n "$dono" ] && kill -0 "$dono" 2>/dev/null; then
+      echo "pnpm verificar já está em execução neste worktree (PID $dono)." >&2
+      echo "Outra instância não pode disputar Postgres/Mailpit nem o compose." >&2
+      exit 2
+    fi
+    rm -f "$LOCK_FILE"
+  fi
+  echo $$ >"$LOCK_FILE"
+}
+
+liberar_lock() {
+  if [ -f "$LOCK_FILE" ] && [ "$(cat "$LOCK_FILE" 2>/dev/null)" = "$$" ]; then
+    rm -f "$LOCK_FILE"
+  fi
+}
+
+adquirir_lock
 
 registrar() {
   local etapa=$1 estado=$2 detalhe=${3:-—}
@@ -69,8 +106,72 @@ limite_segundos() {
     app) echo 900 ;;
     oraculo-jar) echo 1200 ;;
     playwright-install | prototipos-build) echo 600 ;;
+    compose-up) echo "${VERIFICAR_LIMITE_COMPOSE_UP:-180}" ;;
     *) echo "${VERIFICAR_LIMITE_PADRAO:-600}" ;;
   esac
+}
+
+porta_ocupada() {
+  nc -z 127.0.0.1 "$1" 2>/dev/null
+}
+
+exportar_urls_e2e() {
+  export DATABASE_URL="postgres://conferai:conferai@127.0.0.1:${VERIFICAR_PG_PORT}/conferai"
+  export SMTP_URL="smtp://127.0.0.1:${VERIFICAR_SMTP_PORT}"
+  export MAILPIT_URL="http://127.0.0.1:${VERIFICAR_MAILPIT_HTTP_PORT}"
+}
+
+infra_acesso_pronta() {
+  local pg=$1 smtp=$2
+  if command -v pg_isready >/dev/null 2>&1; then
+    pg_isready -h 127.0.0.1 -p "$pg" -U conferai -q 2>/dev/null || return 1
+  elif ! porta_ocupada "$pg"; then
+    return 1
+  fi
+  porta_ocupada "$smtp"
+}
+
+escrever_compose_override_se_preciso() {
+  if [ "$VERIFICAR_PG_PORT" = 5432 ] && [ "$VERIFICAR_SMTP_PORT" = 1025 ] && [ "$VERIFICAR_MAILPIT_HTTP_PORT" = 8025 ]; then
+    COMPOSE_OVERRIDE=""
+    return 0
+  fi
+  COMPOSE_OVERRIDE=$(mktemp)
+  cat >"$COMPOSE_OVERRIDE" <<EOF
+services:
+  postgres:
+    ports: ["${VERIFICAR_PG_PORT}:5432"]
+  mailpit:
+    ports:
+      - "${VERIFICAR_SMTP_PORT}:1025"
+      - "${VERIFICAR_MAILPIT_HTTP_PORT}:8025"
+EOF
+}
+
+preparar_portas_compose() {
+  if infra_acesso_pronta "$VERIFICAR_PG_PORT" "$VERIFICAR_SMTP_PORT"; then
+    exportar_urls_e2e
+    return 0
+  fi
+  if porta_ocupada "$VERIFICAR_PG_PORT" || porta_ocupada "$VERIFICAR_SMTP_PORT" || porta_ocupada "$VERIFICAR_MAILPIT_HTTP_PORT"; then
+    if [ "$VERIFICAR_PG_PORT" = 5432 ] && [ "$VERIFICAR_SMTP_PORT" = 1025 ] && [ "$VERIFICAR_MAILPIT_HTTP_PORT" = 8025 ]; then
+      if porta_ocupada 55432 && porta_ocupada 51025 && porta_ocupada 58025; then
+        echo "Portas 5432/1025/8025 ocupadas e alternativas 55432/51025/58025 também." >&2
+        echo "Libere o compose de outro agente ou defina VERIFICAR_PG_PORT, VERIFICAR_SMTP_PORT, VERIFICAR_MAILPIT_HTTP_PORT." >&2
+        return 1
+      fi
+      VERIFICAR_PG_PORT=55432
+      VERIFICAR_SMTP_PORT=51025
+      VERIFICAR_MAILPIT_HTTP_PORT=58025
+      echo "Portas padrão ocupadas; usando alternativas ${VERIFICAR_PG_PORT}/${VERIFICAR_SMTP_PORT}/${VERIFICAR_MAILPIT_HTTP_PORT}." >&2
+    else
+      echo "Portas do compose (${VERIFICAR_PG_PORT}/${VERIFICAR_SMTP_PORT}/${VERIFICAR_MAILPIT_HTTP_PORT}) ocupadas." >&2
+      return 1
+    fi
+  fi
+  escrever_compose_override_se_preciso
+  exportar_urls_e2e
+  return 0
 }
 
 matar_somente() {
@@ -220,47 +321,49 @@ docker_config_restaurar() {
 }
 
 postgres_pronto() {
-  docker compose -f compose.yaml exec -T postgres pg_isready -U conferai -q 2>/dev/null
-}
-
-postgres_externo_pronto() {
-  command -v pg_isready >/dev/null 2>&1 && pg_isready -h 127.0.0.1 -p 5432 -U conferai -q 2>/dev/null
+  docker compose -f compose.yaml ${COMPOSE_OVERRIDE:+-f "$COMPOSE_OVERRIDE"} exec -T postgres pg_isready -U conferai -q 2>/dev/null
 }
 
 pull_imagens_compose() {
   docker_config_temporario
-  docker compose -f compose.yaml pull postgres mailpit 2>/dev/null || true
+  docker compose -f compose.yaml ${COMPOSE_OVERRIDE:+-f "$COMPOSE_OVERRIDE"} pull postgres mailpit 2>&1 || true
   docker_config_restaurar
 }
 
 subir_infra_e2e() {
-  export COMPOSE_PROJECT_NAME
-  if postgres_externo_pronto || docker compose -f compose.yaml ps --status running 2>/dev/null | grep -q postgres; then
-    : # Postgres já disponível (host ou compose do dev)
-  else
-    pull_imagens_compose
-    docker compose -f compose.yaml up -d --wait
-    SUBIU_COMPOSE=1
-    for _ in $(seq 1 60); do
-      postgres_pronto && break
-      sleep 1
-    done
-    postgres_pronto || {
-      echo "Postgres do compose não ficou pronto a tempo." >&2
-      return 1
-    }
+  if ! preparar_portas_compose; then
+    return 1
   fi
+  if infra_acesso_pronta "$VERIFICAR_PG_PORT" "$VERIFICAR_SMTP_PORT"; then
+    exportar_urls_e2e
+    return 0
+  fi
+  pull_imagens_compose
+  local extra=""
+  [ -n "$COMPOSE_OVERRIDE" ] && extra="-f $COMPOSE_OVERRIDE"
+  if rodar_etapa compose-up bash -c "docker compose -f compose.yaml $extra up -d --wait --pull never"; then
+    SUBIU_COMPOSE=1
+  else
+    return 1
+  fi
+  postgres_pronto || {
+    echo "Postgres do compose não ficou pronto após compose-up." >&2
+    return 1
+  }
+  exportar_urls_e2e
 }
 
 derrubar_infra_e2e() {
   if [ "$SUBIU_COMPOSE" -eq 1 ]; then
-    docker compose -f compose.yaml down -v 2>/dev/null || true
+    docker compose -f compose.yaml ${COMPOSE_OVERRIDE:+-f "$COMPOSE_OVERRIDE"} down -v 2>/dev/null || true
   fi
 }
 
 limpar() {
   derrubar_infra_e2e
   rm -f "$RESUMO_LOG"
+  [ -n "$COMPOSE_OVERRIDE" ] && rm -f "$COMPOSE_OVERRIDE"
+  liberar_lock
 }
 trap limpar EXIT INT TERM
 
@@ -409,6 +512,7 @@ if deve_rodar e2e; then
     registrar e2e falhou "portas ocupadas (e2e-portas.ts)"
   elif subir_infra_e2e; then
     garantir_oraculo_e2e || true
+    exportar_urls_e2e
     rodar_etapa e2e bash -c '
     set -euo pipefail
     cd apps/web
@@ -454,7 +558,7 @@ fi
 # --- tabela ---
 ORDEM=(
   install tipos lint hooks test motor-oraculo motor-diferencial prototipos-build playwright-install
-  catalogo prototipos e2e app catalogo-visual prototipos-visual oraculo-jar
+  catalogo prototipos compose-up e2e app catalogo-visual prototipos-visual oraculo-jar
 )
 
 printf '\n%-22s %-10s %s\n' "Etapa" "Estado" "Detalhe"

@@ -20,7 +20,11 @@ Flags:
 - `--tudo` — motor e app mesmo sem diff na base
 - `--so <etapa>` — só uma etapa (nomes da tabela resumo)
 
-Infra do e2e de acesso: sobe Postgres (`postgres:17`) e Mailpit (`axllent/mailpit`) com `docker compose`, nas mesmas imagens do CI, se nada já estiver ouvindo em `5432`. O projeto Compose é `conferai-verificar-<pid>`; só esse stack é derrubado no fim. Pulls de imagem pública usam um `DOCKER_CONFIG` temporário sem `credsStore` só durante o `docker compose pull` (o plugin Compose do Desktop não carrega com config vazio). O `compose up`/`down` usa a configuração normal.
+Só **uma** execução por worktree (arquivo `.verificar.lock` com o PID).
+
+Infra do e2e de acesso: projeto Compose `conferai-<hash do caminho do worktree>`. Se já houver Postgres/Mailpit nas portas configuradas, reutiliza; se `5432`/`1025`/`8025` estiverem ocupadas por outro stack, tenta `55432`/`51025`/`58025` e exporta `DATABASE_URL`, `SMTP_URL` e `MAILPIT_URL` para o Playwright (como no CI). Se não der, falha rápido.
+
+`docker compose pull` roda antes do `up` com `DOCKER_CONFIG` temporário (sem `credsStore`); o `up` usa `--pull never` e tempo-limite `VERIFICAR_LIMITE_COMPOSE_UP` (padrão 180 s). Só o stack deste projeto é derrubado no fim.
 
 O e2e da pilha real exige o banco do oráculo (`packages/motor/oraculo/construir-jar.sh`, Java 25 ou Docker).
 
