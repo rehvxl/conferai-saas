@@ -44,6 +44,10 @@ _Avoid_: Base, release, versão do banco
 O cálculo de CBS, IBS e Imposto Seletivo para uma operação, com memória de cálculo, incluindo os anos de transição até 2033.
 _Avoid_: Cálculo, estimativa, projeção
 
+**Imposto Seletivo**:
+Tributo sobre bens específicos, calculado por alíquota ad valorem (percentual sobre a base), ad rem (valor por unidade de medida) ou as duas combinadas. O valor calculado entra na base de CBS e IBS.
+_Avoid_: Seletivo, imposto do pecado
+
 **Compra governamental**:
 Operação em que o comprador é um ente público (União, Estado, Distrito Federal, Município, consórcio público ou Comitê Gestor do IBS). A partir de 2027 o IBS e a CBS são redistribuídos entre os entes (art. 473 da LC 214/2025) e o resultado mostra, ao lado do valor devido, o que seria devido sem a redistribuição.
 _Avoid_: Venda ao governo, operação pública

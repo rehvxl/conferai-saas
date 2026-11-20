@@ -111,6 +111,11 @@ const tabelas: TabelasCbsIbs = {
     { tributoId: 3, classificacaoId: 3, valor: "0.365", ...vig, fimVigencia: "2026-12-31" },
     { tributoId: 4, classificacaoId: 3, valor: "0.0", ...vig, fimVigencia: "2026-12-31" },
   ],
+  aliquotasAdValoremProduto: [],
+  excecoesAdValoremProduto: [],
+  aliquotasAdRemProduto: [],
+  excecoesAdRemProduto: [],
+  ncms: [],
   redutoresCompraGov: [{ valor: "0.0", ...vig }],
   transferenciasCbs: [
     { valor: "0.0", ...vig, fimVigencia: "2028-12-31" },
@@ -152,6 +157,7 @@ describe("calcularCbsIbs", () => {
       },
       compraGov: null,
       tribRegular: null,
+      impostoSeletivo: null,
     });
   });
 
@@ -284,6 +290,7 @@ describe("compra governamental", () => {
         ibsMunicipal: { aliquota: "5.00", valor: "50.00" },
       },
       tribRegular: null,
+      impostoSeletivo: null,
     });
   });
 
@@ -471,6 +478,7 @@ describe("suspensão (tributação regular)", () => {
         ibsEstadual: { pAliqEfet: "6.80", valor: "68.00" },
         ibsMunicipal: { pAliqEfet: "1.20", valor: "12.00" },
       },
+      impostoSeletivo: null,
     });
   });
 
@@ -521,7 +529,7 @@ describe("suspensão (tributação regular)", () => {
 });
 
 describe("fora do núcleo", () => {
-  it("alíquotas combinadas ainda não são portadas", () => {
+  it("recusa o tipo alíquotas combinadas no núcleo de CBS/IBS", () => {
     const e = { cst: "200", cClassTrib: "999001", data: "2026-06-15", baseCalculo: "10.00" };
     expect(() => calcularCbsIbs(e, tabelas)).toThrow(CalculoForaDoEscopo);
   });

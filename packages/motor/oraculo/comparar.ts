@@ -2,7 +2,9 @@ import {
   type EntradaCbsIbs,
   formatarAliquota,
   formatarMoeda,
+  formatarQuantidade,
   type ResultadoCbsIbs,
+  type ResultadoImpostoSeletivo,
   type ResultadoTributo,
   type TributacaoRegular,
   type TributoCompraGov,
@@ -30,6 +32,19 @@ export interface Esperado {
     ibsEstadual: RegularSaida;
     ibsMunicipal: RegularSaida;
   } | null;
+  /** Grupo do Imposto Seletivo. `null` quando o item não calcula IS. */
+  impostoSeletivo: ImpostoSeletivoSaida | null;
+}
+export interface ImpostoSeletivoSaida {
+  cst: string;
+  cClassTrib: string;
+  vBC: string;
+  pIS: string | null;
+  pISEspec: string | null;
+  adRem: string | null;
+  uTrib: string | null;
+  qTrib: string | null;
+  vIS: string | null;
 }
 export interface RegularSaida {
   pAliqEfet: string;
@@ -90,7 +105,21 @@ const tribRegular = (r: TributacaoRegular) => ({
   ibsMunicipal: regular(r.ibsMunicipal),
 });
 
-export const paraSaida = (r: ResultadoCbsIbs): Esperado => ({
+const impostoSeletivo = (is: ResultadoImpostoSeletivo): ImpostoSeletivoSaida => ({
+  cst: is.cst,
+  cClassTrib: is.cClassTrib,
+  vBC: formatarMoeda(is.baseCalculo),
+  pIS: is.aliquotaAdValorem ? formatarAliquota(is.aliquotaAdValorem) : null,
+  pISEspec: is.aliquotaAdRem ? formatarAliquota(is.aliquotaAdRem) : null,
+  adRem: is.aliquotaAdRem ? formatarAliquota(is.aliquotaAdRem) : null,
+  uTrib: is.unidade,
+  qTrib: is.quantidade ? formatarQuantidade(is.quantidade) : null,
+  vIS: is.valor ? formatarMoeda(is.valor) : null,
+});
+
+export const paraSaida = (
+  r: ResultadoCbsIbs & { impostoSeletivo?: ResultadoImpostoSeletivo | null },
+): Esperado => ({
   vBC: formatarMoeda(r.baseCalculo),
   vIBS: formatarMoeda(r.ibs),
   cbs: tributo(r.cbs),
@@ -102,4 +131,5 @@ export const paraSaida = (r: ResultadoCbsIbs): Esperado => ({
     ibsMunicipal: compraGov(r.compraGovernamental.ibsMunicipal),
   },
   tribRegular: r.tributacaoRegular && tribRegular(r.tributacaoRegular),
+  impostoSeletivo: r.impostoSeletivo ? impostoSeletivo(r.impostoSeletivo) : null,
 });

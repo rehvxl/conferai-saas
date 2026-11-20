@@ -39,6 +39,19 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       "ALIQUOTA_AD_VALOREM_SERVICO deixou de ser vazia: portar a busca por NBS antes de atualizar o oráculo.",
     );
   }
+  // O Imposto Seletivo de serviço (NBS) usa as mesmas tabelas e as de ad rem. Vazias: a busca por NBS não está portada.
+  for (const nome of [
+    "ALIQUOTA_AD_REM_SERVICO",
+    "EXCECAO_AD_VALOREM_SERVICO",
+    "EXCECAO_AD_REM_SERVICO",
+  ]) {
+    const [linha] = q(`select count(*) n from ${nome}`);
+    if (Number(linha?.n) !== 0) {
+      throw new Error(
+        `${nome} deixou de ser vazia: portar a busca por NBS antes de atualizar o oráculo.`,
+      );
+    }
+  }
 
   const [versao] = q(
     "select VRBD_VERSAO_BASE_DADO from VERSAO_BASE_DADO order by VRBD_ID desc limit 1",
@@ -116,6 +129,42 @@ export function extrairTabelas(caminhoDb: string): TabelasExtraidas {
       valor: String(l.TCEG_VALOR),
       ...vig(l, "TCEG"),
     })),
+    aliquotasAdValoremProduto: q(
+      `select p.AAVP_ID, p.AAVP_NCM_CD, p.AAVP_INICIO_VIGENCIA, p.AAVP_FIM_VIGENCIA, a.AADV_TBTO_ID, a.AADV_VALOR
+       from ALIQUOTA_AD_VALOREM_PRODUTO p
+       join ALIQUOTA_AD_VALOREM a on a.AADV_ID = p.AAVP_AADV_ID`,
+    ).map((l) => ({
+      id: Number(l.AAVP_ID),
+      ncm: String(l.AAVP_NCM_CD),
+      tributoId: Number(l.AADV_TBTO_ID),
+      valor: texto(l.AADV_VALOR),
+      ...vig(l, "AAVP"),
+    })),
+    excecoesAdValoremProduto: q("select * from EXCECAO_AD_VALOREM_PRODUTO").map((l) => ({
+      ncm: String(l.EAVP_NCM_CD),
+      produtoId: Number(l.EAVP_AAVP_ID),
+      ...vig(l, "EAVP"),
+    })),
+    aliquotasAdRemProduto: q(
+      `select p.AARP_ID, p.AARP_NCM_CD, p.AARP_INICIO_VIGENCIA, p.AARP_FIM_VIGENCIA,
+              a.AARE_TBTO_ID, a.AARE_VALOR, u.UNMD_SIGLA
+       from ALIQUOTA_AD_REM_PRODUTO p
+       join ALIQUOTA_AD_REM a on a.AARE_ID = p.AARP_AARE_ID
+       join UNIDADE_MEDIDA u on u.UNMD_ID = a.AARE_UNMD_ID`,
+    ).map((l) => ({
+      id: Number(l.AARP_ID),
+      ncm: String(l.AARP_NCM_CD),
+      tributoId: Number(l.AARE_TBTO_ID),
+      valor: texto(l.AARE_VALOR),
+      unidade: String(l.UNMD_SIGLA),
+      ...vig(l, "AARP"),
+    })),
+    excecoesAdRemProduto: q("select * from EXCECAO_AD_REM_PRODUTO").map((l) => ({
+      ncm: String(l.EARP_NCM_CD),
+      produtoId: Number(l.EARP_AARP_ID),
+      ...vig(l, "EARP"),
+    })),
+    ncms: q("select NCM_CD from NCM where length(NCM_CD) = 8").map((l) => String(l.NCM_CD)),
   };
   db.close();
   return tabelas;
@@ -128,7 +177,10 @@ export interface Nomenclaturas {
   nbsAplicavel: (Vigencia & { nbs: string; classificacaoId: number })[];
   ncms: (Vigencia & { codigo: string })[];
   nbs: (Vigencia & { codigo: string })[];
-  /** NCM com Imposto Seletivo: o JAR exige o grupo de IS, fora do escopo do primeiro cálculo. */
+  /**
+   * NCM com registro de Imposto Seletivo. A bateria de CBS/IBS pula esses códigos porque não manda o
+   * grupo de IS; os casos de IS estão em `casosIs.ts` e usam esses NCM de propósito.
+   */
   ncmComImpostoSeletivo: string[];
 }
 

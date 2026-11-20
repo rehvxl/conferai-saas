@@ -45,3 +45,8 @@ export function formatarAliquota(v: Valor): string {
   const arredondado = arredondarAliquotaPublicada(v);
   return arredondado.toFixed(Math.max(2, arredondado.decimalPlaces()));
 }
+
+/** Quantidade na saída: inteiro quando o valor é inteiro; senão 4 casas HALF_EVEN (`formatarQuantidade` do JAR). */
+export function formatarQuantidade(v: Valor): string {
+  return v.isInteger() ? v.toFixed(0) : v.toFixed(4, Decimal.ROUND_HALF_EVEN);
+}

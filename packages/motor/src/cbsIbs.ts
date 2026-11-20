@@ -25,7 +25,15 @@ export interface EntradaCbsIbs {
   baseCalculo: string;
   quantidade?: string;
   /** Alíquotas nominais informadas, em percentual (ex.: "8.8"); obrigatórias a partir de 2027 no JAR. */
-  aliquotasNominais?: { cbs: string; ibsEstadual: string; ibsMunicipal: string };
+  aliquotasNominais?: {
+    cbs: string;
+    ibsEstadual: string;
+    ibsMunicipal: string;
+    /** Ad valorem (percentual) e ad rem (por unidade) do Imposto Seletivo. Ausente em cada uma, vale a tabela. */
+    impostoSeletivo?: { adValorem?: string; adRem?: string };
+  };
+  /** NCM do item, de 8 dígitos. Só o Imposto Seletivo usa, para achar a alíquota por produto. */
+  ncm?: string;
   /** Ente governamental comprador (`gCompraGov.tpEnteGov` do JAR); sem ele não há compra governamental. */
   enteGovernamental?: EnteGovernamental;
   /**
@@ -33,6 +41,19 @@ export interface EntradaCbsIbs {
    * cClassTrib é de suspensão (tratamento que exige grupo de desoneração), e é ela que calcula.
    */
   tributacaoRegular?: { cst: string; cClassTrib: string };
+  /** Grupo do Imposto Seletivo. Sem ele, informado e calculado valem zero na base de CBS/IBS. */
+  impostoSeletivo?: EntradaImpostoSeletivo;
+}
+
+/** Grupo de entrada do Imposto Seletivo (`impostoSeletivo` do item no JAR). */
+export interface EntradaImpostoSeletivo {
+  cst: string;
+  cClassTrib: string;
+  baseCalculo: string;
+  quantidade?: string;
+  unidade?: string;
+  /** Ausente vale zero, como `getValorImpostoSeletivoInformado` do JAR. */
+  impostoInformado?: string;
 }
 
 export interface ResultadoTributo {
@@ -82,18 +103,22 @@ const TIPOS_ALIQUOTA_SUPORTADOS = [
  * Núcleo do cálculo de CBS e IBS de um item, como `CalculoCbsIbsService.calcularCbsIbs` e a
  * consolidação da compra governamental de `CalculoTributoService` no JAR: alíquota por tipo (padrão,
  * uniforme nacional ou setorial, fixa, sem alíquota), alíquota efetiva, base, valor calculado e devido,
- * grupo de redução, compra governamental, diferimento e suspensão (tributação regular). Fica de fora
- * (lança `CalculoForaDoEscopo`, nunca valor aproximado): ajuste e monofasia, que o próprio JAR recusa
- * como não implementados, e alíquotas combinadas. Devolve `null` quando a situação tributária não
- * gera grupo de IBS/CBS (ex.: isenção).
+ * grupo de redução, compra governamental, diferimento e suspensão (tributação regular). A base usa o
+ * Imposto Seletivo informado e o `vIS` já publicado (`impostoSeletivoCalculado`). Fica de fora (lança
+ * `CalculoForaDoEscopo`, nunca valor aproximado): ajuste e monofasia, que o próprio JAR recusa como
+ * não implementados, e o tipo "Alíquotas Combinadas" neste núcleo (o ramo do JAR está vazio; o cálculo
+ * combinado é o do Imposto Seletivo). Devolve `null` quando a situação tributária não gera grupo de
+ * IBS/CBS (ex.: isenção).
  */
 export function calcularCbsIbs(
   entrada: EntradaCbsIbs,
   tabelas: TabelasCbsIbs,
+  /** vIS já publicado (2 casas). Quem calcula o item passa o valor; ausente vale zero. */
+  impostoSeletivoCalculado: Valor = ZERO,
 ): ResultadoCbsIbs | null {
-  const cbs = calcularTributo("CBS", entrada, tabelas);
-  const ibsEstadual = calcularTributo("IBS_ESTADUAL", entrada, tabelas);
-  const ibsMunicipal = calcularTributo("IBS_MUNICIPAL", entrada, tabelas);
+  const cbs = calcularTributo("CBS", entrada, tabelas, impostoSeletivoCalculado);
+  const ibsEstadual = calcularTributo("IBS_ESTADUAL", entrada, tabelas, impostoSeletivoCalculado);
+  const ibsMunicipal = calcularTributo("IBS_MUNICIPAL", entrada, tabelas, impostoSeletivoCalculado);
   if (!cbs || !ibsEstadual || !ibsMunicipal) return null;
   const compraGovernamental = entrada.enteGovernamental
     ? redistribuir(entrada.enteGovernamental, entrada.data, tabelas, cbs, ibsEstadual, ibsMunicipal)
@@ -228,6 +253,7 @@ function calcularTributo(
   tributo: Tributo,
   entrada: EntradaCbsIbs,
   tabelas: TabelasCbsIbs,
+  impostoSeletivoCalculado: Valor,
 ): {
   baseCalculo: Valor;
   resultado: ResultadoTributo;
@@ -311,8 +337,8 @@ function calcularTributo(
     quantidade: decimal(entrada.quantidade ?? "1"),
     percentualReducao: percentualReducao ?? ZERO,
     pRedutorCompraGov: redutorCompraGov,
-    impostoSeletivoInformado: ZERO,
-    impostoSeletivoCalculado: ZERO,
+    impostoSeletivoInformado: decimal(entrada.impostoSeletivo?.impostoInformado ?? "0"),
+    impostoSeletivoCalculado,
     baseCalculoInformada: decimal(entrada.baseCalculo),
   };
 

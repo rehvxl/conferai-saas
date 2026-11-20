@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { type CasoComEsperado, paraSaida, RECUSA_NAO_IMPLEMENTADO } from "../oraculo/comparar.ts";
-import { CalculoForaDoEscopo, calcularCbsIbs, type TabelasCbsIbs } from "../src/index.ts";
+import { CalculoForaDoEscopo, calcularTributos, type TabelasCbsIbs } from "../src/index.ts";
 
 const DIR = resolve(import.meta.dirname, "../.oraculo");
 
@@ -22,13 +22,15 @@ it("o motor dá o mesmo resultado que o JAR oficial em toda a bateria", () => {
   expect(com((e) => e.cbs.dif)).toBeGreaterThan(0);
   expect(com((e) => e.tribRegular)).toBeGreaterThan(0);
   expect(com((e) => e.tribRegular && e.compraGov)).toBeGreaterThan(0);
+  expect(com((e) => e.impostoSeletivo)).toBeGreaterThan(0);
+  expect(com((e) => e.impostoSeletivo?.pIS && e.impostoSeletivo.adRem)).toBeGreaterThan(0);
   expect(esperados).toContain(RECUSA_NAO_IMPLEMENTADO);
 
   const divergencias: string[] = [];
   for (const caso of casos) {
     let obtido: unknown;
     try {
-      const r = calcularCbsIbs(caso.entrada, tabelas);
+      const r = calcularTributos(caso.entrada, tabelas);
       obtido = r && paraSaida(r);
     } catch (e) {
       // Ajuste e monofasia: o JAR recusa como não implementados e o motor recusa igual.

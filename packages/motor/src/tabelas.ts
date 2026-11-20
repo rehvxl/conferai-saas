@@ -62,6 +62,28 @@ export interface TabelasCbsIbs {
   })[];
   redutoresCompraGov: (Vigencia & { valor: string })[]; // REDUTOR_COMPRA_GOVERNAMENTAL
   transferenciasCbs: (Vigencia & { valor: string })[]; // TRANSFERENCIA_CBS_ENTE_GOV
+  /**
+   * ALIQUOTA_AD_VALOREM_PRODUTO com tributo e valor da ALIQUOTA_AD_VALOREM.
+   * A busca do JAR não filtra a vigência da alíquota, só a do vínculo com o NCM; valor nulo é incidência sem taxa.
+   */
+  aliquotasAdValoremProduto: (Vigencia & {
+    id: number;
+    ncm: string;
+    tributoId: number;
+    valor: string | null;
+  })[];
+  excecoesAdValoremProduto: (Vigencia & { ncm: string; produtoId: number })[]; // EXCECAO_AD_VALOREM_PRODUTO
+  /** ALIQUOTA_AD_REM_PRODUTO, no mesmo recorte. A unidade da tabela não entra no cálculo: a saída usa a da entrada. */
+  aliquotasAdRemProduto: (Vigencia & {
+    id: number;
+    ncm: string;
+    tributoId: number;
+    valor: string | null;
+    unidade: string;
+  })[];
+  excecoesAdRemProduto: (Vigencia & { ncm: string; produtoId: number })[]; // EXCECAO_AD_REM_PRODUTO
+  /** NCM de 8 dígitos. A busca de alíquota do Imposto Seletivo exige que o código exista. */
+  ncms: string[];
 }
 
 export const vigenteEm = (v: Vigencia, data: Data): boolean =>

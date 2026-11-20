@@ -100,11 +100,20 @@ export async function iniciarJar(): Promise<() => void> {
 
 const corpo = (c: Caso, n: number): string => {
   const e = c.entrada;
+  const isNom = e.aliquotasNominais?.impostoSeletivo;
+  const taxasIs = [
+    isNom?.adValorem !== undefined ? `"adValorem":${isNom.adValorem}` : "",
+    isNom?.adRem !== undefined ? `"adRem":${isNom.adRem}` : "",
+  ].filter(Boolean);
   const nominais = e.aliquotasNominais
-    ? `,"aliquotasNominais":{"cbs":${e.aliquotasNominais.cbs},"ibsEstadual":${e.aliquotasNominais.ibsEstadual},"ibsMunicipal":${e.aliquotasNominais.ibsMunicipal}}`
+    ? `,"aliquotasNominais":{"cbs":${e.aliquotasNominais.cbs},"ibsEstadual":${e.aliquotasNominais.ibsEstadual},"ibsMunicipal":${e.aliquotasNominais.ibsMunicipal}${taxasIs.length ? `,"impostoSeletivo":{${taxasIs.join(",")}}` : ""}}`
+    : "";
+  const is = e.impostoSeletivo;
+  const grupoIs = is
+    ? `,"impostoSeletivo":{"cst":"${is.cst}","cClassTrib":"${is.cClassTrib}","baseCalculo":${is.baseCalculo}${is.quantidade !== undefined ? `,"quantidade":${is.quantidade}` : ""}${is.unidade ? `,"unidade":"${is.unidade}"` : ""}${is.impostoInformado !== undefined ? `,"impostoInformado":${is.impostoInformado}` : ""}}`
     : "";
   // Números como texto cru: JSON.stringify perderia a escala (100.00 → 100) e passaria por double.
-  return `{"id":"${n.toString(16).padStart(32, "0")}","versao":"1.0.0","dhFatoGerador":"${e.data}T12:00:00-03:00","municipio":4314902,"uf":"RS",${e.enteGovernamental ? `"gCompraGov":{"tpEnteGov":${CODIGO_ENTE[e.enteGovernamental]}},` : ""}"itens":[{"numero":1,${e.ncm ? `"ncm":"${e.ncm}",` : ""}${e.nbs ? `"nbs":"${e.nbs}",` : ""}"cst":"${e.cst}","cClassTrib":"${e.cClassTrib}","baseCalculo":${e.baseCalculo},"quantidade":${e.quantidade ?? 1},"unidade":"UN"${nominais}${e.tributacaoRegular ? `,"tributacaoRegular":{"cst":"${e.tributacaoRegular.cst}","cClassTrib":"${e.tributacaoRegular.cClassTrib}"}` : ""}}]}`;
+  return `{"id":"${n.toString(16).padStart(32, "0")}","versao":"1.0.0","dhFatoGerador":"${e.data}T12:00:00-03:00","municipio":4314902,"uf":"RS",${e.enteGovernamental ? `"gCompraGov":{"tpEnteGov":${CODIGO_ENTE[e.enteGovernamental]}},` : ""}"itens":[{"numero":1,${e.ncm ? `"ncm":"${e.ncm}",` : ""}${e.nbs ? `"nbs":"${e.nbs}",` : ""}"cst":"${e.cst}","cClassTrib":"${e.cClassTrib}","baseCalculo":${e.baseCalculo},"quantidade":${e.quantidade ?? 1},"unidade":"UN"${nominais}${e.tributacaoRegular ? `,"tributacaoRegular":{"cst":"${e.tributacaoRegular.cst}","cClassTrib":"${e.tributacaoRegular.cClassTrib}"}` : ""}${grupoIs}}]}`;
 };
 
 interface Dif {
@@ -159,9 +168,14 @@ export async function consultarJar(
     throw new Error(
       `JAR recusou o caso ${c.id} (HTTP ${r.status}): ${texto.slice(0, 400)}\nentrada: ${JSON.stringify(c.entrada)}`,
     );
-  const g = (JSON.parse(texto) as { objetos: { tribCalc: { IBSCBS: { gIBSCBS?: Grupo } } }[] })
-    .objetos[0]?.tribCalc.IBSCBS.gIBSCBS;
+  const trib = (
+    JSON.parse(texto) as {
+      objetos: { tribCalc: { IS?: IsJson; IBSCBS: { gIBSCBS?: Grupo } } }[];
+    }
+  ).objetos[0]?.tribCalc;
+  const g = trib?.IBSCBS.gIBSCBS;
   if (!g) return null;
+  const is = trib?.IS;
   const cg = g.gTribCompraGov;
   const tr = g.gTribRegular;
   return {
@@ -204,5 +218,30 @@ export async function consultarJar(
           ibsMunicipal: { pAliqEfet: tr.pAliqEfetRegIBSMun, valor: tr.vTribRegIBSMun },
         }
       : null,
+    impostoSeletivo: is
+      ? {
+          cst: is.CSTIS,
+          cClassTrib: is.cClassTribIS,
+          vBC: is.vBCIS,
+          pIS: is.pIS ?? null,
+          pISEspec: is.pISEspec ?? null,
+          adRem: is.adRemIS ?? null,
+          uTrib: is.uTrib ?? null,
+          qTrib: is.qTrib ?? null,
+          vIS: is.vIS ?? null,
+        }
+      : null,
   };
+}
+
+interface IsJson {
+  CSTIS: string;
+  cClassTribIS: string;
+  vBCIS: string;
+  pIS?: string;
+  pISEspec?: string;
+  adRemIS?: string;
+  uTrib?: string;
+  qTrib?: string;
+  vIS?: string;
 }
