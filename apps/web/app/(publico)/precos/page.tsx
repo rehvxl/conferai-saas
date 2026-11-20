@@ -33,6 +33,15 @@ const Preco = ({ valor, resto }: { valor: string; resto: string }) => (
   </p>
 );
 
+// O que vale nos dois Planos (o que muda entre eles são os limites, acima).
+const nosDois = [
+  "Classificação pela regra da tabela oficial e pela IA, com a base legal e a Versão das tabelas.",
+  "Importação de planilha CSV ou XLSX e Classificar todos em segundo plano.",
+  "Simulação de CBS, IBS e Imposto Seletivo, com PDF, XLSX e CSV para o cliente.",
+  "Tabelas oficiais sincronizadas todo dia e aviso quando uma nova Versão afeta Itens confirmados.",
+  "Exportação dos seus dados e exclusão da Conta quando quiser.",
+] as const;
+
 const perguntas = [
   {
     pergunta: "O que conta no limite do Gratuito?",
@@ -118,6 +127,22 @@ export default function Precos() {
                 </Botao>
               </div>
             </section>
+          </div>
+        </section>
+
+        <section aria-labelledby="titulo-nos-dois" className="bg-estado-confirmada-fundo py-16">
+          <div className="contentor grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
+            <h2 id="titulo-nos-dois" className="texto-titulo-pagina">
+              Nos dois Planos
+            </h2>
+            <ul className="flex flex-col gap-3 bg-papel p-6 sm:p-8">
+              {nosDois.map((t) => (
+                <li key={t} className="texto-corpo grid grid-cols-[1rem_minmax(0,1fr)] gap-2">
+                  <span aria-hidden="true" className="mt-[0.7em] block h-0.5 w-3 bg-tinta" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

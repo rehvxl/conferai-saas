@@ -21,11 +21,6 @@ export const RodapePublico = () => (
             </Link>
           </li>
           <li>
-            <Link href="/simulador" className={link}>
-              Simulador
-            </Link>
-          </li>
-          <li>
             <Link href="/cadastro" className={link}>
               Cadastro
             </Link>

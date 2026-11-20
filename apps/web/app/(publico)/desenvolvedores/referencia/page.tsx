@@ -10,7 +10,7 @@ import {
   TabelaDeDoc,
 } from "../../../../componentes/telas/desenvolvedores";
 
-export const metadata: Metadata = { title: "Referência da API" };
+export const metadata: Metadata = { title: "Referência da API", robots: { index: false } };
 
 const indice = [
   { id: "endpoints", titulo: "Endpoints" },
