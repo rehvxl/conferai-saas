@@ -69,7 +69,7 @@ export const MenuSuspenso = ({
         aria-label={rotulo}
         // O Radix põe `outline: none` em linha no contêiner, que recebe o foco quando o menu abre sem
         // teclado; o anel do sistema (2 px, `foco`) volta com `!`.
-        className="z-50 min-w-56 rounded-md bg-elevada p-1 text-tinta shadow-popover focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-foco! focus-visible:outline-solid!"
+        className="z-50 min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) rounded-md bg-elevada p-1 text-tinta shadow-popover data-[state=closed]:animate-sai data-[state=open]:animate-menu-entra focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-foco! focus-visible:outline-solid!"
       >
         {itens.map((i) => (
           <div key={i.rotulo}>

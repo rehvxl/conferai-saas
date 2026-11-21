@@ -121,7 +121,8 @@ export const PaletaComandos = ({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-papel/80" />
+        {/* Sem animação de saída: a de 100 ms mantém a paleta montada e atrasa a reabertura com Ctrl/⌘ K. */}
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-papel/80 data-[state=open]:animate-veu-entra" />
         <Dialog.Content
           onKeyDownCapture={(e) => setNovaAba(e.shiftKey)}
           onOpenAutoFocus={() => {
@@ -131,7 +132,7 @@ export const PaletaComandos = ({
             e.preventDefault();
             if (anterior.current instanceof HTMLElement) anterior.current.focus();
           }}
-          className="fixed top-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-lg bg-elevada text-tinta shadow-dialogo"
+          className="fixed top-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-lg bg-elevada text-tinta shadow-dialogo data-[state=open]:animate-caixa-entra"
         >
           <VisuallyHidden.Root>
             <Dialog.Title>Busca e comandos</Dialog.Title>

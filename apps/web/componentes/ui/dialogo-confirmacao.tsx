@@ -49,8 +49,8 @@ export const DialogoConfirmacaoDestrutiva = ({
     >
       {gatilho && <AlertDialog.Trigger asChild>{gatilho}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-papel/80" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg bg-elevada p-6 text-tinta shadow-dialogo">
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-papel/80 data-[state=closed]:animate-sai data-[state=open]:animate-veu-entra" />
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg bg-elevada p-6 text-tinta shadow-dialogo data-[state=closed]:animate-sai data-[state=open]:animate-dialogo-entra">
           <AlertDialog.Title className="texto-titulo-bloco">{titulo}</AlertDialog.Title>
           <AlertDialog.Description asChild>
             <div className="texto-corpo flex flex-col gap-2">
