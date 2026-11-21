@@ -40,7 +40,8 @@ export const criarFonteCnpjBrasilApi = ({ url, log }: { url: string; log: Logger
     let resposta: Response;
     try {
       resposta = await fetch(`${url.replace(/\/$/, "")}/api/cnpj/v1/${cnpj}`, {
-        headers: { accept: "application/json" },
+        // A BrasilAPI recusa (403) o User-Agent padrão do Node; o nosso é genérico, sem dado de contato.
+        headers: { accept: "application/json", "user-agent": "Conferai" },
         signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
       });
     } catch (erro) {
