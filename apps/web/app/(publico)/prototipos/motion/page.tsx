@@ -5,6 +5,16 @@ export const metadata: Metadata = { title: "Protótipos de motion" };
 
 const opcoes = [
   {
+    href: "/prototipos/motion/caderno",
+    titulo: "Landing v2: edição do dia",
+    tecnica:
+      "Caderno de economia e formulário contínuo, com GSAP, ScrollTrigger, SplitText e Lenis",
+    texto:
+      "A landing como a edição diária do Conferai: manchete, colunas com fio, a citação da lei datilografada e os Itens do dia como cotações; o caderno de Classificação em formulário contínuo que se preenche preso à rolagem; a edição extra da nova Versão com o antes e o depois; a agenda da madrugada e os Planos nos classificados.",
+    custo:
+      "Direção recomendada. Fontes livres do Google (Newsreader, Inter Tight, IBM Plex Mono, Barlow Condensed, Courier Prime).",
+  },
+  {
     href: "/prototipos/motion/editorial",
     titulo: "A. Coreografia editorial",
     tecnica: "GSAP, ScrollTrigger, SplitText e Lenis",
