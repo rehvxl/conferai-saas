@@ -132,14 +132,6 @@ export const Caderno = () => {
     };
   }, []);
 
-  const hoje = new Intl.DateTimeFormat("pt-BR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "America/Sao_Paulo",
-  }).format(new Date());
-
   return (
     <div ref={raiz} className="c-raiz">
       {/* Primeira página */}
@@ -147,11 +139,6 @@ export const Caderno = () => {
         <header className="c-masthead">
           <span className="c-marca">
             confera<span className="c-ponto">i</span>
-          </span>
-          <span className="c-data">
-            São Paulo, {hoje}
-            <br />
-            Tabelas oficiais {VERSAO.codigo}, sincronizadas às 06:00
           </span>
         </header>
         <span aria-hidden="true" className="c-fio-topo" />
