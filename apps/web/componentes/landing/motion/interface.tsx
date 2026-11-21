@@ -9,7 +9,7 @@ import { BaseLegal } from "./nota";
 
 // Protótipo C, "Interface que responde" (Motion, ex-Framer Motion): o visitante faz o fluxo. Importa a planilha
 // (as linhas voam para o catálogo, layout compartilhado), roda Classificar todos (selos chegam com mola), abre um
-// Item (a linha vira o painel) e confirma (o carimbo bate). Movimento reduzido: as mesmas etapas, sem animação.
+// Item (a linha vira o painel) e confirma. Movimento reduzido: as mesmas etapas, sem animação.
 
 // Ação na própria página (o Botao da casa é link): mesmas classes de globals.css.
 const Acao = ({
@@ -211,13 +211,9 @@ export const InterfaceViva = () => {
                           <motion.span
                             key={confirmados.has(aberto) ? "c" : "s"}
                             className="inline-block"
-                            initial={
-                              confirmados.has(aberto)
-                                ? { scale: 1.8, rotate: -8, opacity: 0 }
-                                : false
-                            }
-                            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                            transition={t({ type: "spring", stiffness: 520, damping: 16 })}
+                            initial={confirmados.has(aberto) ? { scale: 0.96, opacity: 0 } : false}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={t({ duration: 0.3, ease: [0.16, 1, 0.3, 1] })}
                           >
                             <SeloComMoldura
                               estado={confirmados.has(aberto) ? "confirmada" : "sugerida"}
@@ -247,7 +243,7 @@ export const InterfaceViva = () => {
       </LayoutGroup>
 
       <section className="contentor flex flex-col items-start gap-6 border-t border-divisor py-16">
-        <h2 className="texto-titulo-pagina">Fim do protótipo C.</h2>
+        <h2 className="texto-titulo-pagina">Fim do protótipo B.</h2>
         <p className="texto-corpo max-w-[56ch]">
           Motion (Framer Motion): o movimento responde ao que o visitante faz, com layout
           compartilhado e molas.

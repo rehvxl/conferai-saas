@@ -38,7 +38,7 @@ const Linha = ({ rotulo, children }: { rotulo: string; children: React.ReactNode
   </>
 );
 
-// `animar`: o carimbo da Confirmada bate ao chegar ao passo; no hero ele já está lá.
+// `animar`: o selo da Confirmada entra ao chegar ao passo; no hero ele já está lá.
 export const Documento = ({ fase, animar = false }: { fase: Fase; animar?: boolean }) => (
   <div className="flex min-w-0 flex-col gap-6 bg-papel p-6 sm:p-8">
     <div className="flex flex-col gap-1">

@@ -36,3 +36,12 @@
   position: static;
   margin-bottom: var(--espaco-2);
 }
+
+/* Protótipo C sem animação: o trabalho manual já aparece riscado. */
+.m-raiz:not([data-motion="on"]) .a-tarefa-risco {
+  transform: scaleX(1);
+}
+
+.m-raiz:not([data-motion="on"]) .a-tarefa {
+  opacity: 0.35;
+}

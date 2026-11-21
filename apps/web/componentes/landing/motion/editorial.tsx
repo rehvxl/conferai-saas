@@ -4,14 +4,14 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Botao } from "../../botao";
 import { Selo, SeloComMoldura } from "../../selo";
 import { ESTEIRA, LEITE, VERSAO } from "./dados";
 import { BaseLegal } from "./nota";
 
 // Protótipo A, "Coreografia editorial": GSAP + ScrollTrigger + SplitText + Lenis. Uma abertura (título por
-// linha, filete, dígitos que rolam até o cClassTrib, carimbo), a cena presa à rolagem que leva o Item de sem
+// linha, filete, dígitos que rolam até o cClassTrib, selo de estado), a cena presa à rolagem que leva o Item de sem
 // Classificação a Confirmada e ao aviso de nova Versão, e a esteira de códigos reais. Movimento reduzido:
 // tudo aparece pronto, sem Lenis.
 
@@ -80,9 +80,19 @@ const passos = [
   ],
 ] as const;
 
+const PALETAS = [
+  ["atual", "Atual"],
+  ["nota-forte", "Nota forte"],
+  ["tijolo", "Tijolo"],
+  ["contraste", "Contraste"],
+] as const;
+type Paleta = (typeof PALETAS)[number][0];
+
 export const Editorial = () => {
   const raiz = useRef<HTMLDivElement>(null);
+  const [paleta, setPaleta] = useState<Paleta>("atual");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refaz a cena quando a paleta muda, porque as cores das fases são lidas na montagem
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // Sem esta marca (sem JS ou com movimento reduzido), a página fica no estado final, parada (motion.css).
@@ -94,7 +104,9 @@ export const Editorial = () => {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     const cor = (v: string) =>
-      getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+      getComputedStyle(raiz.current as HTMLElement)
+        .getPropertyValue(v)
+        .trim();
 
     const ctx = gsap.context(() => {
       // Abertura: uma vez só.
@@ -123,15 +135,9 @@ export const Editorial = () => {
             );
         }, "-=0.3")
         .from(
-          ".m-hero .m-carimbo",
-          { scale: 1.9, rotate: -10, opacity: 0, duration: 0.5, ease: "back.out(2.4)" },
-          "+=0.7",
-        )
-        .fromTo(
-          ".m-hero .m-tinta",
-          { scale: 0.4, opacity: 0.5 },
-          { scale: 1.6, opacity: 0, duration: 0.9, ease: "expo.out" },
-          "<",
+          ".m-hero .m-selo",
+          { opacity: 0, scale: 0.96, duration: 0.4, ease: "power3.out" },
+          "+=0.6",
         );
 
       // Cena presa: a rolagem dirige o Item pelos quatro passos, para frente e para trás.
@@ -151,28 +157,24 @@ export const Editorial = () => {
           .to(`.m-passo:nth-child(${de})`, { opacity: 0, y: -24, duration: 0.4 })
           .to(`.m-passo:nth-child(${para})`, { opacity: 1, y: 0, duration: 0.4 });
       troca(1, 2)
-        .to(".m-cena", { backgroundColor: cor("--cor-estado-sugerida-fundo"), duration: 0.6 }, "<")
+        .to(".m-cena", { backgroundColor: cor("--m-fase-2"), duration: 0.6 }, "<")
         .to(".m-sem", { opacity: 0, duration: 0.2 }, "<")
         .to(".m-cena .m-filete", { scaleX: 1, duration: 0.3 }, "<")
         .to(".m-cena .m-l", { opacity: 1, stagger: 0.06, duration: 0.3 }, "<0.1")
         .to(".m-cena .m-sugerida", { opacity: 1, duration: 0.2 })
         .to({}, { duration: 0.4 });
       troca(2, 3)
-        .to(
-          ".m-cena",
-          { backgroundColor: cor("--cor-estado-confirmada-fundo"), duration: 0.6 },
-          "<",
-        )
+        .to(".m-cena", { backgroundColor: cor("--m-fase-3"), duration: 0.6 }, "<")
         .to(".m-cena .m-sugerida", { opacity: 0, duration: 0.15 }, "<0.2")
         .fromTo(
           ".m-cena .m-confirmada",
-          { opacity: 0, scale: 1.8, rotate: -8 },
-          { opacity: 1, scale: 1, rotate: 0, duration: 0.3, ease: "back.out(2)" },
+          { opacity: 0, scale: 0.96 },
+          { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" },
         )
         .to(".m-cena .m-por", { opacity: 1, duration: 0.2 })
         .to({}, { duration: 0.4 });
       troca(3, 4)
-        .to(".m-cena", { backgroundColor: cor("--cor-painel"), duration: 0.6 }, "<")
+        .to(".m-cena", { backgroundColor: cor("--m-fase-4"), duration: 0.6 }, "<")
         .to(".m-aviso", { opacity: 1, y: 0, duration: 0.4, ease: "back.out(1.6)" }, "<0.2")
         .to({}, { duration: 0.5 });
 
@@ -194,57 +196,77 @@ export const Editorial = () => {
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, []);
+  }, [paleta]);
 
   return (
-    <div ref={raiz} className="m-raiz">
-      <section className="m-hero contentor grid min-h-[calc(100svh-4rem)] grid-cols-[minmax(0,1fr)] items-center gap-12 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-        <div className="flex min-w-0 flex-col gap-6">
-          <h1 className="m-titulo texto-display">Todo resultado mostra de onde veio.</h1>
-          <p className="m-sub max-w-[44ch] text-lg">
-            Classificação, Simulação e tabelas oficiais da Reforma Tributária para contadores, com a
-            base legal e a Versão das tabelas em cada resultado.
-          </p>
-          <div className="m-acoes flex flex-wrap gap-4">
-            <Botao href="/cadastro">Começar no Plano Gratuito</Botao>
-          </div>
-        </div>
-        <figure className="flex min-w-0 flex-col gap-3 bg-estado-confirmada-fundo p-4 sm:p-10">
-          <div className="relative flex flex-col gap-6 bg-papel p-6 sm:p-8">
-            <div className="flex flex-col gap-1">
-              <p className="texto-titulo-bloco">{LEITE.descricao}</p>
-              <p className="texto-codigo text-grafite">NCM {LEITE.ncm}, UN</p>
+    <div ref={raiz} className="m-raiz" data-paleta={paleta}>
+      <fieldset className="fixed right-4 bottom-4 z-30 flex flex-wrap items-center gap-1 bg-elevada p-2 text-tinta shadow-[0_6px_16px_-4px_rgb(35_30_26/0.22),0_1px_3px_rgb(35_30_26/0.14)]">
+        <legend className="sr-only">Paleta em teste</legend>
+        <span aria-hidden="true" className="texto-rotulo px-2 text-grafite">
+          Paleta
+        </span>
+        {PALETAS.map(([id, rotulo]) => (
+          <label
+            key={id}
+            className="texto-rotulo cursor-pointer px-2 py-1 has-checked:bg-acao-fundo has-checked:text-acao-texto"
+          >
+            <input
+              type="radio"
+              name="paleta"
+              value={id}
+              checked={paleta === id}
+              onChange={() => setPaleta(id)}
+              className="sr-only"
+            />
+            {rotulo}
+          </label>
+        ))}
+      </fieldset>
+      <section className="m-hero">
+        <div className="contentor grid min-h-[calc(100svh-4rem)] grid-cols-[minmax(0,1fr)] items-center gap-12 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <div className="flex min-w-0 flex-col gap-6">
+            <h1 className="m-titulo texto-display">Todo resultado mostra de onde veio.</h1>
+            <p className="m-sub max-w-[44ch] text-lg">
+              Classificação, Simulação e tabelas oficiais da Reforma Tributária para contadores, com
+              a base legal e a Versão das tabelas em cada resultado.
+            </p>
+            <div className="m-acoes flex flex-wrap gap-4">
+              <Botao href="/cadastro">Começar no Plano Gratuito</Botao>
             </div>
-            <span aria-hidden="true" className="m-filete block h-0.5 w-16 bg-tinta" />
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
-              <dt className="m-l texto-rotulo text-grafite">cClassTrib</dt>
-              <dd className="m-l">
-                <Digitos valor={LEITE.cClassTrib} />
-              </dd>
-              <dt className="m-l texto-rotulo text-grafite">Base legal</dt>
-              <dd className="m-l texto-tabela">
-                <BaseLegal />
-              </dd>
-              <dt className="m-l texto-rotulo text-grafite">Estado</dt>
-              <dd className="m-l relative">
-                <span
-                  aria-hidden="true"
-                  className="m-tinta absolute -inset-3 bg-estado-confirmada-texto opacity-0"
-                />
-                <span className="m-carimbo relative inline-block">
-                  <SeloComMoldura estado="confirmada" />
-                </span>
-              </dd>
-            </dl>
           </div>
-          <figcaption className="texto-legenda">
-            Classificação real do NCM {LEITE.ncm}, tabela oficial {VERSAO.codigo} da Receita. Passe
-            o mouse na base legal.
-          </figcaption>
-        </figure>
+          <figure className="m-figura flex min-w-0 flex-col gap-3 p-4 sm:p-10">
+            <div className="relative flex flex-col gap-6 bg-papel p-6 text-tinta sm:p-8">
+              <div className="flex flex-col gap-1">
+                <p className="texto-titulo-bloco">{LEITE.descricao}</p>
+                <p className="texto-codigo text-grafite">NCM {LEITE.ncm}, UN</p>
+              </div>
+              <span aria-hidden="true" className="m-filete block h-0.5 w-16 bg-tinta" />
+              <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
+                <dt className="m-l texto-rotulo text-grafite">cClassTrib</dt>
+                <dd className="m-l">
+                  <Digitos valor={LEITE.cClassTrib} />
+                </dd>
+                <dt className="m-l texto-rotulo text-grafite">Base legal</dt>
+                <dd className="m-l texto-tabela">
+                  <BaseLegal />
+                </dd>
+                <dt className="m-l texto-rotulo text-grafite">Estado</dt>
+                <dd className="m-l relative">
+                  <span className="m-selo relative inline-block">
+                    <SeloComMoldura estado="confirmada" />
+                  </span>
+                </dd>
+              </dl>
+            </div>
+            <figcaption className="texto-legenda">
+              Classificação real do NCM {LEITE.ncm}, tabela oficial {VERSAO.codigo} da Receita.
+              Passe o mouse na base legal.
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section className="m-cena bg-painel">
+      <section className="m-cena">
         <div className="contentor grid min-h-svh grid-cols-[minmax(0,1fr)] items-center gap-10 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <ol className="m-passos relative grid gap-8">
             {passos.map(([t, d]) => (

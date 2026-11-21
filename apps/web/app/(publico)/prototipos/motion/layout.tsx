@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CabecalhoPublico } from "../../../../componentes/cabecalho-publico";
 import "./motion.css";
+import "./paletas.css";
 
 // Protótipos de motion da landing, para o Douglas escolher a direção: fora da busca e sem link no site.
 export const metadata: Metadata = { robots: { index: false } };

@@ -9,26 +9,26 @@ const opcoes = [
     titulo: "A. Coreografia editorial",
     tecnica: "GSAP, ScrollTrigger, SplitText e Lenis",
     texto:
-      "Abertura coreografada (título por linha, dígitos que rolam até o cClassTrib, carimbo), cena presa à rolagem que leva o Item de sem Classificação a Confirmada e ao aviso de nova Versão, e esteira de códigos reais. A linha da página de referência.",
+      "Abertura coreografada (título por linha, dígitos que rolam até o cClassTrib, selo de estado), cena presa à rolagem que leva o Item de sem Classificação a Confirmada e ao aviso de nova Versão, e esteira de códigos reais. A linha da página de referência.",
     custo:
       "Leve (cerca de 70 KB). Funciona em todo navegador; no celular a cena presa precisa de ajuste fino.",
   },
   {
-    href: "/prototipos/motion/webgl",
-    titulo: "B. Carimbo em WebGL",
-    tecnica: "Three.js e shader",
-    texto:
-      "O documento é uma folha em 3D; o carimbo segue o cursor e, com a rolagem, desce e carimba Confirmada, com a tinta se espalhando por um shader. O momento mais memorável dos três.",
-    custo:
-      "Mais pesado (cerca de 150 KB e GPU). Precisa de alternativa sem WebGL, já incluída; no celular, sem cursor, o carimbo só desce.",
-  },
-  {
     href: "/prototipos/motion/interface",
-    titulo: "C. Interface que responde",
+    titulo: "B. Interface que responde",
     tecnica: "Motion (Framer Motion)",
     texto:
       "O visitante faz o fluxo: importa a planilha (as linhas voam para o catálogo), roda Classificar todos (selos chegam com mola), abre um Item e confirma. Vende o produto pelo uso, não pela rolagem.",
     custo: "Médio (cerca de 40 KB). Ótimo no celular; depende de o visitante clicar.",
+  },
+  {
+    href: "/prototipos/motion/automacao",
+    titulo: "C. O que o Conferai faz por você",
+    tecnica: "GSAP, ScrollTrigger e Lenis",
+    texto:
+      "Uma manhã no escritório: a rolagem avança o relógio e o registro mostra o que o sistema fez sozinho (tabelas sincronizadas, Versões comparadas, aviso, planilha importada, Classificar todos, PDF), com o painel da carteira mudando a cada evento. Depois, a lista do trabalho manual que deixa de existir.",
+    custo:
+      "Leve. Vende automação com capacidades reais da onda 1; números e horários são de exemplo.",
   },
 ] as const;
 
@@ -40,8 +40,7 @@ export default function Pagina() {
         <p className="text-lg">
           O mesmo conteúdo real (o Leite UHT, NCM 0401.10.10, cClassTrib 200003, art. 125 da LC
           214/2025, tabelas V0073), com três linhas técnicas. Em todas, passar o mouse na base legal
-          abre o trecho da lei. Dá para combinar: por exemplo, a abertura de A com o carimbo de B e
-          o fluxo de C.
+          abre o trecho da lei. Dá para combinar: a abertura de A, a manhã de C e o fluxo de B.
         </p>
       </div>
       <ul>
