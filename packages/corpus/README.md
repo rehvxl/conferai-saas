@@ -4,7 +4,7 @@ Corpus legal versionado e busca full-text em português (Postgres) para o RAG da
 
 ## O que entra
 
-- **LC 214/2025** (texto compilado no Planalto), segmentado por livro, título, anexo, artigo e parágrafo.
+- **LC 214/2025** (texto compilado no Planalto), segmentado por livro, título, anexo, artigo e parágrafo. Os títulos de livro, título e anexo só contam em maiúsculas (`LIVRO`, `TÍTULO`, `ANEXO`), como na lei: uma menção "Anexo I desta Lei" que a quebra de linha deixa no começo da linha não corta o artigo. Depois de mudar a segmentação, rode `pnpm --filter @conferai/api corpus:carregar` em cada ambiente.
 - **Regulamento/orientação da Receita** sobre a Reforma do Consumo (página oficial gov.br).
 - **Notas técnicas** com grupos IBS/CBS/IS:
   - NT 2025.002-RTC (NF-e/NFC-e), PDF oficial do CGIBS (só o texto extraído é versionado).

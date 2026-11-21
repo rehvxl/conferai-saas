@@ -13,11 +13,13 @@ const rxArtigo = /^\s*Art\s*\.\s*(\d+)\s*([º°o]?)?.?\s*(.*)$/m;
 
 const rxParagrafo = /^\s*§\s*(\d+)\s*([º°o]?)\s*(?:\.|-)?\s*(.*)$/m;
 
-const rxAnexo = /^\s*ANEXO\s+([IVXLCDM\d]+)\b(.*)$/im;
+// Títulos de anexo, livro e título vêm em maiúsculas na lei. Sem diferenciar caixa, uma quebra de linha que
+// deixa "Anexo I desta Lei..." no começo da linha cortava o artigo no meio (o art. 125 terminava em "no").
+const rxAnexo = /^\s*ANEXO\s+([IVXLCDM\d]+)\b(.*)$/m;
 
-const rxLivro = /^\s*LIVRO\s+([IVXLCDM\d]+)\b.*$/im;
+const rxLivro = /^\s*LIVRO\s+([IVXLCDM\d]+)\b.*$/m;
 
-const rxTituloCap = /^\s*T[ÍI]TULO\s+([IVXLCDM\d]+)\b.*$/im;
+const rxTituloCap = /^\s*T[ÍI]TULO\s+([IVXLCDM\d]+)\b.*$/m;
 
 const contextoAtual = (ctx: {
   norma: string;

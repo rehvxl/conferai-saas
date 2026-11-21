@@ -308,7 +308,30 @@ const rotuloDaAcao = (a: AcaoDaClassificacao, origem: "regra" | "ia") =>
 
 // A base legal da regra é a fundamentação da tabela: "LC 214/2025, art. 125" vira norma e dispositivo (o que
 // vem antes e depois da primeira vírgula); "Art. 125", sem norma, fica sob a tabela do cClassTrib que a traz.
-export const paraBaseLegal = (texto: string, cClassTrib: string): BaseLegalComTrecho => {
+// Na regra, `trecho` é o caput do artigo citado pela tabela, vindo do corpus (nulo: não está no corpus, e a
+// citação diz isso em vez de repetir o rótulo); na IA, o texto já traz os trechos citados.
+export const paraBaseLegal = (
+  texto: string,
+  cClassTrib: string,
+  regra?: { trecho: { referencia: string; texto: string } | null | undefined },
+): BaseLegalComTrecho => {
+  if (regra) {
+    const t = regra.trecho;
+    const [norma = "", ...resto] = (t?.referencia ?? "").split(",");
+    return t
+      ? {
+          norma: norma.trim(),
+          dispositivo: resto.join(",").trim(),
+          href: `/tabelas/cclasstrib/${cClassTrib}`,
+          trecho: t.texto,
+        }
+      : {
+          norma: `Tabela cClassTrib ${cClassTrib}`,
+          dispositivo: texto,
+          href: `/tabelas/cclasstrib/${cClassTrib}`,
+          trecho: "",
+        };
+  }
   const [norma = "", ...resto] = texto.split(",");
   return {
     norma: resto.length ? norma.trim() : `Tabela cClassTrib ${cClassTrib}`,
@@ -331,7 +354,11 @@ const paraClassificacao = (
   versao: { id: r.versao.id, rotulo: r.versao.rotulo, data: formatarData(r.versao.dataPublicacao) },
   // Só a leitura de um Item traz a base legal; a lista usa só estado, códigos e Versão.
   baseLegal: detalhe
-    ? paraBaseLegal(detalhe.baseLegal.texto, detalhe.baseLegal.cClassTrib)
+    ? paraBaseLegal(
+        detalhe.baseLegal.texto,
+        detalhe.baseLegal.cClassTrib,
+        r.origem === "regra" ? { trecho: detalhe.baseLegal.trecho } : undefined,
+      )
     : paraBaseLegal("", r.codigos.cClassTrib),
   vinculada: detalhe?.vinculada,
   confirmadaPor: detalhe?.confirmadaPor ?? undefined,

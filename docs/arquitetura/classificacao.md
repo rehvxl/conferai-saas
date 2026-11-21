@@ -5,7 +5,7 @@ Regra → Haiku → validação; sugerida e confirmada; histórico. A **regra** 
 ## Caminho principal
 
 1. `classificacao` pede a Versão das tabelas vigente à interface pública de `tabelas` (`candidatosDoCodigo`), nunca ao schema dela.
-2. Se o NCM (mercadoria) ou NBS (serviço) do Item tem **um único** cClassTrib vinculado na Versão, a regra responde (origem `regra`), sem IA; senão, em **Pedir sugestão** o módulo chama `sugestaoIa.sugerirClassificacao` (origem `ia`), com base legal recuperada (RAG).
+2. Se o NCM (mercadoria) ou NBS (serviço) do Item tem **um único** cClassTrib vinculado na Versão, a regra responde (origem `regra`), sem IA. A base legal é a fundamentação da tabela na linha vigente hoje do cClassTrib (um código pode ter linhas de vigências diferentes, como o 200003: art. 125 desde 2026 e art. 409, § 2º, a partir de 2027), e a leitura traz `baseLegal.trecho` com o caput do artigo da LC 214/2025 vindo do corpus legal (`corpus/busca.ts`, `trechoDoArtigo`), ou nulo quando o artigo não está no corpus, e a tela diz isso (#114); senão, em **Pedir sugestão** o módulo chama `sugestaoIa.sugerirClassificacao` (origem `ia`), com base legal recuperada (RAG).
 3. A sugestão da IA é validada no `sugestaoIa`; inválida ou de baixa confiança fica **a revisar** (`aRevisarMotivo`).
 4. Grava como **sugerida**, com a Versão das tabelas (e, na IA, justificativa, confiança, modelo e versão do prompt em `registro`); só a Conta a torna **confirmada**.
 

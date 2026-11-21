@@ -163,7 +163,9 @@ const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 test.describe("T5 comparar duas Versões", () => {
   test("por padrão compara a anterior com a vigente e agrupa por tabela", async ({ page }) => {
     await abrir(page, "/tabelas/versoes/comparar");
-    await expect(page.getByText(/1 acrescentados, 1 removidos e 1 alterados entre/).first()).toBeVisible();
+    await expect(
+      page.getByText(/1 acrescentados, 1 removidos e 1 alterados entre/).first(),
+    ).toBeVisible();
     const ncm = page.getByRole("region", { name: "Mudanças em NCM" });
     await expect(ncm.getByRole("row", { name: /9999\.99\.98/ })).toContainText("Acrescentado");
     await expect(ncm.getByRole("row", { name: /9999\.99\.97/ })).toContainText("Removido");
@@ -198,7 +200,9 @@ test.describe("T5 comparar duas Versões", () => {
 
   test("Versão da URL que não existe vale o padrão", async ({ page }) => {
     await abrir(page, "/tabelas/versoes/comparar?de=T-0042&para=outra");
-    await expect(page.getByText(/1 acrescentados, 1 removidos e 1 alterados entre/).first()).toBeVisible();
+    await expect(
+      page.getByText(/1 acrescentados, 1 removidos e 1 alterados entre/).first(),
+    ).toBeVisible();
   });
 });
 

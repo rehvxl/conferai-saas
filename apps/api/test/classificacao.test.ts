@@ -162,7 +162,12 @@ describe("Classificação pela regra", () => {
       comDecisao: false,
     });
     const c = await obter(conta, empresa.id, item.id);
-    expect(c.baseLegal).toEqual({ texto: "LC 214/2025, art. 125", cClassTrib: "200034" });
+    // Sem o artigo no corpus, a citação diz que não há trecho (nulo), em vez de repetir o rótulo.
+    expect(c.baseLegal).toEqual({
+      texto: "LC 214/2025, art. 125",
+      cClassTrib: "200034",
+      trecho: null,
+    });
     expect(c.vinculada).toBe(true);
     expect(c.confirmadaPor).toBeNull();
     expect(c.historico).toEqual([
@@ -172,6 +177,26 @@ describe("Classificação pela regra", () => {
         versao: expect.objectContaining({ id: versao1 }),
       }),
     ]);
+  });
+
+  it("cita o caput do artigo do corpus legal na Classificação por regra (#114)", async () => {
+    await h.sql`insert into corpus.documento (id, titulo, tipo, norma, url_fonte, capturado_em, hash_conteudo, texto_normalizado)
+      values ('doc-lc214-teste', 'LC 214/2025', 'lei', 'LC 214/2025', 'https://exemplo', now(), 'h', '')
+      on conflict do nothing`;
+    await h.sql`insert into corpus.trecho (id, documento_id, ordem, referencia, referencia_rotulo, texto) values
+      ('t-125', 'doc-lc214-teste', 1, ${JSON.stringify({ norma: "LC 214/2025", artigo: 125 })}::jsonb, 'LC 214/2025, art. 125º',
+       ${"Ficam reduzidas a zero as alíquotas do IBS e da CBS\n incidentes sobre as vendas ."}),
+      ('t-125-p1', 'doc-lc214-teste', 2, ${JSON.stringify({ norma: "LC 214/2025", artigo: 125, paragrafo: 1 })}::jsonb, 'LC 214/2025, art. 125º, § 1º', 'Parágrafo.')
+      on conflict do nothing`;
+    const { conta, empresa } = await contaComEmpresa();
+    const item = await criarItem(conta, empresa.id);
+
+    const c = await obter(conta, empresa.id, item.id);
+
+    expect(c.baseLegal.trecho).toEqual({
+      referencia: "LC 214/2025, art. 125",
+      texto: "Ficam reduzidas a zero as alíquotas do IBS e da CBS incidentes sobre as vendas.",
+    });
   });
 
   it("classifica serviço pelo NBS", async () => {

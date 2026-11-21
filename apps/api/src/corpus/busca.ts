@@ -91,3 +91,28 @@ export const buscarTrechosLegais = async (
 
   return linhas.map(mapLinha);
 };
+
+// Caput de um artigo da norma, para citar a fundamentação da tabela (ex.: "Art. 125") com o texto da lei.
+// Espaços e quebras de linha do texto oficial são normalizados; "art. 125º" vira "art. 125" (º só até o 9).
+export const trechoDoArtigo = async (
+  sql: postgres.Sql,
+  norma: string,
+  artigo: number,
+): Promise<{ referencia: string; texto: string } | null> => {
+  const [linha] = await sql<{ referencia_rotulo: string; texto: string }[]>`
+    select t.referencia_rotulo, t.texto
+    from corpus.trecho t
+    where t.referencia ->> 'norma' = ${norma}
+      and (t.referencia ->> 'artigo')::int = ${artigo}
+      and t.referencia -> 'paragrafo' is null
+    order by t.ordem
+    limit 1`;
+  if (!linha) return null;
+  return {
+    referencia: linha.referencia_rotulo.replace(/art\. (\d{2,})º/, "art. $1"),
+    texto: linha.texto
+      .replace(/\s+/g, " ")
+      .replace(/ ([,.;:])/g, "$1")
+      .trim(),
+  };
+};

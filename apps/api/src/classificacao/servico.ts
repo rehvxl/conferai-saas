@@ -13,6 +13,7 @@ import type { drizzle } from "drizzle-orm/postgres-js";
 import type postgres from "postgres";
 import type { Catalogo } from "../catalogo/index.ts";
 import type { Contas } from "../contas/index.ts";
+import { trechoDoArtigo } from "../corpus/busca.ts";
 import { EmpresaAtendidaArquivada, type EmpresasAtendidas } from "../empresas-atendidas/index.ts";
 import { RequisicaoInvalida } from "../erros.ts";
 import { enfileirar, jobClassificarTodosAtivo } from "../fila/fila.ts";
@@ -131,6 +132,12 @@ export const criarClassificacao = ({
   agora = () => new Date(),
 }: DependenciasClassificacao) => {
   const doItem = (d: Dono) => and(eq(registro.contaId, d.contaId), eq(registro.itemId, d.itemId));
+
+  // A tabela cita o artigo da LC 214/2025 (ex.: "Art. 125", "Art. 409, § 2º"); a regra mostra o caput dele.
+  const trechoDaRegra = async (fundamentacao: string) => {
+    const artigo = /\bart\.?\s*(\d+)/i.exec(fundamentacao)?.[1];
+    return artigo ? trechoDoArtigo(conexao, "LC 214/2025", Number(artigo)) : null;
+  };
 
   // Serializa os atos sobre o mesmo Item: dois confirmar ao mesmo tempo não geram dois registros.
   const comTrava = <T>(itemId: string, fn: (tx: Executor) => Promise<T>) =>
@@ -380,7 +387,11 @@ export const criarClassificacao = ({
         linhas.some((l) => (DECISOES as readonly string[]).includes(l.acao)),
       ),
       ...metadadosIaDaLinha(atual),
-      baseLegal: { texto: atual.baseLegal, cClassTrib: atual.cClassTrib },
+      baseLegal: {
+        texto: atual.baseLegal,
+        cClassTrib: atual.cClassTrib,
+        trecho: atual.origem === "regra" ? await trechoDaRegra(atual.baseLegal) : null,
+      },
       vinculada: atual.vinculada,
       confirmadaPor: confirmacao ? conta : null,
       confirmadaEm: confirmacao ? confirmacao.em.toISOString() : null,
@@ -656,11 +667,18 @@ export const criarClassificacao = ({
         const [unico] = candidatos;
         if (candidatos.length === 1 && unico) {
           if (consumirPlano) await planos.registrarConsumo(contaId, "classificacao");
-          return sugestaoAvulsaDe("regra", codigo, {
+          const sugestao = sugestaoAvulsaDe("regra", codigo, {
             versao,
             cClassTrib: unico,
             vinculada: true,
           });
+          return {
+            ...sugestao,
+            baseLegal: {
+              ...sugestao.baseLegal,
+              trecho: await trechoDaRegra(unico.fundamentacaoLegal),
+            },
+          };
         }
       } catch (erro) {
         if (!(erro instanceof VersaoTabelasNaoEncontrada)) throw erro;
