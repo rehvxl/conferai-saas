@@ -282,6 +282,18 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
         <figure className="c-foto c-foto-menor">
           <div className="c-foto-quadro">
             <picture>
+              <source
+                srcSet="/landing/sim-recorte-dark.webp"
+                media="(max-width: 40rem) and (prefers-color-scheme: dark)"
+                width={1584}
+                height={820}
+              />
+              <source
+                srcSet="/landing/sim-recorte-light.webp"
+                media="(max-width: 40rem)"
+                width={1584}
+                height={820}
+              />
               <source srcSet="/landing/sim-dark.webp" media="(prefers-color-scheme: dark)" />
               <img
                 src="/landing/sim-light.webp"
