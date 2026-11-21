@@ -8,7 +8,7 @@
   --c-fio-leve: #c9c3b6;
   --c-tijolo: #b1361a;
   --c-verde: #2f6b4a;
-  --c-zebra: #dfeccf;
+  --c-zebra: #ece8dd;
   --c-form-papel: #fbfaf4;
   --c-sugerida: #1f4f75;
   --c-revisar: #7a4a00;
@@ -30,7 +30,7 @@
     --c-fio-leve: #3d3a35;
     --c-tijolo: #f08a6c;
     --c-verde: #8fd19e;
-    --c-zebra: #1d2a20;
+    --c-zebra: #24211d;
     --c-form-papel: #1b1a17;
     --c-sugerida: #9cc3e0;
     --c-revisar: #e8b95a;
@@ -624,4 +624,32 @@
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
+}
+
+/* Fotos do painel. */
+.c-foto {
+  margin: 20px 0 0;
+}
+
+.c-foto-quadro {
+  border: 1px solid var(--c-fio);
+  outline: 1px solid var(--c-fio-leve);
+  outline-offset: 4px;
+}
+
+.c-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.c-foto figcaption {
+  margin-top: 10px;
+}
+
+@media (min-width: 64rem) {
+  .c-foto-menor {
+    width: 72%;
+    margin-left: auto;
+  }
 }

@@ -85,6 +85,18 @@ export const Caderno = () => {
       });
       form.to(".c-contagem", { opacity: 1, duration: 0.3 });
 
+      // Fotos do painel: revelam de cima para baixo, como uma página saindo da impressora.
+      for (const f of gsap.utils.toArray<HTMLElement>(".c-foto-quadro"))
+        gsap.fromTo(
+          f,
+          { clipPath: "inset(0 0 100% 0)" },
+          {
+            clipPath: "inset(0 0 0% 0)",
+            ease: "none",
+            scrollTrigger: { trigger: f, start: "top 85%", end: "top 35%", scrub: 0.6 },
+          },
+        );
+
       // Edição extra: o valor antigo é riscado e o novo entra.
       gsap
         .timeline({
@@ -250,6 +262,50 @@ export const Caderno = () => {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* O painel, fotografado: telas reais do produto, como foto de jornal com legenda */}
+      <section className="c-folha" aria-labelledby="c-foto-titulo">
+        <p className="c-secao">No painel</p>
+        <h2 id="c-foto-titulo" className="c-titulo">
+          Não é ilustração. É a tela.
+        </h2>
+        <figure className="c-foto">
+          <div className="c-foto-quadro">
+            <picture>
+              <source srcSet="/landing/item-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img
+                src="/landing/item-light.webp"
+                width={2880}
+                height={1800}
+                loading="lazy"
+                alt="Catálogo de uma Empresa atendida com 10 Itens: 2 confirmados, 2 sugeridos pela regra e 6 a revisar; ao lado, o painel do Leite UHT com CST 200, cClassTrib 200003, base legal art. 125, Versão das tabelas e quem confirmou."
+              />
+            </picture>
+          </div>
+          <figcaption className="c-nota">
+            O catálogo depois de importar uma planilha de mercearia e rodar Classificar todos. Tela
+            do Conferai, Empresa atendida de exemplo.
+          </figcaption>
+        </figure>
+        <figure className="c-foto c-foto-menor">
+          <div className="c-foto-quadro">
+            <picture>
+              <source srcSet="/landing/sim-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img
+                src="/landing/sim-light.webp"
+                width={2880}
+                height={1440}
+                loading="lazy"
+                alt="Simulação 0001 do Leite UHT: 1.200 unidades, CBS, IBS e Imposto Seletivo de R$ 0,00 pelo art. 125, com a Versão das tabelas e a Classificação confirmada."
+              />
+            </picture>
+          </div>
+          <figcaption className="c-nota">
+            A Simulação do mesmo Item, com a Versão das tabelas e a Classificação usada. Exporta em
+            PDF para o cliente.
+          </figcaption>
+        </figure>
       </section>
 
       {/* Edição extra: nova Versão */}
