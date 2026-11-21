@@ -199,30 +199,37 @@ export const ContasEPlanos = ({
         }
       />
       <Secao titulo="Histórico de concessões e revogações">
-        <TabelaDensa
-          rotulo="Histórico de concessões e revogações"
-          colunas={[
-            {
-              id: "em",
-              titulo: "Data",
-              tipo: "codigo",
-              celula: (c: Concessao) => formatarData(c.em),
-            },
-            { id: "conta", titulo: "Conta", celula: (c) => c.contaEmail },
-            {
-              id: "acao",
-              titulo: "Ação",
-              celula: (c) => (c.acao === "concedida" ? "Concedida" : "Revogada"),
-            },
-            { id: "plano", titulo: "Plano", celula: (c) => planoPorExtenso[c.plano] },
-            { id: "motivo", titulo: "Motivo", celula: (c) => c.motivo },
-            { id: "por", titulo: "Por", celula: (c) => c.por },
-          ]}
-          linhas={concessoes}
-          idDa={(c) => `${c.em}-${c.contaEmail}-${c.acao}`}
-          rotuloDaLinha={(c) => `${c.acao} ${c.contaEmail}`}
-          alturaMaxima="max-h-none"
-        />
+        {concessoes.length === 0 ? (
+          <p className="texto-legenda text-grafite">
+            Nenhuma concessão nem revogação ainda. Cada uma fica registrada aqui, com o motivo e
+            quem fez.
+          </p>
+        ) : (
+          <TabelaDensa
+            rotulo="Histórico de concessões e revogações"
+            colunas={[
+              {
+                id: "em",
+                titulo: "Data",
+                tipo: "codigo",
+                celula: (c: Concessao) => formatarData(c.em),
+              },
+              { id: "conta", titulo: "Conta", celula: (c) => c.contaEmail },
+              {
+                id: "acao",
+                titulo: "Ação",
+                celula: (c) => (c.acao === "concedida" ? "Concedida" : "Revogada"),
+              },
+              { id: "plano", titulo: "Plano", celula: (c) => planoPorExtenso[c.plano] },
+              { id: "motivo", titulo: "Motivo", celula: (c) => c.motivo },
+              { id: "por", titulo: "Por", celula: (c) => c.por },
+            ]}
+            linhas={concessoes}
+            idDa={(c) => `${c.em}-${c.contaEmail}-${c.acao}`}
+            rotuloDaLinha={(c) => `${c.acao} ${c.contaEmail}`}
+            alturaMaxima="max-h-none"
+          />
+        )}
       </Secao>
     </div>
   );

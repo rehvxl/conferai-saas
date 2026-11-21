@@ -130,3 +130,19 @@ body {
     break-after: auto;
   }
 }
+
+/* Painel do mestre-detalhe (#86): entra com opacidade e 8 px de deslocamento no desktop; a grade troca de
+   largura de uma vez (animar largura é proibido) e trocar de Item com j/k não anima. Movimento reduzido zera
+   a duração pelos tokens. */
+@media (min-width: 64rem) {
+  .painel-detalhe {
+    animation: painel-detalhe-entra var(--duracao-base) var(--easing-saida) both;
+  }
+}
+
+@keyframes painel-detalhe-entra {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}

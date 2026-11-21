@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ControlesPrototipo } from "../../../componentes/painel/controles-prototipo";
 import { CentralDeAvisos } from "../../../componentes/telas/avisos";
 import { CabecalhoPagina } from "../../../componentes/ui/cabecalho-pagina";
+import { apiIntegrada } from "../../../dominio/api";
 import { listarAvisos } from "../../../dominio/fonte";
 import { um } from "../../../prototipo/params";
 import { simulado } from "../../../prototipo/simulado";
@@ -21,11 +22,13 @@ export default async function Avisos({
   });
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
-      <ControlesPrototipo
-        base="/avisos"
-        params={query}
-        estados={["completo", "carregando", "vazio", "erro", "limite"]}
-      />
+      {!apiIntegrada() && (
+        <ControlesPrototipo
+          base="/avisos"
+          params={query}
+          estados={["completo", "carregando", "vazio", "erro", "limite"]}
+        />
+      )}
       <CabecalhoPagina
         titulo="Avisos"
         descricao="O registro de tudo o que avisamos: Versões das tabelas que afetam seus Itens, limites do Plano e pagamentos."

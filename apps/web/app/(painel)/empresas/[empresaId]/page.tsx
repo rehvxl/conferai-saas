@@ -40,11 +40,13 @@ export default async function VisaoGeralDaEmpresa({
   const desatualizadas = lista.linhas.filter((s) => s.versao.id !== vigente.id).length;
   return (
     <>
-      <ControlesPrototipo
-        base={`/empresas/${empresaId}`}
-        params={query}
-        estados={["completo", "carregando", "vazio", "erro", "desatualizadas"]}
-      />
+      {!apiIntegrada() && (
+        <ControlesPrototipo
+          base={`/empresas/${empresaId}`}
+          params={query}
+          estados={["completo", "carregando", "vazio", "erro", "desatualizadas"]}
+        />
+      )}
       <VisaoGeral
         empresa={empresa}
         versaoVigente={vigente}

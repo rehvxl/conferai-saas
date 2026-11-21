@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noRedundantRoles: no celular a tabela usa display block (linhas empilhadas), e o Safari tira a semântica de tabela sem os papéis explícitos
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -30,10 +31,11 @@ const alinhamento = (c: { tipo?: string }) =>
       ? "texto-codigo whitespace-nowrap text-right"
       : "texto-tabela text-left";
 
-// No celular a coluna que nomeia a linha fica à vista enquanto a tabela rola na horizontal (a primeira,
-// ou a primeira depois da caixa de marcação). Acima de `sm` não há coluna fixa.
-const fixaNoCelular = (comMarcacao?: unknown) =>
-  `bg-papel max-sm:sticky max-sm:z-[1] max-sm:max-w-40 ${comMarcacao ? "max-sm:left-10" : "max-sm:left-0"}`;
+// No celular a tabela vira linhas empilhadas (#86): cada linha é um bloco, a primeira coluna é o título e as
+// demais vêm como "rótulo: valor", sem rolagem lateral que esconda o estado ou o valor. O cabeçalho fica como
+// a fileira de ordenação. Os papéis de tabela são explícitos para o leitor de tela continuar lendo uma tabela.
+const celulaEmpilhada =
+  "max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:py-0.5 max-sm:text-right max-sm:whitespace-normal max-sm:before:texto-rotulo max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-grafite max-sm:before:content-[attr(data-titulo)]";
 
 const ehCampo = (alvo: EventTarget) =>
   alvo instanceof HTMLElement && alvo.matches("input, textarea, select, [contenteditable]");
@@ -151,13 +153,17 @@ export const TabelaDensa = <T,>({
   };
   return (
     <RegiaoRolavel rotulo={rotulo} className={cn("overflow-auto bg-papel", alturaMaxima)}>
-      <table className="w-full border-collapse text-left">
-        <thead className={cn("bg-papel", rolaNaVertical && "sticky top-0 z-10")}>
-          <tr className="border-b border-borda">
+      <table role="table" className="w-full border-collapse text-left max-sm:block">
+        <thead
+          role="rowgroup"
+          className={cn("bg-papel max-sm:block", rolaNaVertical && "sticky top-0 z-10")}
+        >
+          <tr role="row" className="border-b border-borda max-sm:flex max-sm:flex-wrap">
             {aoSelecionar && (
               <th
                 scope="col"
-                className="w-10 bg-papel px-(--celula-x) max-sm:sticky max-sm:left-0 max-sm:z-10"
+                role="columnheader"
+                className="w-10 bg-papel px-(--celula-x) max-sm:flex max-sm:items-center"
               >
                 <Checkbox
                   aria-label="Selecionar todas as linhas visíveis"
@@ -176,6 +182,7 @@ export const TabelaDensa = <T,>({
                 <th
                   key={c.id}
                   scope="col"
+                  role="columnheader"
                   aria-sort={
                     c.ordenavel
                       ? sentido === "asc"
@@ -188,7 +195,8 @@ export const TabelaDensa = <T,>({
                   className={cn(
                     "texto-rotulo text-grafite",
                     direita ? "text-right" : "text-left",
-                    i === 0 && fixaNoCelular(aoSelecionar),
+                    i === 0 && "bg-papel",
+                    "max-sm:block",
                   )}
                 >
                   {c.ordenavel && aoOrdenar ? (
@@ -219,10 +227,16 @@ export const TabelaDensa = <T,>({
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="max-sm:block">
           {regiao ? (
             <tr>
-              <td colSpan={colunas.length + (aoSelecionar ? 1 : 0)}>{regiao}</td>
+              <td
+                role="cell"
+                colSpan={colunas.length + (aoSelecionar ? 1 : 0)}
+                className="max-sm:block"
+              >
+                {regiao}
+              </td>
             </tr>
           ) : (
             linhas.map((l) => {
@@ -231,15 +245,19 @@ export const TabelaDensa = <T,>({
               return (
                 <tr
                   key={id}
+                  role="row"
                   tabIndex={id === focavel ? 0 : -1}
                   data-selecionada={marcada}
                   onFocus={(e) => e.target === e.currentTarget && setAtiva(id)}
                   onKeyDown={(e) => aoTeclar(e, l)}
                   onDoubleClick={() => aoAbrir?.(l)}
-                  className="group h-(--linha) scroll-mt-(--linha) border-b border-divisor hover:bg-realce data-[selecionada=true]:bg-realce"
+                  className="group h-(--linha) scroll-mt-(--linha) border-b border-divisor hover:bg-realce data-[selecionada=true]:bg-realce max-sm:block max-sm:h-auto max-sm:py-2"
                 >
                   {aoSelecionar && (
-                    <td className="w-10 bg-papel px-(--celula-x) group-hover:bg-realce group-data-[selecionada=true]:bg-realce max-sm:sticky max-sm:left-0 max-sm:z-[1]">
+                    <td
+                      role="cell"
+                      className="w-10 bg-papel px-(--celula-x) group-hover:bg-realce group-data-[selecionada=true]:bg-realce max-sm:float-left max-sm:w-auto max-sm:bg-transparent"
+                    >
                       <Checkbox
                         aria-label={`Selecionar ${rotuloDaLinha(l)}`}
                         checked={marcada}
@@ -250,11 +268,14 @@ export const TabelaDensa = <T,>({
                   {colunas.map((c, i) => (
                     <td
                       key={c.id}
+                      role={i === 0 ? "rowheader" : "cell"}
+                      data-titulo={c.titulo}
                       className={cn(
                         "px-(--celula-x) py-(--celula-y) align-middle",
                         alinhamento(c),
-                        i === 0 &&
-                          `${fixaNoCelular(aoSelecionar)} group-hover:bg-realce group-data-[selecionada=true]:bg-realce`,
+                        i === 0
+                          ? "bg-papel group-hover:bg-realce group-data-[selecionada=true]:bg-realce max-sm:block max-sm:bg-transparent max-sm:font-semibold max-sm:whitespace-normal"
+                          : celulaEmpilhada,
                       )}
                     >
                       {c.celula(l)}

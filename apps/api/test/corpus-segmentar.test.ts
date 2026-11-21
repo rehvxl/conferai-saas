@@ -32,3 +32,32 @@ it("não corta o artigo quando a linha começa com a menção a um anexo", () =>
     blocos.some((b) => b.referencia.anexo === "I" && b.texto.includes("PRODUTOS DESTINADOS")),
   ).toBe(true);
 });
+
+it("tira o rótulo e o nome de capítulo e de seção do fim do artigo anterior", () => {
+  const texto = [
+    "Art. 136. Ficam reduzidas em 60% as alíquotas relacionadas no Anexo VIII.",
+    "Seção IX",
+    "Dos Produtos Agropecuários In Natura",
+    "Art. 137. Ficam reduzidas as alíquotas dos produtos in natura.",
+    "CAPÍTULO II",
+    "DA CESTA BÁSICA NACIONAL DE ALIMENTOS",
+    "Art. 138. Texto do artigo.",
+  ].join("\n");
+  const blocos = segmentarTexto(
+    {
+      id: "t",
+      titulo: "t",
+      tipo: "lei",
+      norma: "LC 214/2025",
+      url: "",
+      formato: "texto",
+      segmentador: "lei",
+    } as never,
+    texto,
+  );
+  const de = (n: number) => blocos.find((b) => b.referencia.artigo === n)?.texto ?? "";
+  expect(de(136)).not.toMatch(/Seção|Agropecuários/);
+  expect(de(137)).not.toMatch(/CAPÍTULO|CESTA/);
+  expect(de(138)).toBe("Texto do artigo.");
+  expect(blocos.some((b) => /Dos Produtos|DA CESTA/.test(b.texto))).toBe(false);
+});

@@ -44,7 +44,8 @@ export const SeloEstado = ({
   className,
 }: {
   estado: EstadoClassificacao;
-  // A origem só se diz na Sugerida; nos outros estados ela fica no bloco de rastreabilidade.
+  // A origem se diz na Sugerida e na A revisar (que é uma sugerida marcada); na Confirmada ela fica no bloco
+  // de rastreabilidade.
   origem?: Origem;
   className?: string;
 }) => {
@@ -60,7 +61,7 @@ export const SeloEstado = ({
         <Icone width={14} height={14} />
         {rotulo}
       </span>
-      {estado === "sugerida" && origem && (
+      {(estado === "sugerida" || estado === "a-revisar") && origem && (
         <span className="texto-legenda text-grafite">{rotuloDaOrigem(origem)}</span>
       )}
     </span>

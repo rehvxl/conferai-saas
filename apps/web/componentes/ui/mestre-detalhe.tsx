@@ -37,7 +37,8 @@ export const PainelMestreDetalhe = ({
     }
     if (aberto) {
       gatilho.current = document.activeElement;
-      painel.current?.focus();
+      // Sem rolar a página: o painel fica fixo ao lado da lista, e o contador não perde a linha onde estava.
+      painel.current?.focus({ preventScroll: true });
     } else if (gatilho.current instanceof HTMLElement) {
       gatilho.current.focus();
       gatilho.current = null;
@@ -61,7 +62,7 @@ export const PainelMestreDetalhe = ({
               aoFechar();
             }
           }}
-          className="flex min-w-0 flex-col gap-4 bg-painel p-4"
+          className="painel-detalhe flex min-w-0 flex-col gap-4 bg-painel p-4 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto"
         >
           <div className="flex items-center justify-between gap-3">
             <Botao variante="fantasma" className="lg:hidden" onClick={aoFechar}>
