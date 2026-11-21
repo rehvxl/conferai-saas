@@ -301,6 +301,44 @@ export const Caderno = () => {
         <p className="c-nota">Horários de exemplo. A sincronização com a Receita é diária.</p>
       </section>
 
+      {/* Fontes desta edição: a transparência que nenhum concorrente publica */}
+      <section className="c-folha" aria-labelledby="c-fontes-titulo">
+        <p className="c-secao">Fontes desta edição</p>
+        <h2 id="c-fontes-titulo" className="c-titulo">
+          De onde vem cada número.
+        </h2>
+        <dl className="c-fontes">
+          <div>
+            <dt>Tabelas</dt>
+            <dd>
+              Repositório público da Receita Federal, Versão {VERSAO.codigo} de {VERSAO.data},
+              sincronizada todo dia. Cada resultado guarda a Versão que o gerou.
+            </dd>
+          </div>
+          <div>
+            <dt>Cálculo</dt>
+            <dd>
+              Motor da calculadora oficial de CBS, IBS e IS, que a Receita publicou sob licença MIT
+              (Portaria Cotec 342/2026), portado e conferido contra o programa oficial nos testes.
+            </dd>
+          </div>
+          <div>
+            <dt>Base legal</dt>
+            <dd>
+              LC 214/2025, orientações da Receita e notas técnicas da NF-e e da NFS-e, citadas por
+              artigo.
+            </dd>
+          </div>
+          <div>
+            <dt>Decisão</dt>
+            <dd>
+              Do profissional. O Conferai sugere e mostra o porquê; confirmar fica registrado com
+              quem e quando.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
       {/* Classificados: os Planos */}
       <section className="c-folha c-classificados" aria-labelledby="c-planos-titulo">
         <p className="c-secao">Classificados</p>

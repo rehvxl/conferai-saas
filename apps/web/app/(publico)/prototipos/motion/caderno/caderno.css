@@ -584,3 +584,44 @@
     text-align: left;
   }
 }
+
+/* Fontes desta edição. */
+.c-fontes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0 0;
+  border-top: 2px solid var(--c-fio);
+}
+
+@media (min-width: 48rem) {
+  .c-fontes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .c-fontes > div + div {
+    border-left: 1px solid var(--c-fio-leve);
+  }
+}
+
+.c-fontes > div {
+  padding: 14px 16px 14px 0;
+}
+
+@media (min-width: 48rem) {
+  .c-fontes > div + div {
+    padding-left: 16px;
+  }
+}
+
+.c-fontes dt {
+  margin-bottom: 6px;
+  font-family: var(--f-cond), sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.c-fontes dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
