@@ -130,7 +130,7 @@ export default function Precos() {
           </div>
         </section>
 
-        <section aria-labelledby="titulo-nos-dois" className="bg-estado-confirmada-fundo py-16">
+        <section aria-labelledby="titulo-nos-dois" className="bg-painel py-16">
           <div className="contentor grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
             <h2 id="titulo-nos-dois" className="texto-titulo-pagina">
               Nos dois Planos

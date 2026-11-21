@@ -2,21 +2,21 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { Logotipo } from "../../logotipo";
 import "../caderno.css";
 import { ART_125, PLANILHA, VERSAO } from "./dados";
 
 // Landing v2, "Edição do dia": a página é a edição diária do Conferai, no idioma do caderno de economia
 // (manchete, colunas com fio, olho, tabela de cotações) e do formulário contínuo zebrado (o caderno de
-// Classificação). Motion editorial com GSAP: manchete por linha, citação datilografada, tabela que entra como
-// cotação, formulário que se preenche preso à rolagem, edição extra com o antes e o depois, agenda da madrugada.
+// Classificação). Motion com GSAP só na rolagem: o formulário se preenche preso à tela, as telas do painel se
+// revelam e a edição extra risca o código antigo. A primeira página não anima: chega pronta, como impressa.
 // Códigos e base legal reais (tabela V0073, corpus); Itens, horários e a Versão seguinte são de exemplo.
 // Movimento reduzido ou sem JS: a edição aparece pronta.
 
-const ESTADO_ROTULO = { regra: "Sugerida", revisar: "A revisar" } as const;
+const ESTADO_ROTULO = { regra: "Sugerida, regra", revisar: "A revisar" } as const;
 
 const AGENDA = [
   ["06:00", "Tabelas da Receita sincronizadas", `Versão ${VERSAO.codigo}.`],
@@ -34,7 +34,7 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
     const el = raiz.current;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.setAttribute("data-motion", "on");
-    gsap.registerPlugin(ScrollTrigger, SplitText);
+    gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis({ lerp: 0.1 });
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (t: number) => lenis.raf(t * 1000);
@@ -42,24 +42,6 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
-      // Primeira página: fios se desenham, manchete sobe por linha, a citação é datilografada.
-      const manchete = SplitText.create(".c-manchete", { type: "lines", mask: "lines" });
-      const citacao = SplitText.create(".c-olho-texto", { type: "words,chars" });
-      gsap
-        .timeline({ defaults: { ease: "expo.out" } })
-        .from(".c-fio-topo", { scaleX: 0, transformOrigin: "left center", duration: 0.9 })
-        .from(".c-masthead > *", { opacity: 0, y: 8, stagger: 0.08, duration: 0.6 }, "-=0.5")
-        .from(manchete.lines, { yPercent: 105, stagger: 0.1, duration: 1.1 }, "-=0.3")
-        .from(".c-linha-fina", { opacity: 0, y: 12, duration: 0.7 }, "-=0.7")
-        .from(".c-coluna", { opacity: 0, y: 16, stagger: 0.12, duration: 0.7 }, "-=0.5")
-        .from(
-          ".c-fio-coluna",
-          { scaleY: 0, transformOrigin: "top center", stagger: 0.1, duration: 0.8 },
-          "<",
-        )
-        .from(citacao.chars, { opacity: 0, duration: 0.01, stagger: 0.018, ease: "none" }, "-=0.2")
-        .from(".c-cotacao", { opacity: 0, x: -10, stagger: 0.09, duration: 0.45 }, "<0.3");
-
       // Caderno de Classificação: o formulário se preenche preso à rolagem; a barra mostra o Classificar todos.
       const linhas = gsap.utils.toArray<HTMLElement>(".c-form-linha");
       gsap.set(".c-form-valor, .c-form-estado", { opacity: 0 });
@@ -69,7 +51,7 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
         scrollTrigger: {
           trigger: ".c-caderno",
           start: "top top",
-          end: "+=220%",
+          end: "+=110%",
           pin: true,
           scrub: 0.8,
         },
@@ -108,13 +90,6 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
         .to(".c-risco", { scaleX: 1, stagger: 0.2 })
         .from(".c-novo", { opacity: 0, x: -8, stagger: 0.2 }, "<0.1");
 
-      // Agenda da madrugada: cada hora acende quando passa pelo meio da tela.
-      for (const item of gsap.utils.toArray<HTMLElement>(".c-agenda-item"))
-        gsap.from(item, {
-          opacity: 0.2,
-          scrollTrigger: { trigger: item, start: "top 70%", end: "top 45%", scrub: true },
-        });
-
       // Classificados: os anúncios entram com um deslocamento curto.
       gsap.from(".c-anuncio", {
         y: 24,
@@ -140,7 +115,7 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
       <section className="c-folha" aria-labelledby="c-manchete">
         <header className="c-masthead">
           <Link href="/" className="c-marca" aria-label="Conferai, página inicial">
-            confera<span className="c-ponto">i</span>
+            <Logotipo className="h-8 w-auto sm:h-10" />
           </Link>
           <nav aria-label="Principal">
             <ul className="c-nav">
@@ -152,7 +127,7 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
               </li>
               <li>
                 <Link href="/cadastro" className="c-nav-acao">
-                  Começar grátis
+                  Começar no Plano Gratuito
                 </Link>
               </li>
             </ul>
@@ -232,7 +207,7 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
           <div className="c-caderno-texto">
             <p className="c-secao">Caderno de Classificação</p>
             <h2 id="c-caderno-titulo" className="c-titulo">
-              Uma planilha entra. Sai um livro escriturado.
+              Cada Item sai com a lei citada.
             </h2>
             <p>
               Classificar todos roda em segundo plano. Quando a tabela tem uma só resposta, a regra
@@ -272,11 +247,23 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
       <section className="c-folha" aria-labelledby="c-foto-titulo">
         <p className="c-secao">No painel</p>
         <h2 id="c-foto-titulo" className="c-titulo">
-          Não é ilustração. É a tela.
+          O painel, como ele é.
         </h2>
         <figure className="c-foto">
           <div className="c-foto-quadro">
             <picture>
+              <source
+                srcSet="/landing/item-painel-dark.webp"
+                media="(max-width: 40rem) and (prefers-color-scheme: dark)"
+                width={1152}
+                height={1800}
+              />
+              <source
+                srcSet="/landing/item-painel-light.webp"
+                media="(max-width: 40rem)"
+                width={1152}
+                height={1800}
+              />
               <source srcSet="/landing/item-dark.webp" media="(prefers-color-scheme: dark)" />
               <img
                 src="/landing/item-light.webp"
@@ -317,25 +304,41 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
         <div className="c-extra-interno">
           <p className="c-secao c-secao-clara">Edição extra, exemplo</p>
           <h2 id="c-extra-titulo" className="c-extra-titulo">
-            A Receita publicou uma nova Versão das tabelas. Você sabe antes do cliente.
+            Quando a Receita publica uma nova Versão das tabelas, você sabe antes do cliente.
           </h2>
-          <div className="c-diff">
-            {[
-              ["Leite UHT", "200003", "200003", "não muda"],
-              ["Medicamento genérico", "200005", "200030", "muda, a revisar"],
-              ["Pão de forma", "200003", "200003", "não muda"],
-            ].map(([item, antes, depois, efeito]) => (
-              <div key={item} className="c-diff-linha">
-                <span>{item}</span>
-                <span className="c-antes">
-                  {antes}
-                  {antes !== depois && <span aria-hidden="true" className="c-risco" />}
-                </span>
-                <span className={antes !== depois ? "c-novo" : ""}>{depois}</span>
-                <span className="c-efeito">{efeito}</span>
-              </div>
-            ))}
-          </div>
+          <table className="c-diff">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">cClassTrib antes</th>
+                <th scope="col">Depois</th>
+                <th scope="col">Efeito</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Leite UHT", "200003", "200003", "Não muda"],
+                ["Medicamento genérico", "200005", "200030", "Muda: fica a revisar"],
+                ["Pão de forma", "200003", "200003", "Não muda"],
+              ].map(([item, antes, depois, efeito]) => (
+                <tr key={item}>
+                  <th scope="row">{item}</th>
+                  <td className="c-antes">
+                    {antes !== depois ? (
+                      <del>
+                        {antes}
+                        <span aria-hidden="true" className="c-risco" />
+                      </del>
+                    ) : (
+                      antes
+                    )}
+                  </td>
+                  <td>{antes !== depois ? <ins className="c-novo">{depois}</ins> : depois}</td>
+                  <td className="c-efeito">{efeito}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <p className="c-nota c-nota-clara">
             A Classificação confirmada continua confirmada até você decidir. Códigos de exemplo.
           </p>
@@ -358,7 +361,9 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
             </li>
           ))}
         </ol>
-        <p className="c-nota">Horários de exemplo. A sincronização com a Receita é diária.</p>
+        <p className="c-nota">
+          Horários e quantidades de exemplo. A sincronização com a Receita é diária.
+        </p>
       </section>
 
       {/* Fontes desta edição: a transparência que nenhum concorrente publica */}
@@ -438,9 +443,9 @@ export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
 
       <footer className="c-expediente">
         <p>
-          <strong>Expediente.</strong> Conferai não é um serviço da Receita Federal. As tabelas vêm
-          das soluções públicas da Receita, em Versões datadas registradas em cada resultado. A
-          Classificação é sugestão; a decisão é do profissional.
+          <strong>Expediente.</strong> As tabelas vêm das soluções públicas da Receita, em Versões
+          datadas registradas em cada resultado. A Classificação é sugestão; a decisão é do
+          profissional.
         </p>
         {prototipo && (
           <Link href="/prototipos/motion" className="c-link">

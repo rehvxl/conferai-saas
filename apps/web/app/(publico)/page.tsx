@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // Landing "Edição do dia" (DESIGN.md, Páginas públicas): o cabeçalho e a navegação são os da edição.
 export default function Home() {
   return (
-    <div className={fontesDaEdicao}>
+    <div className={`c-pagina ${fontesDaEdicao}`}>
       <main id="conteudo">
         <Caderno />
       </main>
