@@ -61,21 +61,8 @@
 }
 
 .c-marca {
-  font-family: var(--f-sans), system-ui, sans-serif;
-  font-size: clamp(28px, 4vw, 40px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.c-ponto {
-  color: var(--c-tijolo);
-}
-
-.c-data {
-  font-family: var(--f-sans), system-ui, sans-serif;
-  font-size: 13px;
-  color: var(--c-cinza);
-  text-align: right;
+  display: inline-flex;
+  align-items: center;
 }
 
 .c-fio-topo {
@@ -183,7 +170,7 @@
 
 .c-raiz .c-nota {
   font-family: var(--f-sans), system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--c-cinza);
 }
@@ -215,7 +202,7 @@
   margin-bottom: 8px;
   border-collapse: collapse;
   font-family: var(--f-mono), ui-monospace, monospace;
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -223,7 +210,7 @@
   padding: 5px 0;
   border-bottom: 1px solid var(--c-fio-leve);
   font-family: var(--f-sans), system-ui, sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--c-cinza);
   text-align: left;
@@ -241,7 +228,7 @@
 
 .c-estado {
   font-family: var(--f-sans), system-ui, sans-serif;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -384,7 +371,7 @@
   .c-form-cab,
   .c-form-linha {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .c-form-cab > :nth-child(2),
@@ -436,23 +423,41 @@
 }
 
 .c-diff {
+  width: 100%;
   max-width: 52rem;
   border-top: 2px solid var(--c-extra-texto);
+  border-collapse: collapse;
   font-family: var(--f-mono), ui-monospace, monospace;
   font-size: 15px;
 }
 
-.c-diff-linha {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 12px;
-  padding: 12px 0;
+.c-diff th,
+.c-diff td {
+  padding: 12px 12px 12px 0;
   border-bottom: 1px solid var(--c-extra-cinza);
+  text-align: left;
+  vertical-align: baseline;
 }
 
-.c-diff-linha > :first-child,
+.c-diff thead th {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c-diff tbody th,
 .c-efeito {
   font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 400;
+}
+
+.c-diff del,
+.c-diff ins {
+  text-decoration: none;
+}
+
+.c-diff del {
+  position: relative;
 }
 
 .c-antes {
@@ -526,7 +531,7 @@
 
 .c-anuncio h3 {
   margin: 0 0 4px;
-  font-family: var(--f-cond), sans-serif;
+  font-family: var(--f-sans), system-ui, sans-serif;
   font-size: 26px;
   font-weight: 700;
 }
@@ -573,18 +578,6 @@
   }
 }
 
-@media (max-width: 40rem) {
-  .c-masthead {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  .c-data {
-    text-align: left;
-  }
-}
-
 /* Fontes desta edição. */
 .c-fontes {
   display: grid;
@@ -615,7 +608,7 @@
 
 .c-fontes dt {
   margin-bottom: 6px;
-  font-family: var(--f-cond), sans-serif;
+  font-family: var(--f-sans), system-ui, sans-serif;
   font-size: 20px;
   font-weight: 700;
 }
@@ -712,8 +705,15 @@
     gap: 4px 12px;
     font-size: 14px;
   }
+}
 
-  .c-marca {
-    font-size: 26px;
+/* Página inteira no papel da edição, inclusive o rodapé do site. */
+.c-pagina {
+  background: #f3f0e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .c-pagina {
+    background: #161513;
   }
 }
