@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+raiz="$(git rev-parse --show-toplevel)"
+exec bash "$raiz/scripts/filtrar-msg-commit.sh" "$1"

@@ -33,7 +33,22 @@ import {
   versaoVigente,
   versoes,
 } from "./fixtures";
-import { listarEmpresasDaApi, listarEmpresasRecentesDaApi, obterEmpresaDaApi } from "./fonte-api";
+import {
+  contarAvisosNaoLidosDaApi,
+  listarAvisosDaApi,
+  listarEmpresasDaApi,
+  listarEmpresasRecentesDaApi,
+  listarItensDaApi,
+  obterEmpresaDaApi,
+  obterImportacaoDaApi,
+  obterItemDaApi,
+  obterUsoDeIaDaApi,
+} from "./fonte-api";
+import {
+  itensParaSimularDaApi,
+  listarSimulacoesDaApi,
+  obterSimulacaoDaApi,
+} from "./fonte-simulacao";
 import { calcularTransicao, entradaDaSimulacao, entradaDoCenario } from "./projecao";
 import {
   type Assinatura,
@@ -47,6 +62,7 @@ import {
   type NomeTabela,
   type ProjecaoDaEmpresa,
   type ResultadoConsultaCnpj,
+  type ResumoDeSimulacao,
   type Simulacao,
   type Transicao,
   type Uso,
@@ -180,6 +196,13 @@ export const contarItens = (itens: Item[]): ContagemPorEstado => {
 
 // `estado` combina por "ou" e `a-revisar` é subconjunto de `sugerida` (D5): pedir "sugerida" traz as duas.
 export const listarItens = async (empresaId: string, f: FiltroDeItens) => {
+  // O filtro da tela é uma lista, mas a tela só liga um estado por vez (o `ou` é do protótipo).
+  if (apiIntegrada())
+    return listarItensDaApi(
+      empresaId,
+      { ...f, estado: f.estado?.length === 1 ? f.estado[0] : undefined },
+      TAMANHO_DA_PAGINA,
+    );
   const todos = itensDaEmpresa(empresaId);
   const q = sem((f.q ?? "").trim());
   const estados = f.estado ?? [];
@@ -206,17 +229,26 @@ export const listarItens = async (empresaId: string, f: FiltroDeItens) => {
 };
 
 export const obterItem = async (empresaId: string, itemId: string) =>
-  itensDaEmpresa(empresaId).find((i) => i.id === itemId) ?? null;
+  apiIntegrada()
+    ? obterItemDaApi(empresaId, itemId)
+    : (itensDaEmpresa(empresaId).find((i) => i.id === itemId) ?? null);
 
-export const obterImportacao = async (id: string): Promise<ImportacaoDeItens | null> =>
-  importacoes.find((i) => i.id === id) ?? null;
+export const obterImportacao = async (
+  id: string,
+  empresaId: string,
+  f: { pagina?: number } = {},
+): Promise<ImportacaoDeItens | null> =>
+  apiIntegrada()
+    ? obterImportacaoDaApi(empresaId, id, f, TAMANHO_DA_PAGINA)
+    : (importacoes.find((i) => i.id === id) ?? null);
 
 // ---- Simulações --------------------------------------------------------------------------------
 
 export const listarSimulacoes = async (
   empresaId: string,
   f: { q?: string; desatualizadas?: boolean; pagina?: number },
-) => {
+): Promise<Pagina<ResumoDeSimulacao> & { totalSalvas: number }> => {
+  if (apiIntegrada()) return listarSimulacoesDaApi(empresaId, f, TAMANHO_DA_PAGINA);
   const q = sem((f.q ?? "").trim());
   const todas = simulacoes.filter((s) => s.empresaId === empresaId);
   const lista = todas
@@ -224,23 +256,39 @@ export const listarSimulacoes = async (
     .filter(
       (s) =>
         !q || s.numero.includes(q) || sem(s.itens.map((i) => i.descricao).join(" ")).includes(q),
-    );
+    )
+    .map((s) => ({
+      id: s.id,
+      numero: s.numero,
+      dataOperacao: s.dataOperacao,
+      uf: s.uf,
+      totalItens: s.itens.length,
+      devido: s.totais.devido,
+      versao: s.versao,
+    }));
   return { ...paginar(lista, f.pagina ?? 1), totalSalvas: todas.length };
 };
 
+// Com a API, a Simulação avulsa não é gravada: não há o que ler dela.
 export const obterSimulacao = async (
   empresaId: string | undefined,
   id: string,
-): Promise<Simulacao | null> =>
-  simulacoes.find((s) => s.empresaId === empresaId && (s.id === id || s.numero === id)) ??
-  (id === "avulsa" ? (simulacoes.find((s) => s.id === "s_avulsa") ?? null) : null);
+): Promise<Simulacao | null> => {
+  if (apiIntegrada()) return empresaId ? obterSimulacaoDaApi(empresaId, id) : null;
+  return (
+    simulacoes.find((s) => s.empresaId === empresaId && (s.id === id || s.numero === id)) ??
+    (id === "avulsa" ? (simulacoes.find((s) => s.id === "s_avulsa") ?? null) : null)
+  );
+};
 
 export const refazerComVersaoVigente = async (s: Simulacao) => simulacaoDaVersaoVigente(s);
 
 export const itensParaSimular = async (empresaId: string) =>
-  itensDaEmpresa(empresaId)
-    .filter((i) => i.classificacao)
-    .slice(0, 12);
+  apiIntegrada()
+    ? itensParaSimularDaApi(empresaId)
+    : itensDaEmpresa(empresaId)
+        .filter((i) => i.classificacao)
+        .slice(0, 12);
 
 // ---- Tabelas e Versões -------------------------------------------------------------------------
 
@@ -271,10 +319,13 @@ export const obterImpacto = async (versaoId: string) => impactoDaVersao(versaoId
 // ---- Avisos e administração --------------------------------------------------------------------
 
 export const listarAvisos = async (f: { tipo?: string; lidos?: "0" | "1" }) =>
-  avisos
-    .filter((a) => !f.tipo || a.tipo === f.tipo)
-    .filter((a) => !f.lidos || a.lido === (f.lidos === "1"));
-export const contarAvisosNaoLidos = async () => avisos.filter((a) => !a.lido).length;
+  apiIntegrada()
+    ? listarAvisosDaApi(f)
+    : avisos
+        .filter((a) => !f.tipo || a.tipo === f.tipo)
+        .filter((a) => !f.lidos || a.lido === (f.lidos === "1"));
+export const contarAvisosNaoLidos = async () =>
+  apiIntegrada() ? contarAvisosNaoLidosDaApi() : avisos.filter((a) => !a.lido).length;
 
 export const listarContasDoAdmin = async (f: {
   q?: string;
@@ -292,6 +343,35 @@ export const listarContasDoAdmin = async (f: {
 export const listarConcessoes = async () => concessoes;
 export const obterLimiteDeGastoPadrao = async () => limiteDeGastoPadrao;
 export const todasAsContasDoAdmin = async () => contasDoAdmin;
+
+// AD2 (uso e custo de IA): com `API_URL` a API ordena, pagina e soma; sem ela, os dados ilustrativos.
+export const obterUsoDeIa = async (f: { pagina: number; ordem: "uso" | "custo" }) => {
+  if (apiIntegrada()) {
+    // A API não expõe o limite padrão do Plano: a seção do protótipo que o edita não aparece.
+    return { ...(await obterUsoDeIaDaApi(f)), limitePadrao: undefined };
+  }
+  const todas = await todasAsContasDoAdmin();
+  const ordenadas = [...todas].sort((a, b) =>
+    f.ordem === "custo"
+      ? Number(b.custoDeIaNoMes) - Number(a.custoDeIaNoMes)
+      : b.usoDeIaNoMes - a.usoDeIaNoMes,
+  );
+  const tamanho = 10;
+  return {
+    porPlano: {
+      gratuito: todas.filter((c) => c.plano === "gratuito").length,
+      proAssinatura: todas.filter((c) => c.plano === "pro" && c.origem === "assinatura").length,
+      proTeste: todas.filter((c) => c.plano === "pro" && c.origem === "teste").length,
+    },
+    contas: {
+      linhas: ordenadas.slice((f.pagina - 1) * tamanho, f.pagina * tamanho),
+      total: todas.length,
+      pagina: f.pagina,
+      paginas: Math.max(1, Math.ceil(ordenadas.length / tamanho)),
+    },
+    limitePadrao: await obterLimiteDeGastoPadrao(),
+  };
+};
 
 // ---- Transição da reforma (onda 2) -------------------------------------------------------------
 

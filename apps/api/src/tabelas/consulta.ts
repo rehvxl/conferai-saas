@@ -35,8 +35,12 @@ const resolver = (sql: postgres.Sql, q: ConsultaBase) =>
   resolverVersao(sql, { versaoId: q.versaoId, em: q.em });
 
 // Com `em`, o detalhe prefere a vigência que cobre a data; sem ela (ou sem nenhuma que cubra) vale a mais recente.
+// Sem data, vale hoje em Brasília: um código com linha futura (o 200003 tem o art. 409, § 2º, a partir de 2027)
+// não pode aparecer no lugar da que vigora hoje (art. 125).
+const hojeEmBrasilia = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const cobreEm = (sql: postgres.Sql, em?: string) =>
-  sql`${em ?? null}::date between inicio_vigencia and coalesce(fim_vigencia, 'infinity'::date)`;
+  sql`${em ?? hojeEmBrasilia()}::date between inicio_vigencia and coalesce(fim_vigencia, 'infinity'::date)`;
 
 export const buscarNcm = async (sql: postgres.Sql, q: ConsultaBase) => {
   const versao = await resolver(sql, q);

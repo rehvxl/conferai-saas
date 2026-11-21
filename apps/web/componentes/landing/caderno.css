@@ -1,0 +1,719 @@
+/* Landing v2, "Edição do dia". Caderno de economia (papel de jornal, tinta, fio, tijolo só na marca e nas
+   retrancas) e formulário contínuo (zebrado verde, máquina de escrever). Contraste AA conferido nos pares. */
+.c-raiz {
+  --c-papel: #f3f0e8;
+  --c-tinta: #141414;
+  --c-cinza: #5a5650;
+  --c-fio: #1a1a1a;
+  --c-fio-leve: #c9c3b6;
+  --c-tijolo: #b1361a;
+  --c-verde: #2f6b4a;
+  --c-zebra: #ece8dd;
+  --c-form-papel: #fbfaf4;
+  --c-sugerida: #1f4f75;
+  --c-revisar: #7a4a00;
+  --c-extra: #141414;
+  --c-extra-texto: #f3f0e8;
+  --c-extra-cinza: #c9c3b6;
+  background: var(--c-papel);
+  color: var(--c-tinta);
+  font-family: var(--f-serifa), Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .c-raiz {
+    --c-papel: #161513;
+    --c-tinta: #efeae0;
+    --c-cinza: #b3ab9e;
+    --c-fio: #efeae0;
+    --c-fio-leve: #3d3a35;
+    --c-tijolo: #f08a6c;
+    --c-verde: #8fd19e;
+    --c-zebra: #24211d;
+    --c-form-papel: #1b1a17;
+    --c-sugerida: #9cc3e0;
+    --c-revisar: #e8b95a;
+    --c-extra: #efeae0;
+    --c-extra-texto: #161513;
+    --c-extra-cinza: #4a463f;
+  }
+}
+
+.c-folha {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 40px 16px 56px;
+}
+
+@media (min-width: 40rem) {
+  .c-folha {
+    padding-inline: 32px;
+  }
+}
+
+.c-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+}
+
+.c-marca {
+  display: inline-flex;
+  align-items: center;
+}
+
+.c-fio-topo {
+  display: block;
+  height: 5px;
+  border-top: 2px solid var(--c-fio);
+  border-bottom: 1px solid var(--c-fio);
+}
+
+.c-secao {
+  margin: 20px 0 8px;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-tijolo);
+}
+
+.c-manchete {
+  max-width: 15ch;
+  margin: 0 0 16px;
+  font-size: clamp(44px, 8vw, 104px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.c-linha-fina {
+  max-width: 48ch;
+  margin: 0 0 24px;
+  font-size: clamp(18px, 2vw, 23px);
+  line-height: 1.35;
+  color: var(--c-cinza);
+}
+
+.c-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  border-top: 1px solid var(--c-fio);
+  padding-top: 16px;
+}
+
+.c-fio-coluna {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .c-colunas {
+    grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .c-fio-coluna {
+    display: block;
+    background: var(--c-fio-leve);
+  }
+}
+
+.c-coluna p,
+.c-caderno-texto p,
+.c-anuncio p {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.c-capitular::first-letter {
+  float: left;
+  padding: 6px 8px 0 0;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.8;
+}
+
+.c-acao {
+  display: inline-block;
+  margin: 6px 0 10px;
+  padding: 11px 16px;
+  background: var(--c-tinta);
+  color: var(--c-papel);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 100ms;
+}
+
+.c-acao:hover {
+  background: var(--c-cinza);
+}
+
+.c-acao:focus-visible,
+.c-link:focus-visible {
+  outline: 2px solid var(--c-sugerida);
+  outline-offset: 2px;
+}
+
+.c-link {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 600;
+  color: var(--c-sugerida);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.c-raiz .c-nota {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-cinza);
+}
+
+.c-olho {
+  margin: 0;
+}
+
+.c-olho-texto {
+  margin: 0 0 10px;
+  padding-top: 10px;
+  border-top: 3px solid var(--c-tijolo);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-style: italic;
+  line-height: 1.28;
+}
+
+.c-raiz .c-tabela-titulo {
+  margin: 0 0 2px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--c-fio);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.c-cotacoes {
+  width: 100%;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-cotacoes th {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--c-fio-leve);
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-cinza);
+  text-align: left;
+}
+
+.c-cotacoes td {
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--c-fio-leve);
+}
+
+.c-raiz .c-n {
+  padding-left: 10px;
+  text-align: right;
+}
+
+.c-estado {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c-estado-regra {
+  color: var(--c-sugerida);
+}
+
+.c-estado-revisar {
+  color: var(--c-revisar);
+}
+
+/* Caderno de Classificação: formulário contínuo. */
+.c-caderno {
+  border-block: 1px solid var(--c-fio);
+  background: var(--c-papel);
+}
+
+.c-caderno-interno {
+  display: grid;
+  max-width: 76rem;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 48px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 32px;
+}
+
+@media (min-width: 64rem) {
+  .c-caderno-interno {
+    padding-inline: 32px;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: center;
+  }
+}
+
+.c-titulo {
+  max-width: 18ch;
+  margin: 0 0 14px;
+  font-size: clamp(32px, 4.5vw, 56px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.c-formulario {
+  position: relative;
+  padding: 0 40px;
+  background: var(--c-form-papel);
+  font-family: var(--f-maquina), "Courier New", monospace;
+}
+
+/* Furos de trator nas margens. */
+.c-formulario::before,
+.c-formulario::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  background-image: radial-gradient(circle at 20px 16px, var(--c-papel) 5.5px, transparent 6px);
+  background-size: 40px 32px;
+  content: "";
+}
+
+.c-formulario::before {
+  left: 0;
+  border-right: 1px dashed var(--c-fio-leve);
+}
+
+.c-formulario::after {
+  right: 0;
+  border-left: 1px dashed var(--c-fio-leve);
+}
+
+.c-form-cab,
+.c-form-linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.c-form-cab {
+  padding-block: 12px 6px;
+  border-bottom: 2px solid var(--c-verde);
+  font-family: var(--f-cond), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-verde);
+}
+
+.c-form-linha {
+  min-height: 40px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.c-form-linha > :not(.c-form-zebra) {
+  position: relative;
+}
+
+.c-form-zebra {
+  position: absolute;
+  inset: 0;
+}
+
+.c-form-linha:nth-of-type(odd) .c-form-zebra {
+  background: var(--c-zebra);
+}
+
+.c-form-estado {
+  font-weight: 700;
+}
+
+.c-form-estado.c-estado-regra {
+  color: var(--c-sugerida);
+}
+
+.c-form-estado.c-estado-revisar {
+  color: var(--c-revisar);
+}
+
+.c-barra {
+  display: block;
+  height: 3px;
+  background: var(--c-verde);
+  transform-origin: left center;
+}
+
+.c-raiz[data-motion="on"] .c-barra {
+  transform: scaleX(0);
+}
+
+.c-raiz[data-motion="on"] .c-contagem {
+  opacity: 0;
+}
+
+@media (max-width: 40rem) {
+  .c-form-cab,
+  .c-form-linha {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    font-size: 14px;
+  }
+
+  .c-form-cab > :nth-child(2),
+  .c-form-linha > :nth-child(3) {
+    display: none;
+  }
+
+  .c-formulario {
+    padding: 0 22px;
+  }
+
+  .c-formulario::before,
+  .c-formulario::after {
+    width: 22px;
+    background-image: radial-gradient(circle at 11px 16px, var(--c-papel) 4px, transparent 4.5px);
+    background-size: 22px 32px;
+  }
+}
+
+/* Edição extra: a faixa invertida, como uma edição extraordinária. */
+.c-extra {
+  background: var(--c-extra);
+  color: var(--c-extra-texto);
+}
+
+.c-extra-interno {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 72px 16px;
+}
+
+@media (min-width: 40rem) {
+  .c-extra-interno {
+    padding-inline: 32px;
+  }
+}
+
+.c-secao-clara {
+  color: var(--c-extra-texto);
+}
+
+.c-extra-titulo {
+  max-width: 22ch;
+  margin: 0 0 28px;
+  font-size: clamp(32px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.c-diff {
+  width: 100%;
+  max-width: 52rem;
+  border-top: 2px solid var(--c-extra-texto);
+  border-collapse: collapse;
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 15px;
+}
+
+.c-diff th,
+.c-diff td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--c-extra-cinza);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.c-diff thead th {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c-diff tbody th,
+.c-efeito {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-weight: 400;
+}
+
+.c-diff del,
+.c-diff ins {
+  text-decoration: none;
+}
+
+.c-diff del {
+  position: relative;
+}
+
+.c-antes {
+  position: relative;
+  justify-self: start;
+}
+
+.c-risco {
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  left: -2px;
+  height: 2px;
+  background: currentColor;
+}
+
+.c-raiz[data-motion="on"] .c-risco {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.c-raiz .c-nota-clara {
+  margin-top: 14px;
+  color: var(--c-extra-texto);
+  opacity: 0.85;
+}
+
+/* Agenda. */
+.c-agenda {
+  max-width: 52rem;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.c-agenda-item {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--c-fio-leve);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.c-hora {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Classificados. */
+.c-anuncios {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 48rem) {
+  .c-anuncios {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.c-anuncio {
+  padding: 16px;
+  border: 1px solid var(--c-fio);
+  outline: 1px solid var(--c-fio);
+  outline-offset: 3px;
+}
+
+.c-anuncio h3 {
+  margin: 0 0 4px;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.c-raiz .c-preco {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.c-preco small {
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--c-cinza);
+}
+
+.c-anuncio-breve {
+  border-style: dashed;
+  outline: 0;
+}
+
+.c-expediente {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  border-top: 3px double var(--c-fio);
+  justify-content: space-between;
+  gap: 16px;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--c-cinza);
+}
+
+.c-expediente p {
+  max-width: 70ch;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-acao {
+    transition: none;
+  }
+}
+
+/* Fontes desta edição. */
+.c-fontes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0 0;
+  border-top: 2px solid var(--c-fio);
+}
+
+@media (min-width: 48rem) {
+  .c-fontes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .c-fontes > div + div {
+    border-left: 1px solid var(--c-fio-leve);
+  }
+}
+
+.c-fontes > div {
+  padding: 14px 16px 14px 0;
+}
+
+@media (min-width: 48rem) {
+  .c-fontes > div + div {
+    padding-left: 16px;
+  }
+}
+
+.c-fontes dt {
+  margin-bottom: 6px;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.c-fontes dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Fotos do painel. */
+.c-foto {
+  margin: 20px 0 0;
+}
+
+.c-foto-quadro {
+  border: 1px solid var(--c-fio);
+  outline: 1px solid var(--c-fio-leve);
+  outline-offset: 4px;
+}
+
+.c-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.c-foto figcaption {
+  margin-top: 10px;
+}
+
+@media (min-width: 64rem) {
+  .c-foto-menor {
+    width: 72%;
+    margin-left: auto;
+  }
+}
+
+/* Navegação no cabeçalho da edição. */
+.c-marca {
+  color: inherit;
+  text-decoration: none;
+}
+
+.c-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--f-sans), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.c-nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 5px;
+}
+
+.c-nav a:hover {
+  text-decoration: underline;
+}
+
+.c-nav .c-nav-acao {
+  padding-inline: 14px;
+  border: 1px solid var(--c-fio);
+}
+
+.c-nav .c-nav-acao:hover {
+  background: var(--c-tinta);
+  color: var(--c-papel);
+  text-decoration: none;
+}
+
+.c-nav a:focus-visible,
+.c-marca:focus-visible {
+  outline: 2px solid var(--c-sugerida);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .c-masthead {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .c-nav {
+    gap: 4px 12px;
+    font-size: 14px;
+  }
+}
+
+/* Página inteira no papel da edição, inclusive o rodapé do site. */
+.c-pagina {
+  background: #f3f0e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .c-pagina {
+    background: #161513;
+  }
+}

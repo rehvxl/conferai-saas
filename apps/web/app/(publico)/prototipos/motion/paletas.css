@@ -1,0 +1,144 @@
+/* Paletas em teste (geradas em OKLCH, contraste conferido); só no tema claro. */
+.m-raiz {
+  --m-hero-fundo: var(--cor-papel);
+  --m-hero-texto: var(--cor-tinta);
+  --m-hero-secundario: var(--cor-grafite);
+  --m-hero-acao-fundo: var(--cor-acao-fundo);
+  --m-hero-acao-texto: var(--cor-acao-texto);
+  --m-figura-fundo: var(--cor-estado-confirmada-fundo);
+  --m-figura-texto: var(--cor-tinta);
+  --m-fase-1: var(--cor-painel);
+  --m-fase-2: var(--cor-estado-sugerida-fundo);
+  --m-fase-3: var(--cor-estado-confirmada-fundo);
+  --m-fase-4: var(--cor-painel);
+}
+.m-raiz[data-paleta="nota-forte"] {
+  --m-figura-texto: #eef8ff;
+  --cor-papel: #faf6f0;
+  --cor-painel: #f1ece6;
+  --cor-realce: #e1dbd4;
+  --cor-elevada: #fdfbf9;
+  --cor-tinta: #1e1a15;
+  --cor-grafite: #5b544c;
+  --cor-borda: #726b61;
+  --cor-divisor: #e1dbd4;
+  --cor-foco: #366fa7;
+  --cor-marca: #b34124;
+  --cor-nota: #295886;
+  --cor-acao-fundo: #1e1a15;
+  --cor-acao-texto: #faf6f0;
+  --cor-estado-sugerida-texto: #1d4266;
+  --cor-estado-sugerida-fundo: #c9dff6;
+  --cor-estado-a-revisar-texto: #5a3700;
+  --cor-estado-a-revisar-fundo: #efd9bb;
+  --cor-estado-confirmada-texto: #1d4b29;
+  --cor-estado-confirmada-fundo: #cbe4cf;
+  --cor-estado-divergente-texto: #62284b;
+  --cor-estado-divergente-fundo: #fee5f2;
+  --m-hero-fundo: #112d47;
+  --m-hero-texto: #eef8ff;
+  --m-hero-secundario: #c9dff6;
+  --m-hero-acao-fundo: #eef8ff;
+  --m-hero-acao-texto: #091c2e;
+  --m-figura-fundo: #1d4266;
+  --m-fase-1: #f1ece6;
+  --m-fase-2: #c9dff6;
+  --m-fase-3: #cbe4cf;
+  --m-fase-4: #f1ece6;
+}
+
+.m-raiz[data-paleta="tijolo"] {
+  --m-figura-texto: #fff2eb;
+  --cor-papel: #fcf5f1;
+  --cor-painel: #f2ebe6;
+  --cor-realce: #e3dbd4;
+  --cor-elevada: #fefbf9;
+  --cor-tinta: #1f1915;
+  --cor-grafite: #5e534b;
+  --cor-borda: #766960;
+  --cor-divisor: #e3dbd4;
+  --cor-foco: #437096;
+  --cor-marca: #b63e11;
+  --cor-nota: #335978;
+  --cor-acao-fundo: #1f1915;
+  --cor-acao-texto: #fcf5f1;
+  --cor-estado-sugerida-texto: #25435b;
+  --cor-estado-sugerida-fundo: #e1effb;
+  --cor-estado-a-revisar-texto: #583900;
+  --cor-estado-a-revisar-fundo: #f8ebd6;
+  --cor-estado-confirmada-texto: #264928;
+  --cor-estado-confirmada-fundo: #e3f2e3;
+  --cor-estado-divergente-texto: #602a4a;
+  --cor-estado-divergente-fundo: #fde5f2;
+  --m-hero-fundo: #fcf5f1;
+  --m-hero-texto: #1f1915;
+  --m-hero-secundario: #5e534b;
+  --m-hero-acao-fundo: #1f1915;
+  --m-hero-acao-texto: #fcf5f1;
+  --m-figura-fundo: #922f09;
+  --m-fase-1: #fff2eb;
+  --m-fase-2: #e1effb;
+  --m-fase-3: #e3f2e3;
+  --m-fase-4: #ffe5db;
+}
+
+.m-raiz[data-paleta="contraste"] {
+  --m-figura-texto: #faf6f1;
+  --cor-papel: #faf6f1;
+  --cor-painel: #f0ece7;
+  --cor-realce: #dfdcd6;
+  --cor-elevada: #fdfbf9;
+  --cor-tinta: #1d1a16;
+  --cor-grafite: #58554f;
+  --cor-borda: #6f6b65;
+  --cor-divisor: #dfdcd6;
+  --cor-foco: #356bb8;
+  --cor-marca: #b73b26;
+  --cor-nota: #285494;
+  --cor-acao-fundo: #1d1a16;
+  --cor-acao-texto: #faf6f1;
+  --cor-estado-sugerida-texto: #1c3f71;
+  --cor-estado-sugerida-fundo: #e0eeff;
+  --cor-estado-a-revisar-texto: #613300;
+  --cor-estado-a-revisar-fundo: #fce9d5;
+  --cor-estado-confirmada-texto: #044d2a;
+  --cor-estado-confirmada-fundo: #def3e4;
+  --cor-estado-divergente-texto: #632451;
+  --cor-estado-divergente-fundo: #ffe4f5;
+  --m-hero-fundo: #faf6f1;
+  --m-hero-texto: #1d1a16;
+  --m-hero-secundario: #58554f;
+  --m-hero-acao-fundo: #1d1a16;
+  --m-hero-acao-texto: #faf6f1;
+  --m-figura-fundo: #1d1a16;
+  --m-fase-1: #faf6f1;
+  --m-fase-2: #e0eeff;
+  --m-fase-3: #def3e4;
+  --m-fase-4: #f0ece7;
+}
+
+.m-hero {
+  background-color: var(--m-hero-fundo);
+  color: var(--m-hero-texto);
+}
+
+.m-hero .m-sub {
+  color: var(--m-hero-secundario);
+}
+
+.m-hero .botao-primario {
+  background-color: var(--m-hero-acao-fundo);
+  color: var(--m-hero-acao-texto);
+}
+
+.m-figura {
+  background-color: var(--m-figura-fundo);
+}
+
+.m-figura > figcaption {
+  color: var(--m-figura-texto);
+}
+
+.m-cena {
+  background-color: var(--m-fase-1);
+}

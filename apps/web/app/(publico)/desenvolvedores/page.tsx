@@ -11,6 +11,8 @@ import {
 } from "../../../componentes/telas/desenvolvedores";
 
 export const metadata: Metadata = {
+  // Protótipo (Simulador público, onda 2; API, onda 3): no ar para revisão, fora da busca até existir.
+  robots: { index: false },
   title: "API do Conferai",
   description:
     "Classifique Itens, simule CBS, IBS e Imposto Seletivo e consulte as tabelas oficiais pelo seu sistema, com a Versão das tabelas em toda resposta.",

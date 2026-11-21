@@ -21,13 +21,18 @@ export const RodapePublico = () => (
             </Link>
           </li>
           <li>
-            <Link href="/simulador" className={link}>
-              Simulador
+            <Link href="/cadastro" className={link}>
+              Cadastro
             </Link>
           </li>
           <li>
-            <Link href="/cadastro" className={link}>
-              Cadastro
+            <Link href="/termos" className={link}>
+              Termos de uso
+            </Link>
+          </li>
+          <li>
+            <Link href="/privacidade" className={link}>
+              Privacidade
             </Link>
           </li>
         </ul>

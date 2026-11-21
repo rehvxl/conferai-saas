@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { ControlesPrototipo } from "../../../../../../componentes/painel/controles-prototipo";
 import { PaginaDoItem } from "../../../../../../componentes/telas/item-pagina";
+import { apiIntegrada } from "../../../../../../dominio/api";
 import { obterItem } from "../../../../../../dominio/fonte";
+import { obterUsoDeClassificacoes } from "../../../../../../dominio/fonte-api";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../../prototipo/contexto";
 import { simulado } from "../../../../../../prototipo/simulado";
 
@@ -31,23 +33,33 @@ export default async function ItemEmPagina({
   const { empresa, versaoVigente } = await contextoDaEmpresa(empresaId);
   const item = await obterItem(empresaId, itemId);
   if (!item) notFound();
-  const s = simulado(
-    query,
-    estados.map((e) => (typeof e === "string" ? e : e.valor)),
-  );
+  const integrada = apiIntegrada();
+  const uso = integrada ? await obterUsoDeClassificacoes() : undefined;
+  const s = integrada
+    ? uso?.atingido
+      ? "limite"
+      : "completo"
+    : simulado(
+        query,
+        estados.map((e) => (typeof e === "string" ? e : e.valor)),
+      );
   return (
     <>
-      <ControlesPrototipo
-        base={`/empresas/${empresaId}/itens/${itemId}`}
-        params={query}
-        estados={estados}
-      />
+      {!integrada && (
+        <ControlesPrototipo
+          base={`/empresas/${empresaId}/itens/${itemId}`}
+          params={query}
+          estados={estados}
+        />
+      )}
       <PaginaDoItem
         item={item}
         empresa={empresa}
         versaoVigente={versaoVigente}
         estado={s}
         tabelasDesatualizadas={s === "desatualizadas"}
+        integrado={integrada}
+        usoDeClassificacoes={uso}
       />
     </>
   );

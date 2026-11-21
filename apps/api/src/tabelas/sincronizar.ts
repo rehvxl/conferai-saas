@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { ZodError } from "zod";
+import { enfileirarAvisosNovaVersao } from "../avisos/enfileirar.ts";
 import type { Logger } from "../logs.ts";
 import type { Portas } from "../portas.ts";
 import { registrarAlertaOperacional } from "./alerta.ts";
@@ -112,11 +113,16 @@ export const executarSincronizacaoTabelas = async (
       commitOrigem: dadosNovaVersao.origem.commitOrigem,
       chaveOrigem,
     },
+    { naoPublicarAvisos: true },
   );
 
   if (resultado.criada && anterior) {
     const resumo = await calcularDiffVersoes(sql, anterior.id, resultado.versaoId);
     await persistirDiffVersao(sql, anterior.id, resultado.versaoId, resumo);
+    await enfileirarAvisosNovaVersao(sql, {
+      versaoNovaId: resultado.versaoId,
+      versaoAnteriorId: anterior.id,
+    });
     await registrarAlertaOperacional(sql, "nova_versao_tabelas", {
       versaoNovaId: resultado.versaoId,
       versaoAnteriorId: anterior.id,

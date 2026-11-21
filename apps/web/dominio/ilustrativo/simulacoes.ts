@@ -34,6 +34,7 @@ const simularItem = (
     quantidade,
     valor,
     estado,
+    origem: "ia",
     cClassTrib,
     baseLegal: {
       norma: "LC 214/2025",

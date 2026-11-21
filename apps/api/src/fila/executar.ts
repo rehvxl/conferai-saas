@@ -15,7 +15,7 @@ export const executarJobReservado = async (
   // Cada módulo declara os tipos de job que executa (`worker.jobs` do `modulo.ts` dele).
   const executar = lista.find((m) => m.worker?.jobs?.[job.tipo])?.worker?.jobs?.[job.tipo];
   if (!executar) throw new Error(`tipo de job desconhecido: ${job.tipo}`);
-  await executar({ sql, log, portas });
+  await executar({ sql, log, portas, job });
 };
 
 export const processarProximoJob = async (

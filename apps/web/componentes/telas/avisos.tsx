@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { marcarTodosComoLidos } from "../../app/(painel)/avisos/acoes";
 import { formatarData } from "../../dominio/formatar";
 import type { Aviso as AvisoDeDominio, TipoDeAviso } from "../../dominio/tipos";
 import { montarUrl, type Params } from "../../prototipo/params";
@@ -83,7 +84,12 @@ export const CentralDeAvisos = ({
           <Botao
             variante="secundario"
             disabled={naoLidos === 0}
-            onClick={() => setLidos(new Set(visiveis.map((a) => a.id)))}
+            onClick={() => {
+              setLidos(new Set(visiveis.map((a) => a.id)));
+              void marcarTodosComoLidos().then((r) => {
+                if (!r.ok) setLidos(new Set());
+              });
+            }}
           >
             Marcar todos como lidos
           </Botao>
@@ -134,9 +140,11 @@ export const CentralDeAvisos = ({
                     </p>
                   </div>
                 </div>
-                <Link href={a.href} className={`${link} texto-rotulo`}>
-                  {a.acao}
-                </Link>
+                {a.href && a.acao && (
+                  <Link href={a.href} className={`${link} texto-rotulo`}>
+                    {a.acao}
+                  </Link>
+                )}
               </li>
             );
           })}

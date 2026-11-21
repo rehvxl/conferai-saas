@@ -86,3 +86,21 @@ Dadas por delegação do Douglas, depois desta revisão.
 - A amostra do hero **não é saída do motor**: o motor ainda não gera Classificação. Quando gerar (e a avaliação com Itens reais rodar), trocar os valores de preenchimento por uma Classificação real conferida contra a tabela da Versão exibida e tirar a marca de exemplo.
 - Ausências que a página não pode fabricar e que seguem em aberto: razão social e contato do rodapé, texto de termos e de privacidade, qualquer métrica, depoimento ou logo de cliente.
 - O verbo "conferir" ficou fora da copy (pendência registrada no `PRODUCT.md`); a copy usa "confirmar".
+
+
+## Landing rica, colorize e overdrive (2026-11-20)
+
+Pedido do Douglas: a landing mostrava pouco do que a onda 1 entrega. Direções escolhidas por ele: "Documento vivo" (overdrive) e "paleta atual, mais ousada" (colorize).
+
+- **Feito:** hero com Classificação real do motor; cena de rolagem do Item (sem Classificação, Sugerida pela regra, Confirmada com carimbo), com a faixa na cor do estado; trilha do trabalho em quatro grupos (carteira, Classificação, Simulação, tabelas); faixa em tinta sobre avisos de nova Versão; faixa de aviso sobre os limites declarados e os estados; "Em desenvolvimento" (Simulador da Reforma, Auditoria, API, app); fecho com Gratuito e Pro.
+- **Verificado:** axe (`pnpm --filter @conferai/web a11y`) sem violação em `/` e `/precos`, claro e escuro, 320 a 1920 px; capturas em 1440 (claro e escuro) e 390 px, sem rolagem horizontal.
+- **Hallmark `sloplint --render`:** gate 27 corrigido (movimento reduzido); 58 (palavras por tela) segue em FAIL a 1440 px, cerca de 130 palavras na janela que junta o fim do hero e o começo da cena, porque o contador lê as listas de rótulo e valor do documento como prosa. **Prevalece o pedido do Douglas** (página rica em informação); os textos foram enxugados ao mínimo que ainda diz o que cada coisa faz. 77 (faixas finas) dispensado no CSS: declaração em tinta com o aviso ao lado, e o fecho com a ação.
+- **Não feito:** critique do Impeccable em contexto limpo e teste com contadores.
+
+## Edição do dia (2026-11-20, segunda rodada)
+
+O Douglas recusou as versões com "cara de IA" (bloco de cor, cartão branco, selos em pílula, paletas genéricas) e o carimbo literal em 3D. Caminho escolhido: referência de mundo real. Protótipos em `/prototipos/motion` (editorial, interface, automação, edição do dia); escolhida a edição do dia, que virou a landing.
+
+- **Verificado:** axe sem violação em `/` e `/precos` (claro e escuro, 320 a 1920 px); capturas a 1440 e 390 px sem rolagem horizontal; movimento reduzido mostra tudo pronto.
+- **Achado de produto ao montar a vitrine:** a base legal do cClassTrib 200003 saía como art. 409, § 2º (vigente só em 2027) no lugar do art. 125; corrigido na `onda-1`. A citação da regra sem o trecho do corpus ficou na issue #114.
+- **Não feito:** revisão do Impeccable em contexto limpo e teste com contadores; a licença OFL de Newsreader e Courier Prime vem do Google Fonts, sem leitura do arquivo de licença.

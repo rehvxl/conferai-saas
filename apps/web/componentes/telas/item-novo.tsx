@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useTransition } from "react";
+import { criarItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import type { EmpresaAtendida } from "../../dominio/tipos";
 
+import { Aviso } from "../ui/aviso";
 import { Botao } from "../ui/botao";
 import { Campo, CampoTexto, Select } from "../ui/campo";
 
@@ -26,6 +28,8 @@ export const FormularioNovoItem = ({ empresa }: { empresa: EmpresaAtendida }) =>
   const [codigo, setCodigo] = useState("");
   const [unidade, setUnidade] = useState("UN");
   const [erros, setErros] = useState<Record<string, string>>({});
+  const [falhou, setFalhou] = useState<string>();
+  const [salvando, salvar] = useTransition();
   const digitos = tipo === "servico" ? 9 : 8;
 
   const enviar = (e: FormEvent) => {
@@ -36,7 +40,14 @@ export const FormularioNovoItem = ({ empresa }: { empresa: EmpresaAtendida }) =>
     if (codigo && so.length !== digitos)
       novos.codigo = `O ${tipo === "servico" ? "NBS" : "NCM"} tem ${digitos} dígitos. Confira ou deixe em branco.`;
     setErros(novos);
-    if (!Object.keys(novos).length) router.push(base);
+    setFalhou(undefined);
+    if (Object.keys(novos).length) return;
+    // Sem API (protótipo) a ação só responde ok; com ela o Item é gravado e a lista o mostra.
+    salvar(async () => {
+      const r = await criarItem(empresa.id, { descricao: descricao.trim(), tipo, codigo, unidade });
+      if (r.ok) router.push(base);
+      else setFalhou(r.erro);
+    });
   };
 
   return (
@@ -79,8 +90,13 @@ export const FormularioNovoItem = ({ empresa }: { empresa: EmpresaAtendida }) =>
           {(p) => <Select {...p} value={unidade} onValueChange={setUnidade} opcoes={unidades} />}
         </Campo>
       </div>
+      {falhou && (
+        <Aviso tom="erro" titulo="Não foi possível salvar o Item">
+          {falhou}
+        </Aviso>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Botao variante="primario" type="submit">
+        <Botao variante="primario" type="submit" disabled={salvando}>
           Salvar Item
         </Botao>
         <Botao asChild variante="secundario">

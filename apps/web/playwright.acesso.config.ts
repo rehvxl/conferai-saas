@@ -60,6 +60,7 @@ const pilha = (
 export default defineConfig({
   testDir: "testes",
   testMatch: ["**/acesso.e2e.spec.ts", "**/simulados.e2e.spec.ts"],
+  globalSetup: "./testes/acesso-preparar.ts",
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

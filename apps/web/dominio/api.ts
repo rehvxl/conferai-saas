@@ -6,13 +6,19 @@ import type {
   AcaoDaSessaoSimulada,
   AcaoDoPainelSimulado,
   AutorizarGoogleSimulado,
+  ClassificacaoAvulsaEntrada,
+  EntradaSimulacao,
   Problema,
   SimulacaoSimplesEntrada,
 } from "@conferai/contratos";
 import {
   CClassTribDetalheSchema,
+  ClassificacaoAvulsaSchema,
+  ClassificacaoSchema,
   ClassificacaoSimplesDetalheSchema,
+  ComparacaoSimulacaoSchema,
   ContaDoAdminSchema,
+  ContagensDaContaSchema,
   ContaSchema,
   DadosPublicosDoCnpjSchema,
   DiferencasEntreVersoesSchema,
@@ -20,22 +26,31 @@ import {
   EstadoDaSincronizacaoSchema,
   HistoricoDeConcessoesSchema,
   HistoricoDoCodigoSchema,
+  ImportacaoSchema,
+  IniciarClassificarTodosSchema,
+  ItemSchema,
   ListaAtividadesSimplesSchema,
   ListaCClassTribSchema,
   ListaCstSchema,
   ListaDeContasDoAdminSchema,
   ListaDeEmpresasAtendidasSchema,
+  ListaDeItensSchema,
   ListaNbsSchema,
   ListaNcmSchema,
+  ListaSimulacoesSchema,
   ListaVersoesTabelasSchema,
   NbsDetalheSchema,
   NcmDetalheSchema,
   PlanoDaContaSchema,
+  PreviaDaPlanilhaSchema,
   ProblemaSchema,
+  ResultadoDaImportacaoSchema,
   RetornoSimuladoSchema,
   SessaoExternaSchema,
   SessaoStripeSimuladaSchema,
+  SimulacaoSchema,
   SimulacaoSimplesSchema,
+  TarefaClassificarTodosSchema,
 } from "@conferai/contratos";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -61,6 +76,8 @@ export class ErroDaApi extends Error {
     readonly titulo = "",
     // Erros do cálculo quando a API recusa uma Simulação (422), um por regra violada.
     readonly erros: NonNullable<Problema["erros"]> = [],
+    // Campos inválidos de um 400, com a mensagem em português.
+    readonly campos: { caminho: string; mensagem: string }[] = [],
   ) {
     super(`API respondeu ${status} (${codigo})`);
   }
@@ -73,9 +90,14 @@ type Parametros = Record<string, string | number | undefined>;
 // escrita). Sem sessão a Conta vai para o login, salvo `"opcional"` (o shell do painel também serve as
 // telas públicas, como as tabelas: sem sessão ele só fica sem os dados da Conta); "não encontrado" numa
 // leitura vira o 404 da página.
-type Opcoes = { sessao?: boolean | "opcional"; metodo?: "GET" | "POST" | "PATCH"; corpo?: unknown };
+type Opcoes = {
+  sessao?: boolean | "opcional";
+  metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  // `FormData` segue como multipart (envio de planilha); qualquer outro valor vai como JSON.
+  corpo?: unknown;
+};
 
-const chamar = async <T>(
+export const chamar = async <T>(
   esquema: { parse: (dado: unknown) => T },
   caminho: string,
   consulta: Parametros = {},
@@ -92,13 +114,16 @@ const chamar = async <T>(
       cache: "no-store",
       headers: {
         accept: "application/json",
-        ...(corpo !== undefined && { "content-type": "application/json" }),
+        ...(corpo !== undefined &&
+          !(corpo instanceof FormData) && { "content-type": "application/json" }),
         ...(sessao && {
           cookie: (await cookies()).toString(),
           origin: process.env.WEB_URL ?? "http://localhost:3000",
         }),
       },
-      ...(corpo !== undefined && { body: JSON.stringify(corpo) }),
+      ...(corpo !== undefined && {
+        body: corpo instanceof FormData ? corpo : JSON.stringify(corpo),
+      }),
       signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
     });
   } catch {
@@ -113,9 +138,42 @@ const chamar = async <T>(
       problema.success ? problema.data.codigo : "erro_da_api",
       problema.success ? problema.data.title : "",
       problema.success ? problema.data.erros : undefined,
+      problema.success ? problema.data.campos : [],
     );
   }
-  return esquema.parse(resposta.status === 204 ? null : await resposta.json());
+  const csv = resposta.headers.get("content-type")?.startsWith("text/csv");
+  return esquema.parse(
+    resposta.status === 204 ? null : csv ? await resposta.text() : await resposta.json(),
+  );
+};
+
+// Arquivo exportado pela API (PDF, planilha, CSV), com a sessão da Conta. `null`: a Simulação não existe ou é de
+// outra Conta.
+export const baixarExportacao = async (simulacaoId: string, formato: "pdf" | "xlsx" | "csv") => {
+  let resposta: Response;
+  try {
+    resposta = await fetch(
+      new URL(
+        `/simulacoes/${encodeURIComponent(simulacaoId)}/exportar.${formato}`,
+        process.env.API_URL ?? "http://localhost:3001",
+      ),
+      {
+        cache: "no-store",
+        headers: { cookie: (await cookies()).toString() },
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+  } catch {
+    throw new ErroDaApi(0, "api_indisponivel");
+  }
+  if (resposta.status === 401) redirect("/entrar");
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw new ErroDaApi(resposta.status, "erro_da_api");
+  return {
+    corpo: await resposta.arrayBuffer(),
+    tipo: resposta.headers.get("content-type") ?? "application/octet-stream",
+    disposicao: resposta.headers.get("content-disposition") ?? "attachment",
+  };
 };
 
 const pegar = <T>(esquema: { parse: (dado: unknown) => T }, caminho: string, consulta?: Consulta) =>
@@ -134,6 +192,11 @@ type DadosDaEmpresa = {
   uf: string;
   regime: string;
 };
+
+const caminhoDaClassificacao = (empresaId: string, id: string) =>
+  `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}/classificacao`;
+
+type DadosDoItem = { descricao: string; tipo: string; codigo: string | null; unidade: string };
 
 export const api = {
   versoes: () => pegar(ListaVersoesTabelasSchema, "/tabelas/versoes"),
@@ -228,6 +291,133 @@ export const api = {
       `/empresas-atendidas/${seg(id)}`,
       {},
       { ...daConta, metodo: "PATCH", corpo },
+    ),
+  // Itens do catálogo (I1 a I3) e as contagens por Empresa atendida.
+  contagensDeItens: () => chamar(ContagensDaContaSchema, "/itens/contagens", {}, daConta),
+  itens: (empresaId: string, c: Parametros) =>
+    chamar(ListaDeItensSchema, `/empresas-atendidas/${seg(empresaId)}/itens`, c, daConta),
+  item: (empresaId: string, id: string) =>
+    chamar(ItemSchema, `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`, {}, daConta),
+  cadastrarItem: (empresaId: string, corpo: DadosDoItem) =>
+    chamar(
+      ItemSchema,
+      `/empresas-atendidas/${seg(empresaId)}/itens`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  editarItem: (empresaId: string, id: string, corpo: Partial<DadosDoItem>) =>
+    chamar(
+      ItemSchema,
+      `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
+      {},
+      { ...daConta, metodo: "PATCH", corpo },
+    ),
+  // Classificação do Item (I1, I2): lê, pede e age; cada ato devolve a Classificação com o histórico.
+  classificacao: (empresaId: string, id: string) =>
+    chamar(ClassificacaoSchema, caminhoDaClassificacao(empresaId, id), {}, daConta),
+  agirNaClassificacao: (
+    empresaId: string,
+    id: string,
+    acao: "" | "confirmar" | "reabrir" | "corrigir" | "revisar",
+    corpo?: { cClassTrib: string },
+  ) =>
+    chamar(
+      ClassificacaoSchema,
+      `${caminhoDaClassificacao(empresaId, id)}${acao && `/${acao}`}`,
+      {},
+      { ...daConta, metodo: "POST", ...(corpo && { corpo }) },
+    ),
+  // Classificar todos os Itens sem Classificação (I1, 7.3): job no worker; o POST devolve o id da tarefa e a
+  // consulta traz o progresso. A consulta avulsa (I6) não grava Item nem histórico, mas consome o Plano.
+  iniciarClassificarTodos: (empresaId: string) =>
+    chamar(
+      IniciarClassificarTodosSchema,
+      `/empresas-atendidas/${seg(empresaId)}/classificacoes/classificar-todos`,
+      {},
+      { ...daConta, metodo: "POST" },
+    ),
+  tarefaClassificarTodos: (empresaId: string, tarefaId: string) =>
+    chamar(
+      TarefaClassificarTodosSchema,
+      `/empresas-atendidas/${seg(empresaId)}/classificacoes/classificar-todos/${seg(tarefaId)}`,
+      {},
+      daConta,
+    ),
+  classificacaoAvulsa: (corpo: ClassificacaoAvulsaEntrada) =>
+    chamar(
+      ClassificacaoAvulsaSchema,
+      "/classificacoes/avulsa",
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  excluirItem: (empresaId: string, id: string) =>
+    chamar(
+      { parse: () => undefined },
+      `/empresas-atendidas/${seg(empresaId)}/itens/${seg(id)}`,
+      {},
+      { ...daConta, metodo: "DELETE" },
+    ),
+  // Importação de Itens por planilha (I4 e I5). O arquivo vai à API duas vezes: na prévia e na importação.
+  previaDaPlanilha: (empresaId: string, corpo: FormData) =>
+    chamar(
+      PreviaDaPlanilhaSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/previa`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  importarPlanilha: (empresaId: string, corpo: FormData) =>
+    chamar(
+      ImportacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  importacao: (empresaId: string, id: string, c: Parametros) =>
+    chamar(
+      ResultadoDaImportacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}`,
+      c,
+      daConta,
+    ),
+  linhasRejeitadasEmCsv: (empresaId: string, id: string) =>
+    chamar(
+      { parse: (d: unknown) => String(d) },
+      `/empresas-atendidas/${seg(empresaId)}/importacoes/${seg(id)}/rejeitadas.csv`,
+      {},
+      daConta,
+    ),
+  // Simulações (S1 a S5): gravadas na Empresa atendida ou avulsas; nenhuma rota altera uma gravada.
+  simulacoes: (empresaId: string, c: Parametros) =>
+    chamar(ListaSimulacoesSchema, `/empresas-atendidas/${seg(empresaId)}/simulacoes`, c, daConta),
+  simulacao: (empresaId: string, id: string) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}`,
+      {},
+      daConta,
+    ),
+  criarSimulacao: (empresaId: string, corpo: EntradaSimulacao) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes`,
+      {},
+      { ...daConta, metodo: "POST", corpo },
+    ),
+  salvarSimulacaoAvulsa: (empresaId: string, simulacaoAvulsaId: string) =>
+    chamar(
+      SimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/da-avulsa`,
+      {},
+      { ...daConta, metodo: "POST", corpo: { simulacaoAvulsaId } },
+    ),
+  simularAvulsa: (corpo: EntradaSimulacao) =>
+    chamar(SimulacaoSchema, "/simulacoes/avulsas", {}, { ...daConta, metodo: "POST", corpo }),
+  refazerSimulacao: (empresaId: string, id: string) =>
+    chamar(
+      ComparacaoSimulacaoSchema,
+      `/empresas-atendidas/${seg(empresaId)}/simulacoes/${seg(id)}/refazer`,
+      {},
+      { ...daConta, metodo: "POST" },
     ),
 };
 

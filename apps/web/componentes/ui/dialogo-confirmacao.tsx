@@ -19,6 +19,8 @@ export const DialogoConfirmacaoDestrutiva = ({
   executando,
   aberto,
   aoMudarAberto,
+  campos,
+  erro,
 }: {
   gatilho?: ReactNode;
   titulo: string;
@@ -30,6 +32,9 @@ export const DialogoConfirmacaoDestrutiva = ({
   executando?: boolean;
   aberto?: boolean;
   aoMudarAberto?: (aberto: boolean) => void;
+  // Campos além da frase (a senha, em Excluir Conta) e o erro da última tentativa, acima dos botões.
+  campos?: ReactNode;
+  erro?: ReactNode;
 }) => {
   const [texto, setTexto] = useState("");
   const campo = useId();
@@ -72,6 +77,8 @@ export const DialogoConfirmacaoDestrutiva = ({
               />
             </div>
           )}
+          {campos}
+          {erro && <div role="alert">{erro}</div>}
           <div className="flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
               <Botao variante="secundario">Cancelar</Botao>

@@ -11,5 +11,7 @@ export type Ambiente = {
     log: Logger;
     contaId: string;
     conta: SessaoDaConta["conta"];
+    // Preenchido nas rotas LGPD que exigem reautenticação recente (login só com Google).
+    sessaoDetalhe: { atualizadaEm: Date };
   } & ServicosDosModulos;
 };

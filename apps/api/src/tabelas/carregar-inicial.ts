@@ -4,8 +4,14 @@ import {
   metadadosVersaoOficial,
 } from "@conferai/motor/oraculo/extracao";
 import type postgres from "postgres";
+import { enfileirarAvisosNovaVersao } from "../avisos/enfileirar.ts";
 import { extrairRetrato, type RetratoMotor } from "./retrato.ts";
 import { normalizarBusca, rotuloVersao } from "./util.ts";
+
+export type OpcoesGravacaoVersao = {
+  // A sincronização calcula o diff e enfileira avisos logo depois; evita duplicar o job.
+  naoPublicarAvisos?: boolean;
+};
 
 const LOTE = 800;
 
@@ -33,6 +39,7 @@ export const gravarVersaoDeConsulta = async (
   consulta: DadosConsulta,
   retratoMotor: RetratoMotor,
   meta: MetadadosGravacaoVersao,
+  opcoes?: OpcoesGravacaoVersao,
 ): Promise<ResultadoCargaInicial> => {
   const [existente] = await sql<{ id: string; rotulo: string }[]>`
     select id, rotulo from tabelas.versao where chave_origem = ${meta.chaveOrigem}
@@ -100,6 +107,10 @@ export const gravarVersaoDeConsulta = async (
       fimVigencia: a.fimVigencia,
     });
   }
+
+  const [versaoAnterior] = await sql<{ id: string }[]>`
+    select id from tabelas.versao where vigente limit 1
+  `;
 
   let versaoId = "";
 
@@ -270,6 +281,13 @@ export const gravarVersaoDeConsulta = async (
       `;
     }
   });
+
+  if (!opcoes?.naoPublicarAvisos && versaoAnterior) {
+    await enfileirarAvisosNovaVersao(sql, {
+      versaoNovaId: versaoId,
+      versaoAnteriorId: versaoAnterior.id,
+    });
+  }
 
   return { criada: true, versaoId, rotulo };
 };

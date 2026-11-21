@@ -50,8 +50,6 @@ export const buscarTrechosLegais = async (
   const q = normalizarConsulta(consulta);
   if (!q) return [];
 
-  await sql.unsafe("set search_path to corpus, public");
-
   const codigo = codigoParaFiltro(q);
   if (codigo) {
     const linhas = await sql<LinhaBusca[]>`
@@ -64,8 +62,8 @@ export const buscarTrechosLegais = async (
         t.texto,
         t.codigos,
         1.0::float8 AS relevancia
-      FROM trecho t
-      JOIN documento d ON d.id = t.documento_id
+      FROM corpus.trecho t
+      JOIN corpus.documento d ON d.id = t.documento_id
       WHERE ${codigo} = ANY(t.codigos)
       ORDER BY t.documento_id, t.ordem
       LIMIT ${limite}
@@ -83,8 +81,8 @@ export const buscarTrechosLegais = async (
       t.texto,
       t.codigos,
       ts_rank(t.tsvector, query)::float8 AS relevancia
-    FROM trecho t
-    JOIN documento d ON d.id = t.documento_id,
+    FROM corpus.trecho t
+    JOIN corpus.documento d ON d.id = t.documento_id,
       plainto_tsquery('portuguese', ${q}) query
     WHERE t.tsvector @@ query
     ORDER BY relevancia DESC, t.documento_id, t.ordem

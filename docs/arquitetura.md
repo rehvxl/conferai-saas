@@ -56,16 +56,19 @@ flowchart LR
 |---|---|---|---|
 | `apiPublica` | Chaves de API, rate limit, sandbox, grupos XML | 4 | a criar com o módulo |
 | `assinaturas` | Assinatura do Pro no Stripe: Checkout, portal do assinante e webhooks | 1 | [`docs/arquitetura/assinaturas.md`](arquitetura/assinaturas.md) |
+| `avisos` | Central de avisos por Conta; job de nova Versão afetando Itens confirmados | 1 | [`docs/arquitetura/avisos.md`](arquitetura/avisos.md) |
 | `auditoria` | Auditoria de NF-e/NFS-e, DANFSe (gerador oficial em WASM) | 3 | a criar com o módulo |
-| `catalogo` | Itens por Empresa atendida, importação de planilha | 1 | a criar com o módulo |
-| `classificacao` | Regra → Haiku → validação; sugerida e confirmada; histórico | 1 | [`docs/arquitetura/classificacao.md`](arquitetura/classificacao.md) |
+| `catalogo` | Itens por Empresa atendida (criar, editar, excluir, listar por estado da Classificação e buscar) | 1 | [`docs/arquitetura/catalogo.md`](arquitetura/catalogo.md) |
+| `classificacao` | Regra (implementada) → Haiku → validação (#31); sugerida e confirmada; histórico só de acréscimo | 1 | [`docs/arquitetura/classificacao.md`](arquitetura/classificacao.md) |
 | `contas` | Conta, login (e-mail e senha, Google; Apple na onda 4), aceite dos termos | 1 | [`docs/arquitetura/contas.md`](arquitetura/contas.md) |
 | `email` | Porta de e-mail (SMTP; Mailpit em desenvolvimento) | 1 | a criar com o módulo |
 | `empresasAtendidas` | Cadastro por CNPJ com dados públicos | 1 | [`docs/arquitetura/empresasAtendidas.md`](arquitetura/empresasAtendidas.md) |
+| `importacao` | Importação de Itens por planilha (CSV e XLSX): prévia, mapeamento de colunas, relatório por linha e duplicados | 1 | [`docs/arquitetura/importacao.md`](arquitetura/importacao.md) |
 | `planos` | Plano, Conta de teste, limites e consumo | 1 | [`docs/arquitetura/planos.md`](arquitetura/planos.md) |
 | `simplesNacional` | Atividades e Classificação do Simples Nacional por data e Simulação de CBS e IBS, com o aviso de que a alíquota efetiva do PGDAS-D não é coberta | 4 | [`docs/arquitetura/simplesNacional.md`](arquitetura/simplesNacional.md) |
 | `simulacao` | Simulação com memória de cálculo; Simulador da Reforma | 1–2 | [`docs/arquitetura/simulacao.md`](arquitetura/simulacao.md) |
 | `simulados` | Google e Stripe simulados para uso local (`PROVEDORES_SIMULADOS`) | 1 | [`docs/arquitetura/simulados.md`](arquitetura/simulados.md) |
+| `sugestaoIa` | Sugestão de Classificação por IA (Haiku ou simulado), cache, validação e orçamento | 1 | [`docs/arquitetura/sugestao-ia.md`](arquitetura/sugestao-ia.md) |
 | `tabelas` | Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consulta web (NCM, NBS, CST, cClassTrib) por Versão ou por data, sincronização, diferenças entre Versões e histórico de um código | 1 | [`docs/arquitetura/tabelas.md`](arquitetura/tabelas.md) |
 
 Um módulo só fala com outro pela interface pública dele. Serviços externos (como o e-mail, com SMTP/Mailpit em desenvolvimento) ficam atrás de portas próprias, trocadas por fakes nos testes. Cada módulo tem a sua página em `docs/arquitetura/<módulo>.md` (regras, decisões e caminhos principais dele); este índice só aponta.

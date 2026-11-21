@@ -71,6 +71,8 @@ export type ClassificacaoDoItem = {
   confianca?: Confianca;
   confirmadaPor?: string;
   confirmadaEm?: string;
+  // A checagem da API: o cClassTrib existe para o NCM ou NBS na Versão (ausente nos protótipos).
+  vinculada?: boolean;
 };
 
 export type EventoDaClassificacao = {
@@ -91,6 +93,8 @@ export type Item = {
   // Versão posterior que afeta o Item confirmado (39): marca, não estado.
   afetadoPorVersaoId?: string;
   classificacao?: ClassificacaoDoItem;
+  // Já passou por ato de uma Conta: a API não exclui um Item assim, porque o histórico não se apaga.
+  comDecisao?: boolean;
   historico: EventoDaClassificacao[];
 };
 
@@ -121,7 +125,12 @@ export type ImportacaoDeItens = {
   lidas: number;
   aceitas: number;
   aceitasSemClassificacao: number;
+  // Com a API, só a página corrente; `totalRejeitadas` e `paginacao` dizem o resto.
   rejeitadas: LinhaRejeitada[];
+  totalRejeitadas?: number;
+  paginacao?: { pagina: number; paginas: number };
+  // Endereço do CSV das linhas rejeitadas (só com a API).
+  exportarHref?: string;
 };
 
 // ---- Simulação ---------------------------------------------------------------------------------
@@ -131,9 +140,12 @@ export type ItemSimulado = {
   descricao: string;
   quantidade: string;
   valor: string;
-  estado: EstadoDoItem;
+  // `null`: código informado à mão (Simulação avulsa), sem Classificação do catálogo.
+  estado: EstadoDoItem | null;
+  origem?: Origem;
   cClassTrib: string;
-  baseLegal: BaseLegal;
+  // Ausente quando o código foi informado à mão: a base legal vem da Classificação do Item.
+  baseLegal?: BaseLegal;
   cbs: string;
   ibs: string;
   is: string;
@@ -150,8 +162,21 @@ export type Simulacao = {
   municipio: string;
   versao: VersaoTabelas;
   salva: boolean;
+  // A Simulação que esta refez, quando é uma Simulação refeita.
+  originalId?: string;
   itens: ItemSimulado[];
   totais: { cbs: string; ibs: string; is: string; devido: string };
+};
+
+// A linha da lista de Simulações (S1): o que a lista mostra, sem a memória de cálculo.
+export type ResumoDeSimulacao = {
+  id: string;
+  numero: string;
+  dataOperacao: string;
+  uf: string;
+  totalItens: number;
+  devido: string;
+  versao: VersaoTabelas;
 };
 
 // ---- Tabelas e Versões -------------------------------------------------------------------------
@@ -231,8 +256,9 @@ export type Aviso = {
   texto: string;
   em: string;
   lido: boolean;
-  href: string;
-  acao: string;
+  // Ausentes na API: sem link nem botão até a tela de destino ler da API.
+  href?: string;
+  acao?: string;
 };
 
 // ---- Conta, Plano e administração --------------------------------------------------------------
@@ -283,6 +309,9 @@ export type ContaDoAdmin = {
   limiteDeGasto: string;
   limiteAtingido: boolean;
 };
+
+// Linha do uso de IA (AD2): a API não entrega a data de criação, que só a lista de AD1 mostra.
+export type ContaDeUso = Omit<ContaDoAdmin, "criadaEm">;
 
 // Linha da lista de AD1: o que a API entrega. Uso e limite de gasto de IA são do AD2 e só existem nos
 // protótipos.

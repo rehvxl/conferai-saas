@@ -14,13 +14,17 @@ describe("carregarConfig", () => {
       SMTP_URL: "smtp://localhost:1025",
       EMAIL_REMETENTE: "Conferai <nao-responder@conferai.com.br>",
       ADMIN_EMAILS: [],
+      ANTHROPIC_API_KEY: undefined,
       FONTE_CNPJ_URL: "https://brasilapi.com.br",
       PORT: 3001,
       LOG_LEVEL: "info",
+      NODE_ENV: undefined,
       TERMOS_USO_VERSAO: "1",
       POLITICA_PRIVACIDADE_VERSAO: "1",
       PROXY_CONFIAVEL: false,
       PROVEDORES_SIMULADOS: true,
+      SUGESTAO_IA_LIMIAR_CONFIANCA: 0.7,
+      usarModeloSimulado: true,
     });
   });
 
@@ -31,7 +35,7 @@ describe("carregarConfig", () => {
     it("ligam por padrão em desenvolvimento e desligam em produção", () => {
       expect(simulados({})).toBe(true);
       expect(simulados({ NODE_ENV: "development" })).toBe(true);
-      expect(simulados({ NODE_ENV: "production" })).toBe(false);
+      expect(simulados({ NODE_ENV: "production", ANTHROPIC_API_KEY: "sk-ant-test" })).toBe(false);
     });
 
     it("não ligam sozinhos quando há credenciais reais, mas ligam se pedido", () => {
@@ -56,7 +60,13 @@ describe("carregarConfig", () => {
       expect(() =>
         carregarConfig({ ...base, NODE_ENV: "production", PROVEDORES_SIMULADOS: "true" }),
       ).toThrow(/PROVEDORES_SIMULADOS/);
-      expect(simulados({ NODE_ENV: "production", PROVEDORES_SIMULADOS: "false" })).toBe(false);
+      expect(
+        simulados({
+          NODE_ENV: "production",
+          PROVEDORES_SIMULADOS: "false",
+          ANTHROPIC_API_KEY: "sk-ant-test",
+        }),
+      ).toBe(false);
     });
 
     it("rejeita valor que não é true nem false", () => {

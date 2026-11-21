@@ -575,7 +575,7 @@ Aviso ao se aproximar (19; o ponto de corte é suposição [suposição]) e ao a
 | Arquivar Empresa atendida (29) | Reversível em "arquivadas"; sem diálogo. |
 | Reabrir Classificação (50) | Reversível por histórico (nada é sobrescrito). |
 | Revogar chave de API (81) | Confirmação inline com o nome da chave. |
-| Excluir Conta (8) | Tela própria (C4) que lista o que será apagado, avisa da Assinatura ativa e exige digitar a confirmação. |
+| Excluir Conta (8) | Tela própria (C4) que lista o que será apagado, explica que a Assinatura ativa é cancelada no Stripe antes do apagamento e exige digitar a frase de confirmação e a senha (ou reautenticar, para quem entra só com o Google). |
 
 ### 7.6 Exportação
 
@@ -791,7 +791,7 @@ Respostas dadas na aprovação do PR #67 às perguntas da primeira versão. Cada
 1. ~~Limites do Pro~~ (decididos na revisão do PR #75: Empresas atendidas e Simulações ilimitadas, 1.000 Classificações com IA por mês, histórico completo de Versões das tabelas; a página de preços os mostra).
 2. ~~Limites do Simulador público (#17)~~ (decididos nos protótipos da onda 2, a aprovar) e detalhe do app (#19).
 3. ~~Critério de "tabelas possivelmente desatualizadas" (7.7)~~ (decidido na #24: mais de 48 horas sem sincronização bem-sucedida, calculado pela API).
-4. Política de Itens duplicados e limites de tamanho do arquivo e de linhas na importação (13.3).
+4. ~~Política de Itens duplicados e limites de tamanho do arquivo e de linhas na importação (13.3)~~ (decididos na #29: 2 MB e 5.000 linhas, recusa do arquivo inteiro acima disso; duplicado = mesma descrição e mesmo NCM ou NBS, rejeitado com o motivo; importação síncrona, sem job; ver `docs/arquitetura/importacao.md`).
 5. Preço do Plano de API (89).
 
 ## 12. Termos fora do glossário
@@ -906,7 +906,7 @@ flowchart TD
   L1 --> I1
 ```
 
-Pontos de informação: o resultado tem URL própria e continua acessível depois de sair da tela; a política para Itens duplicados (mesma descrição e NCM) e os limites de tamanho do arquivo e de linhas não estão na spec e precisam de decisão de engenharia e produto antes dos protótipos. Importar não cobra Classificações do limite do Plano; classificar sim.
+Pontos de informação: o resultado tem URL própria e continua acessível depois de sair da tela; a política para Itens duplicados (mesma descrição e NCM ou NBS: a linha é rejeitada com o motivo) e os limites (2 MB e 5.000 linhas, a planilha maior é recusada inteira) foram decididos na #29 e estão em `docs/arquitetura/importacao.md`. Importar não cobra Classificações do limite do Plano; classificar sim.
 
 ### 13.4 Assinatura
 

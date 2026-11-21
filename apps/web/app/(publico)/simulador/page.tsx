@@ -8,6 +8,8 @@ import { listarVersoes } from "../../../dominio/fonte";
 import { simulado } from "../../../prototipo/simulado";
 
 export const metadata: Metadata = {
+  // Protótipo (Simulador público, onda 2; API, onda 3): no ar para revisão, fora da busca até existir.
+  robots: { index: false },
   title: "Simulador da Reforma",
   description:
     "Veja a transição de CBS e IBS ano a ano, de 2026 a 2033, sem cadastro. Você escolhe o enquadramento; nada é guardado.",

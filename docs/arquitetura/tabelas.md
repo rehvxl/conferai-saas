@@ -14,7 +14,8 @@ Versões das tabelas (retrato imutável), carga inicial do oráculo 1.7.2, consu
 
 1. Consulta `dados-abertos/versao` e, se a versão mudou, baixa o pacote offline público (`download/url`).
 2. Se mudou, grava nova Versão das tabelas imutável e calcula o diff entre a vigente anterior e a nova.
-3. Registra alerta operacional para o dono em falha ou formato inesperado; nova versão também gera alerta até existir AD3.
+3. Enfileira o job `nova_versao_afeta_itens` do módulo `avisos` (`enfileirarAvisosNovaVersao`); a carga que grava Versão nova fora da sincronização faz o mesmo (`carregar-inicial.ts`).
+4. Registra alerta operacional para o dono em falha ou formato inesperado; nova versão também gera alerta até existir AD3.
 
 **Consulta por data, diferenças e histórico** (módulo `tabelas`, leitura pública por ora)
 

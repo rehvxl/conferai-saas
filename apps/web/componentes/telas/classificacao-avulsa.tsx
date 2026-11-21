@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { consultarAvulsa } from "../../app/(painel)/classificacao/acoes";
+import { criarItem } from "../../app/(painel)/empresas/[empresaId]/itens/acoes";
 import type { EmpresaAtendida, Item, VersaoDasTabelas } from "../../dominio/tipos";
-
 import { sugerir } from "../../dominio/transicoes";
 import { PainelDoItem } from "../itens/painel-do-item";
 import { TeclaDeTela as Tecla } from "../painel/atalho-visivel";
@@ -27,10 +28,15 @@ export const ClassificacaoAvulsa = ({
   empresas,
   versaoVigente,
   estado,
+  integrado = false,
+  uso,
 }: {
   empresas: EmpresaAtendida[];
   versaoVigente: VersaoDasTabelas;
   estado: string;
+  // Com a API: a consulta vai ao servidor (regra, depois IA) e o uso do Plano é o real.
+  integrado?: boolean;
+  uso?: { usadas: number; limite: number; plano: "Gratuito" | "Pro"; atingido: boolean };
 }) => {
   const router = useRouter();
   const [descricao, setDescricao] = useState("");
@@ -41,7 +47,10 @@ export const ClassificacaoAvulsa = ({
     estado === "carregando" ? "pedindo" : "form",
   );
   const [item, setItem] = useState<Item | null>(null);
-  const limite = estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre";
+  const [bloqueio, setBloqueio] = useState<"plano" | "gasto-ia" | null>(null);
+  const [erroDaApi, setErroDaApi] = useState<string | null>(null);
+  const limite =
+    bloqueio ?? (estado === "limite" ? "plano" : estado === "gasto-ia" ? "gasto-ia" : "livre");
 
   const base: Item = {
     id: "i_avulsa000",
@@ -52,11 +61,28 @@ export const ClassificacaoAvulsa = ({
     unidade: "UN",
     historico: [],
   };
+  const pedirNaApi = async () => {
+    const r = await consultarAvulsa({
+      descricao,
+      tipo: tipo === "servico" ? "servico" : "mercadoria",
+      codigo,
+    });
+    if (r.ok) {
+      setItem(r.item);
+      return setFase("resultado");
+    }
+    setFase("form");
+    if (r.codigo === "limite_do_plano_atingido") setBloqueio("plano");
+    else if (r.codigo === "orcamento_de_ia_atingido") setBloqueio("gasto-ia");
+    else setErroDaApi(r.erro);
+  };
   const pedir = () => {
-    if (limite !== "livre") return;
+    if (limite !== "livre" || fase === "pedindo") return;
     if (!descricao.trim()) return setErro("Digite a descrição do Item para classificar.");
     setErro(undefined);
+    setErroDaApi(null);
     setFase("pedindo");
+    if (integrado) return void pedirNaApi();
     setTimeout(() => {
       setItem(sugerir(base, codigo ? "regra" : "ia"));
       setFase("resultado");
@@ -64,6 +90,16 @@ export const ClassificacaoAvulsa = ({
   };
   useAtalho("p", pedir, { habilitado: fase === "form" });
   const vistas = item ?? sugerir(base, "ia");
+  const salvarComoItem = async (empresaId: string) => {
+    const r = await criarItem(empresaId, {
+      descricao: vistas.descricao,
+      tipo: vistas.tipo,
+      codigo: vistas.codigoInformado ?? vistas.classificacao?.codigos.ncmNbs ?? "",
+      unidade: vistas.unidade,
+    });
+    if (r.ok) router.push(`/empresas/${empresaId}/itens?item=${r.id}`);
+    else setErroDaApi(r.erro);
+  };
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -73,9 +109,9 @@ export const ClassificacaoAvulsa = ({
       {limite === "plano" && (
         <AvisoLimitePlano
           recurso="classificacao"
-          usado={20}
-          limite={20}
-          plano="Gratuito"
+          usado={uso?.usadas ?? 20}
+          limite={uso?.limite ?? 20}
+          plano={uso?.plano ?? "Gratuito"}
           acao={verPlano}
         />
       )}
@@ -84,7 +120,7 @@ export const ClassificacaoAvulsa = ({
           Consultas que a tabela resolve sozinha ainda funcionam.
         </Aviso>
       )}
-      {estado === "completo" && (
+      {estado === "completo" && !integrado && (
         <AvisoLimitePlano
           recurso="classificacao"
           usado={812}
@@ -93,7 +129,12 @@ export const ClassificacaoAvulsa = ({
           acao={verPlano}
         />
       )}
-      {estado === "erro" && (
+      {erroDaApi && (
+        <Aviso tom="erro" titulo="Não foi possível pedir a Classificação">
+          {erroDaApi}
+        </Aviso>
+      )}
+      {estado === "erro" && !integrado && (
         <Aviso
           tom="erro"
           titulo="Não foi possível pedir a Classificação agora"
@@ -158,7 +199,7 @@ export const ClassificacaoAvulsa = ({
           >
             Pedir Classificação <Tecla>p</Tecla>
           </Botao>
-          {fase === "pedindo" && (
+          {fase === "pedindo" && !integrado && (
             <Botao variante="secundario" onClick={() => setFase("form")}>
               Cancelar
             </Botao>
@@ -172,6 +213,19 @@ export const ClassificacaoAvulsa = ({
       )}
       {fase === "resultado" && (
         <div className="bg-painel p-4">
+          {integrado && (
+            <p role="status" className="texto-legenda mb-3 text-grafite">
+              Esta consulta consumiu uma Classificação do Plano
+              {uso && (
+                <>
+                  {" "}
+                  (<span className="texto-numero">{uso.usadas}</span> de{" "}
+                  <span className="texto-numero">{uso.limite}</span> no mês)
+                </>
+              )}{" "}
+              e não ficou salva. Para guardá-la, salve como Item de uma Empresa atendida.
+            </p>
+          )}
           <PainelDoItem
             item={vistas}
             versaoVigente={versaoVigente}
@@ -183,14 +237,18 @@ export const ClassificacaoAvulsa = ({
               manter: () => {},
               pedir,
               corrigir: () => {},
-              editar: () => {},
+              editar: async () => undefined,
               excluir: () => {},
             }}
             avulsa={{
               empresas: empresas
                 .filter((e) => !e.arquivada)
                 .map((e) => ({ id: e.id, nome: e.razaoSocial })),
-              aoSalvar: (id) => router.push(`/empresas/${id}/itens`),
+              aoSalvar: (id) =>
+                integrado ? salvarComoItem(id) : router.push(`/empresas/${id}/itens`),
+              legenda: integrado
+                ? "O Item salvo entra sugerido quando a tabela responde sozinha; senão, peça a Classificação no painel do Item. Só você o torna confirmado."
+                : undefined,
             }}
           />
         </div>

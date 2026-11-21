@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { ControlesPrototipo } from "../../../../../../componentes/painel/controles-prototipo";
 import { ResultadoDaSimulacao } from "../../../../../../componentes/telas/simulacao-resultado";
+import { apiIntegrada } from "../../../../../../dominio/api";
 import { obterCargaAtualDaSimulacao, obterSimulacao } from "../../../../../../dominio/fonte";
+import { contextoDaSimulacao } from "../../../../../../dominio/simulacao-contexto";
 import { contextoDaEmpresa, tituloDaEmpresa } from "../../../../../../prototipo/contexto";
 import { um } from "../../../../../../prototipo/params";
 import { simulado } from "../../../../../../prototipo/simulado";
@@ -17,27 +19,34 @@ export default async function Simulacao({
 }) {
   const { empresaId, simulacaoId } = await params;
   const query = await searchParams;
-  const { empresa, versaoVigente } = await contextoDaEmpresa(empresaId);
-  const simulacao = await obterSimulacao(empresaId, simulacaoId);
+  const { empresa } = await contextoDaEmpresa(empresaId);
+  const integrada = apiIntegrada();
+  // A falha da API aqui cai no `error.tsx` desta seção (estado de erro com "Tentar de novo").
+  const [simulacao, contexto] = await Promise.all([
+    obterSimulacao(empresaId, simulacaoId),
+    contextoDaSimulacao(),
+  ]);
   if (!simulacao) notFound();
   const cargaAtual = await obterCargaAtualDaSimulacao(simulacao);
   const base = `/empresas/${empresaId}/simulacoes/${simulacao.id}`;
   return (
     <>
-      <ControlesPrototipo
-        base={base}
-        params={query}
-        estados={[
-          "completo",
-          "carregando",
-          { valor: "erro", rotulo: "Erro do motor" },
-          "desatualizadas",
-        ]}
-      />
+      {!integrada && (
+        <ControlesPrototipo
+          base={base}
+          params={query}
+          estados={[
+            "completo",
+            "carregando",
+            { valor: "erro", rotulo: "Erro do motor" },
+            "desatualizadas",
+          ]}
+        />
+      )}
       <ResultadoDaSimulacao
         simulacao={simulacao}
         empresa={empresa}
-        versaoVigente={versaoVigente}
+        versaoVigente={contexto.versaoVigente}
         visao={
           um(query.visao) === "memoria"
             ? "memoria"
@@ -46,8 +55,10 @@ export default async function Simulacao({
               : "resultado"
         }
         cargaAtual={cargaAtual}
-        estado={simulado(query)}
+        estado={integrada ? "completo" : simulado(query)}
         hrefBase={base}
+        integrado={integrada}
+        sincronizacao={contexto.sincronizacao}
       />
     </>
   );

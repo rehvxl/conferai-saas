@@ -57,6 +57,69 @@
       "when": 1795152416253,
       "tag": "0007_empresas_atendidas",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795188133584,
+      "tag": "0008_catalogo",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795191987552,
+      "tag": "0009_sugestao_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795193348882,
+      "tag": "0010_importacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795194039323,
+      "tag": "0011_classificacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795194834954,
+      "tag": "0012_simulacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795195000000,
+      "tag": "0013_classificacao_ia_metadados",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795196000000,
+      "tag": "0014_lgpd_exportacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795197879848,
+      "tag": "0015_avisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795204261619,
+      "tag": "0016_painel_ia_orcamento_conta",
+      "breakpoints": true
     }
   ]
 }

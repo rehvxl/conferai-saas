@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { formatarData } from "../../dominio/formatar";
-import type { EmpresaAtendida, Simulacao, VersaoDasTabelas } from "../../dominio/tipos";
+import type { EmpresaAtendida, ResumoDeSimulacao, VersaoTabelas } from "../../dominio/tipos";
 import { RegiaoComEstados } from "../painel/regiao";
 import { AvisoTabelasDesatualizadas } from "../ui/aviso";
 import { Botao } from "../ui/botao";
@@ -35,8 +35,8 @@ export const VisaoGeral = ({
   estado,
 }: {
   empresa: EmpresaAtendida;
-  versaoVigente: VersaoDasTabelas;
-  simulacoes: Simulacao[];
+  versaoVigente: VersaoTabelas;
+  simulacoes: ResumoDeSimulacao[];
   desatualizadas: number;
   estado: string;
 }) => {

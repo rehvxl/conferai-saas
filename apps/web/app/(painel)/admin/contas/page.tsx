@@ -7,12 +7,13 @@ import { apiIntegrada } from "../../../../dominio/api";
 import { listarConcessoes, listarContasDoAdmin } from "../../../../dominio/fonte";
 import {
   ehDonoDoProduto,
+  limiteDeGastoDaContaDaApi,
   listarConcessoesDaApi,
   listarContasDaApi,
 } from "../../../../dominio/fonte-api";
 import { inteiro, lista, um } from "../../../../prototipo/params";
 import { simulado } from "../../../../prototipo/simulado";
-import { concederPlano, revogarPlano } from "./acoes";
+import { ajustarLimiteDeGasto, concederPlano, revogarPlano } from "./acoes";
 
 export const metadata: Metadata = { title: "Contas e Planos" };
 
@@ -48,7 +49,11 @@ export default async function ContasEPlanosPagina({
         }),
         listarConcessoes(),
       ]);
-  const aberta = pagina.linhas.find((c) => c.id === um(query.conta)) ?? null;
+  const encontrada = pagina.linhas.find((c) => c.id === um(query.conta)) ?? null;
+  const aberta =
+    integrada && encontrada
+      ? { ...encontrada, limiteDeGasto: await limiteDeGastoDaContaDaApi(encontrada.id) }
+      : encontrada;
   return (
     <div className="flex flex-col gap-4 px-4 py-6 xl:px-8">
       {!integrada && (
@@ -73,7 +78,15 @@ export default async function ContasEPlanosPagina({
         estado={s}
         contaAberta={aberta}
         concessoes={concessoes}
-        acoes={integrada ? { conceder: concederPlano, revogar: revogarPlano } : undefined}
+        acoes={
+          integrada
+            ? {
+                conceder: concederPlano,
+                revogar: revogarPlano,
+                ajustarLimite: ajustarLimiteDeGasto,
+              }
+            : undefined
+        }
       />
     </div>
   );

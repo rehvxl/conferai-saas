@@ -18,7 +18,7 @@ export class ErroDaApi extends Error {
   }
 }
 
-const chamar = async <T = undefined>(
+export const chamar = async <T = undefined>(
   caminho: string,
   { metodo = "POST", corpo }: { metodo?: "GET" | "POST"; corpo?: unknown } = {},
 ): Promise<T> => {

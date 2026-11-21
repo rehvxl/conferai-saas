@@ -108,7 +108,8 @@ test.describe("T3 detalhe com fundamentação legal", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("cClassTrib 200003");
     const bloco = page.getByRole("group", { name: "Rastreabilidade do resultado" });
     await expect(bloco).toContainText("Fundamentação legal");
-    await expect(bloco).toContainText("Art. 409, § 2º");
+    // Sem data, vale a linha vigente hoje (art. 125); o art. 409, § 2º, só vigora a partir de 2027.
+    await expect(bloco).toContainText("Art. 125");
     await expect(page.getByRole("region", { name: "Regras associadas" })).toContainText("CST");
     await expect(page.getByRole("link", { name: /Voltar para a tabela cClassTrib/ })).toBeVisible();
   });

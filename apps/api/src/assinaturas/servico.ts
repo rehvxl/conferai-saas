@@ -185,6 +185,14 @@ export const criarAssinaturas = ({
     if (falhaNova) await avisarFalhaDePagamento(contaId, eventoEm);
   };
 
+  // Antes da exclusão LGPD da Conta: cancela no Stripe para não seguir cobrando (issue #38). Sem linha local,
+  // não há o que cancelar; falha na API do Stripe impede a exclusão.
+  const cancelarParaExclusaoDaConta = async (contaId: string) => {
+    const linha = await linhaDa(contaId);
+    if (!linha) return;
+    await doStripe((s) => s.cancelarAssinatura(linha.assinaturaStripeId));
+  };
+
   return {
     disponivel,
     situacaoDe,
@@ -192,6 +200,7 @@ export const criarAssinaturas = ({
     iniciarCheckout,
     abrirPortal,
     processarWebhook,
+    cancelarParaExclusaoDaConta,
   };
 };
 
