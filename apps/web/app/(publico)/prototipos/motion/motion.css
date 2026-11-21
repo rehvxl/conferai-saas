@@ -1,0 +1,47 @@
+/* Protótipos de motion da landing. A nota de rodapé da base legal: escondida, aparece com deslocamento curto. */
+.m-nota {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition-property: opacity, transform, visibility;
+  transition-duration: var(--duracao-base);
+  transition-timing-function: var(--easing-saida);
+}
+
+.m-nota[data-aberta="true"] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-nota {
+    transition: none;
+  }
+}
+
+/* Protótipo A sem animação: os passos em lista e o documento no estado final (Confirmada e aviso). */
+.m-raiz[data-motion="on"] .m-passos > .m-passo {
+  grid-area: 1 / 1;
+}
+
+.m-raiz:not([data-motion="on"]) .m-sem,
+.m-raiz:not([data-motion="on"]) .m-sugerida {
+  display: none;
+}
+
+.m-raiz:not([data-motion="on"]) .m-aviso {
+  position: static;
+  margin-bottom: var(--espaco-2);
+}
+
+/* Protótipo C sem animação: o trabalho manual já aparece riscado. */
+.m-raiz:not([data-motion="on"]) .a-tarefa-risco {
+  transform: scaleX(1);
+}
+
+.m-raiz:not([data-motion="on"]) .a-tarefa {
+  opacity: 0.35;
+}

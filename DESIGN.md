@@ -410,15 +410,14 @@ Decisões da issue #17 (`docs/design/prototipos-onda2.md`, seção Gráficos). C
 
 ### Páginas públicas (landing e preços)
 
-Decisões da issue #16 (revisão em `docs/design/revisao-cruzada-landing.md`), válidas para as páginas em modo Persuade:
+**Landing: "Edição do dia"** (aprovada pelo Douglas em 2026-11-20, depois de protótipos de motion e paleta; pesquisa em `docs/research/design-landing.md` e `docs/research/marca-e-parcerias.md`). A landing é a edição diária do Conferai, no idioma do caderno de economia e do formulário contínuo, e o assunto real carrega a identidade, não a paleta:
 
-- **Título:** o `h1` usa o display (2,4 rem); o `h2` usa o título de página (1,7 rem), um degrau abaixo, porque o display é o teto da escala.
-- **Controles:** as páginas públicas usam a densidade "confortável" (44 px, `data-densidade="confortavel"` no `body`); o painel segue com 36 px.
-- **Preço:** número em mono tabular no passo 3xl (2,4 rem, peso 500) da escala; é a única exceção à regra de que o número grande é um por tela (a página de preços mostra dois, um por Plano).
-- **Botão no cabeçalho:** secundário; o primário da tela fica no corpo da página.
-- **Amostra do produto:** com o motor gerando Classificação, a landing mostra uma Classificação real (NCM 0401.10.10, cClassTrib 200003, LC 214/2025, art. 125, tabelas V0073 de 09/11/2026), com legenda que diz a Versão e a data. Valor que não vem do motor (o aviso de exemplo, quem confirmou) é marcado como exemplo ou fica genérico.
-- **Documento vivo (overdrive da landing):** uma cena só, guiada pela rolagem, leva o mesmo Item de sem Classificação a Sugerida e a Confirmada; o fundo da faixa toma a cor do estado do Item (`painel`, `sugerida.fundo`, `confirmada.fundo`) e o carimbo da Confirmada entra uma vez (escala e opacidade, `lenta`, curva `saida`). Abaixo de 1024 px, sem JavaScript ou com movimento reduzido, cada passo mostra o próprio documento parado.
-- **Cor por região nas páginas públicas:** além do papel, as faixas podem usar `acao.fundo` (declaração em tinta, que inverte no escuro), `aviso.fundo` (o que o produto não sabe) e os fundos de estado, sempre com o significado do matiz; o tijolo segue só na marca.
+- **Tipografia própria da landing** (Google Fonts, OFL, em `componentes/landing/fontes.ts`): Newsreader na manchete, nos títulos e no texto corrido; Inter Tight na navegação, nas retrancas e nas legendas; IBM Plex Mono nos códigos e na tabela de cotações; Barlow Condensed e Courier Prime só no formulário contínuo. O painel segue com Literata, Atkinson e JetBrains Mono.
+- **Cor:** papel de jornal e tinta, com valores próprios em `componentes/landing/caderno.css` (claro e escuro); tijolo só na marca e nas retrancas; a edição extra é a faixa invertida; azul e âmbar só como estado de Item; zebra neutra (o verde é da Confirmada).
+- **Estrutura:** cabeçalho da edição com a navegação, primeira página (manchete, colunas com fio, a citação do art. 125, Itens do dia como cotações), caderno de Classificação em formulário contínuo, telas reais do painel como foto com legenda, edição extra da nova Versão, agenda, Fontes desta edição, classificados (Planos) e expediente.
+- **Imagem:** telas reais do produto (`public/landing/`), capturadas de uma Empresa atendida de exemplo, nunca mockup; códigos e base legal reais da tabela vigente, com a Versão e a data; o que é exemplo é dito.
+- **Movimento (exceção das páginas públicas):** GSAP com ScrollTrigger, SplitText e Lenis, só em transform, opacidade e recorte: a manchete sobe por linha uma vez, a citação é datilografada, o formulário se preenche preso à rolagem, as telas se revelam e o valor antigo é riscado na edição extra. Com movimento reduzido ou sem JavaScript, tudo aparece pronto, sem Lenis.
+- **Preços** (`/precos`) segue com o sistema do painel; o `h1` usa o display (2,4 rem), os controles a densidade "confortável" e o preço em mono tabular no passo 3xl.
 
 ## O que não foi verificado
 
