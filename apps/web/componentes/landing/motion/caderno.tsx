@@ -6,6 +6,7 @@ import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import "../caderno.css";
 import { ART_125, PLANILHA, VERSAO } from "./dados";
 
 // Landing v2, "Edição do dia": a página é a edição diária do Conferai, no idioma do caderno de economia
@@ -25,7 +26,8 @@ const AGENDA = [
   ["09:05", "PDF da Simulação gerado", "CBS, IBS e IS com a memória de cálculo."],
 ] as const;
 
-export const Caderno = () => {
+// `prototipo`: na rota de protótipos, o expediente leva de volta ao índice.
+export const Caderno = ({ prototipo = false }: { prototipo?: boolean }) => {
   const raiz = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -134,12 +136,27 @@ export const Caderno = () => {
 
   return (
     <div ref={raiz} className="c-raiz">
-      {/* Primeira página */}
+      {/* Primeira página: o cabeçalho é o da edição, com a navegação do site */}
       <section className="c-folha" aria-labelledby="c-manchete">
         <header className="c-masthead">
-          <span className="c-marca">
+          <Link href="/" className="c-marca" aria-label="Conferai, página inicial">
             confera<span className="c-ponto">i</span>
-          </span>
+          </Link>
+          <nav aria-label="Principal">
+            <ul className="c-nav">
+              <li>
+                <Link href="/precos">Preços</Link>
+              </li>
+              <li>
+                <Link href="/entrar">Entrar</Link>
+              </li>
+              <li>
+                <Link href="/cadastro" className="c-nav-acao">
+                  Começar grátis
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </header>
         <span aria-hidden="true" className="c-fio-topo" />
         <p className="c-secao">Reforma Tributária</p>
@@ -425,9 +442,11 @@ export const Caderno = () => {
           das soluções públicas da Receita, em Versões datadas registradas em cada resultado. A
           Classificação é sugestão; a decisão é do profissional.
         </p>
-        <Link href="/prototipos/motion" className="c-link">
-          Voltar aos protótipos
-        </Link>
+        {prototipo && (
+          <Link href="/prototipos/motion" className="c-link">
+            Voltar aos protótipos
+          </Link>
+        )}
       </footer>
     </div>
   );

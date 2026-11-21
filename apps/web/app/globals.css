@@ -130,36 +130,3 @@ body {
     break-after: auto;
   }
 }
-
-/* Landing, documento vivo: a faixa troca de cor com o estado do Item e o selo da Confirmada entra uma vez.
-   Só cor, transform e opacidade; com movimento reduzido as durações caem a quase zero (tokens.css). */
-.faixa-fase {
-  transition-property: background-color;
-  transition-duration: var(--duracao-lenta);
-  transition-timing-function: var(--easing-padrao);
-}
-
-.carimbo-entra {
-  animation: carimbo-entra var(--duracao-lenta) var(--easing-saida) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .faixa-fase {
-    transition: none;
-  }
-
-  .carimbo-entra {
-    animation: none;
-  }
-}
-
-@keyframes carimbo-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
