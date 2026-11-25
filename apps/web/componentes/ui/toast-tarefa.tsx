@@ -67,7 +67,7 @@ export const ToastTarefa = ({
       onOpenChange={aoMudarAberto}
       duration={andamento ? Number.POSITIVE_INFINITY : 8000}
       type={andamento ? "background" : "foreground"}
-      className="flex flex-col gap-2 rounded-md bg-elevada p-3 text-tinta shadow-popover"
+      className="flex flex-col gap-2 rounded-md bg-elevada p-3 text-tinta shadow-popover data-[state=closed]:animate-sai data-[state=open]:animate-toast-entra data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)"
     >
       <div className="flex items-start gap-2">
         <Icone className={cn("mt-0.5 shrink-0", cor)} />

@@ -80,6 +80,18 @@ export const Regioes = () => (
     <Secao titulo="Carregando">
       <EstadoRegiao tipo="carregando" titulo="Carregando os Itens" />
     </Secao>
+    <Secao titulo="Carregando, na forma da tabela">
+      <EstadoRegiao tipo="carregando" titulo="Carregando os Itens" forma="tabela" colunas={4} />
+    </Secao>
+    <Secao titulo="Carregando, na forma da lista">
+      <EstadoRegiao tipo="carregando" titulo="Carregando as Simulações" forma="lista" linhas={3} />
+    </Secao>
+    <Secao titulo="Carregando, na forma do bloco">
+      <EstadoRegiao tipo="carregando" titulo="Carregando o Item" forma="bloco" linhas={5} />
+    </Secao>
+    <Secao titulo="Carregando, só o indicador">
+      <EstadoRegiao tipo="carregando" titulo="Carregando os avisos" forma="indicador" />
+    </Secao>
     <Secao titulo="Vazio">
       <EstadoRegiao
         tipo="vazio"
