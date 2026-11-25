@@ -57,6 +57,17 @@ export const BaseLegalDaClassificacaoSchema = z
   .object({
     texto: z.string().meta({ description: "Fundamentação legal da tabela, como publicada." }),
     cClassTrib: z.string().meta({ description: "cClassTrib da tabela que a sustenta." }),
+    trecho: z
+      .object({
+        referencia: z.string().meta({ example: "LC 214/2025, art. 125" }),
+        texto: z.string(),
+      })
+      .nullable()
+      .optional()
+      .meta({
+        description:
+          "Na Classificação por regra, o caput do artigo citado pela tabela, do corpus legal; nulo quando o artigo não está no corpus.",
+      }),
   })
   .meta({ id: "BaseLegalDaClassificacao" });
 

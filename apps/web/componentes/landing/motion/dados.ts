@@ -7,7 +7,7 @@ export const VERSAO = { codigo: "V0073", data: "09/11/2026" } as const;
 export const ART_125 = {
   rotulo: "LC 214/2025, art. 125",
   texto:
-    "Ficam reduzidas a zero as alíquotas do IBS e da CBS incidentes sobre as vendas de produtos destinados à alimentação humana relacionados no Anexo I […]",
+    "Ficam reduzidas a zero as alíquotas do IBS e da CBS incidentes sobre as vendas de produtos destinados à alimentação humana relacionados no Anexo I desta Lei Complementar, com a especificação das respectivas classificações da NCM/SH […]",
 } as const;
 
 export const LEITE = {

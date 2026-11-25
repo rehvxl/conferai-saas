@@ -34,6 +34,7 @@ import { IconeARevisar, IconeConfirmada, IconeSugerida } from "../ui/icones";
 import { MenuSuspenso } from "../ui/menu-suspenso";
 import { PainelMestreDetalhe } from "../ui/mestre-detalhe";
 import { Paginacao } from "../ui/paginacao";
+import { nomeDaVersao } from "../ui/selo-versao-tabelas";
 import { CampoBuscaTabela, type Coluna, TabelaDensa } from "../ui/tabela";
 import { ToastTarefa } from "../ui/toast-tarefa";
 import { contribuicao, SeloDoItem, type Substituicao, somar } from "./itens-estado";
@@ -335,7 +336,7 @@ export const TelaItens = ({
       id: "versao",
       titulo: "Versão das tabelas",
       tipo: "codigo",
-      celula: (i) => i.classificacao?.versao.id ?? "",
+      celula: (i) => (i.classificacao ? nomeDaVersao(i.classificacao.versao) : ""),
     },
   ];
   // Com o painel aberto a lista fica com as colunas que decidem; as demais estão no painel.
@@ -485,9 +486,11 @@ export const TelaItens = ({
             }
           />
           <p className="texto-legenda max-w-prose text-grafite">
-            O estado vem sempre em texto, com a origem. <Tecla>j</Tecla> <Tecla>k</Tecla> movem,{" "}
-            <Tecla>Enter</Tecla> abre o Item no painel, <Tecla>x</Tecla> marca. Confirmar só vale no
-            Item aberto.
+            O estado vem sempre em texto, com a origem.{" "}
+            <span className="max-sm:hidden">
+              <Tecla>j</Tecla> <Tecla>k</Tecla> movem, <Tecla>Enter</Tecla> abre o Item no painel,{" "}
+              <Tecla>x</Tecla> marca. Confirmar só vale no Item aberto.
+            </span>
           </p>
         </>
       )}

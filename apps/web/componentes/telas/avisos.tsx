@@ -105,8 +105,9 @@ export const CentralDeAvisos = ({
           acao: { rotulo: "Ir para Empresas atendidas", href: "/empresas" },
         }}
         vazioDeFiltro={{
-          titulo: "Nenhum aviso neste filtro",
-          descricao: "Mude o tipo ou mostre também os lidos.",
+          titulo: "Nenhum aviso para mostrar",
+          descricao:
+            "Nada nos avisos não lidos ou no tipo escolhido. Mostre também os lidos ou mude o tipo.",
           acao: { rotulo: "Limpar filtros", href: base },
         }}
         erro={{

@@ -13,11 +13,17 @@ const rxArtigo = /^\s*Art\s*\.\s*(\d+)\s*([º°o]?)?.?\s*(.*)$/m;
 
 const rxParagrafo = /^\s*§\s*(\d+)\s*([º°o]?)\s*(?:\.|-)?\s*(.*)$/m;
 
-const rxAnexo = /^\s*ANEXO\s+([IVXLCDM\d]+)\b(.*)$/im;
+// Títulos de anexo, livro e título vêm em maiúsculas na lei. Sem diferenciar caixa, uma quebra de linha que
+// deixa "Anexo I desta Lei..." no começo da linha cortava o artigo no meio (o art. 125 terminava em "no").
+const rxAnexo = /^\s*ANEXO\s+([IVXLCDM\d]+)\b(.*)$/m;
 
-const rxLivro = /^\s*LIVRO\s+([IVXLCDM\d]+)\b.*$/im;
+const rxLivro = /^\s*LIVRO\s+([IVXLCDM\d]+)\b.*$/m;
 
-const rxTituloCap = /^\s*T[ÍI]TULO\s+([IVXLCDM\d]+)\b.*$/im;
+const rxTituloCap = /^\s*T[ÍI]TULO\s+([IVXLCDM\d]+)\b.*$/m;
+
+// Capítulo, seção e subseção: a linha só com o rótulo ("CAPÍTULO II", "Seção IX") e, na seguinte, o nome. Os
+// dois ficam fora do texto do artigo anterior (o art. 136 terminava com "Seção IX Dos Produtos...").
+const rxSubdivisao = /^\s*(?:CAP[ÍI]TULO|Se[çc][ãa]o|Subse[çc][ãa]o)\s+[IVXLCDM]+(?:-[A-Z])?\s*$/;
 
 const contextoAtual = (ctx: {
   norma: string;
@@ -69,7 +75,22 @@ const segmentarLei = (norma: string, texto: string): BlocoLei[] => {
     buffer = [];
   };
 
+  let pularNome = false;
   for (const linha of linhas) {
+    if (rxSubdivisao.test(linha)) {
+      flush();
+      ctx.artigo = undefined;
+      ctx.paragrafo = undefined;
+      referencia = contextoAtual(ctx);
+      pularNome = true;
+      continue;
+    }
+    if (pularNome && linha.trim() && !rxArtigo.test(linha)) {
+      pularNome = false;
+      continue;
+    }
+    if (linha.trim()) pularNome = false;
+
     const liv = linha.match(rxLivro);
     if (liv) {
       flush();

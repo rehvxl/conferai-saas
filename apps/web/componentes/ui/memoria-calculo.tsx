@@ -3,6 +3,36 @@ import { BlocoRastreabilidade } from "./bloco-rastreabilidade";
 import { cn } from "./cn";
 import { RegiaoRolavel } from "./regiao-rolavel";
 
+// As fórmulas vêm das tabelas da Receita com os nomes das variáveis do motor; a tela mostra em português.
+const NOMES: Record<string, string> = {
+  aliquota: "alíquota",
+  aliquotaAdRem: "alíquota ad rem",
+  aliquotaAdRemPrincipal: "alíquota ad rem principal",
+  aliquotaAdRemSecundaria: "alíquota ad rem secundária",
+  aliquotaAdValorem: "alíquota ad valorem",
+  aliquotaEfetiva: "alíquota efetiva",
+  baseCalculo: "base de cálculo",
+  baseCalculoInformada: "base de cálculo informada",
+  impostoSeletivoCalculado: "Imposto Seletivo calculado",
+  impostoSeletivoInformado: "Imposto Seletivo informado",
+  pBio: "percentual de biocombustível",
+  percentualDiferimento: "percentual de diferimento",
+  percentualReducao: "percentual de redução",
+  pRedutorCompraGov: "redutor de compra governamental",
+  quantidade: "quantidade",
+  tributoCalculado: "tributo calculado",
+  variacaoPontoPercentual: "variação em pontos percentuais",
+};
+export const formulaLegivel = (expressao: string) =>
+  expressao
+    .replace(/[A-Za-z][A-Za-z0-9]*/g, (nome) => NOMES[nome] ?? nome)
+    .replace(
+      /\s*([*/+-])\s*/g,
+      (_, op: string) => ` ${op === "*" ? "×" : op === "/" ? "÷" : op === "-" ? "−" : op} `,
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+
 export type EtapaCalculo = {
   etapa: string;
   base: string;
@@ -58,7 +88,7 @@ export const MemoriaCalculo = ({
                   {e.etapa}
                   {e.expressao && (
                     <code className="texto-codigo mt-0.5 block max-w-md break-words text-grafite">
-                      {e.expressao}
+                      {formulaLegivel(e.expressao)}
                     </code>
                   )}
                 </th>
@@ -73,7 +103,9 @@ export const MemoriaCalculo = ({
               <th scope="row" colSpan={3} className="texto-rotulo px-3 pt-3 pb-2 text-left">
                 {total.rotulo}
               </th>
-              <td className={cn("texto-numero-grande px-3 pt-3 pb-2 text-right")}>{total.valor}</td>
+              <td className={cn("texto-numero-grande px-3 pt-3 pb-2 text-right whitespace-nowrap")}>
+                {total.valor}
+              </td>
             </tr>
           </tfoot>
         </table>

@@ -22,8 +22,9 @@ export const SeloVersaoTabelas = ({
 }) => (
   <span className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
     <span className="texto-codigo inline-flex items-center gap-2 rounded-sm border border-borda px-2 py-0.5 text-tinta">
+      {/* "Versão das tabelas 00", não "Versão das tabelas Versão 00": o rótulo já diz Versão. */}
       <span className="texto-rotulo text-grafite">Versão das tabelas</span>
-      {nomeDaVersao(versao)}, {versao.data}
+      {nomeDaVersao(versao).replace(/^Versão\s+/, "")}, {versao.data}
     </span>
     {desatualizada && (
       <span className="texto-rotulo inline-flex items-center gap-1 text-aviso-texto">

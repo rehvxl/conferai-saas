@@ -113,6 +113,71 @@ body {
   transform: none;
 }
 
+/* Movimento das camadas (DESIGN.md, Movimento): só opacity e transform, com as durações e curvas dos
+   tokens. Entrada com `backwards` (não prende o transform depois do fim, para o arrastar do toast
+   funcionar); saída mantém o estado final até o Radix desmontar. `prefers-reduced-motion` zera as
+   durações em tokens.css. */
+@theme {
+  --animate-veu-entra: veu-entra var(--duracao-base) var(--easing-saida) backwards;
+  --animate-caixa-entra: caixa-entra var(--duracao-base) var(--easing-saida) backwards;
+  --animate-dialogo-entra: dialogo-entra var(--duracao-base) var(--easing-saida) backwards;
+  --animate-menu-entra: menu-entra var(--duracao-rapida) var(--easing-saida) backwards;
+  --animate-toast-entra: toast-entra var(--duracao-base) var(--easing-saida) backwards;
+  --animate-sai: sai var(--duracao-rapida) var(--easing-padrao) forwards;
+
+  @keyframes veu-entra {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sai {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes caixa-entra {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes dialogo-entra {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  @keyframes menu-entra {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes toast-entra {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* Esqueleto de região (7.2): o bloco só aparece depois de 150 ms, para uma resposta rápida não piscar.
+   O texto de `role="status"` já está no DOM e o leitor de tela o recebe desde o início. */
+.esqueleto-surge {
+  animation: surge var(--duracao-rapida) linear 150ms backwards;
+}
+
+@keyframes surge {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Impressão do relatório (PDF): A4 sem margem do navegador, uma folha por página e nada do painel. */
 @media print {
   @page {
@@ -128,5 +193,21 @@ body {
 
   .folha:last-child {
     break-after: auto;
+  }
+}
+
+/* Painel do mestre-detalhe (#86): entra com opacidade e 8 px de deslocamento no desktop; a grade troca de
+   largura de uma vez (animar largura é proibido) e trocar de Item com j/k não anima. Movimento reduzido zera
+   a duração pelos tokens. */
+@media (min-width: 64rem) {
+  .painel-detalhe {
+    animation: painel-detalhe-entra var(--duracao-base) var(--easing-saida) both;
+  }
+}
+
+@keyframes painel-detalhe-entra {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
   }
 }

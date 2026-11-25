@@ -150,7 +150,10 @@ test("I6: a consulta avulsa classifica sem salvar, consome o Plano e deixa salva
   await expect(rastro).toBeVisible({ timeout: 30_000 });
   await expect(rastro).toContainText(/Versão 0\d/);
   await expect(rastro).toContainText("Regra da tabela");
-  await expect(page.locator("figure blockquote")).toContainText(/Art\./);
+  // O banco do e2e não carrega o corpus legal: a citação mostra o artigo da tabela e diz que o texto não está
+  // no corpus, em vez de repetir o rótulo entre aspas (#114).
+  const citacao = page.locator("figure").filter({ hasText: /Art\./ }).first();
+  await expect(citacao).toContainText("não está no corpus legal do Conferai");
   await expect(page.getByText(/a responsabilidade por ela são do\s+profissional/)).toBeVisible();
   await expect(page.getByText(/consumiu uma Classificação do Plano/)).toContainText(
     "1 de 20 no mês",
