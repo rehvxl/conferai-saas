@@ -34,7 +34,7 @@ test("N1: vê os avisos não lidos, marca todos como lidos e o contador da barra
   // Filtro por tipo: a aba de limite não tem aviso no backend, então fica vazia.
   await page.goto("/avisos?tipo=limite", { waitUntil: "load" });
   await hidratada(page);
-  await expect(page.getByText("Nenhum aviso neste filtro")).toBeVisible();
+  await expect(page.getByText("Nenhum aviso para mostrar")).toBeVisible();
 
   await page.goto("/avisos", { waitUntil: "load" });
   await hidratada(page);
