@@ -79,7 +79,10 @@ test("a regra sugere, o contador confirma, reabre e corrige; o histórico e a Ve
   const painel = page.getByRole("group", { name: "Rastreabilidade do resultado" });
   await expect(painel).toContainText("Versão das tabelas");
   await expect(painel).toContainText(/Versão 0\d/);
-  await expect(page.locator("figure blockquote")).toContainText(/Art\./);
+  // O banco do e2e não carrega o corpus legal: a citação mostra o artigo da tabela e diz que o texto não está
+  // no corpus, em vez de repetir o rótulo entre aspas (#114).
+  const citacao = page.locator("figure").filter({ hasText: /Art\./ }).first();
+  await expect(citacao).toContainText("não está no corpus legal do Conferai");
   await expect(page.getByText(/a responsabilidade por ela são do\s+profissional/)).toBeVisible();
   await semViolacoes(page);
 
