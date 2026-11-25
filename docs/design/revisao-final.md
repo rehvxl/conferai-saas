@@ -286,7 +286,8 @@ Questões ao Douglas não foram feitas por este revisor (subagente sem canal de 
 - P2, total da memória quebrado: sem quebra de linha.
 - P2, "Nenhum aviso neste filtro" sem filtro escolhido: texto que vale para o filtro padrão (só não lidos).
 - P2, histórico de concessões vazio: mensagem no lugar da tabela vazia.
-- Transições e skeletons: ver a entrega do #86 (paleta, diálogos, menus, toasts; skeleton por região conforme a tabela acima).
+- Transições: paleta (só entrada; a saída de 100 ms quebrava o teste de teclado), diálogos, menus, toasts e o painel do Item, com os tokens de movimento.
+- Skeleton: o `EstadoRegiao` ganhou `forma` (tabela, bloco, lista, indicador), com exibição depois de 150 ms; ainda **sem uso nas rotas**. Um `loading.tsx` novo acima de página com `notFound()` faz o Next mandar a casca 200 antes do 404 (quebra o isolamento entre Contas), e o esqueleto `forma="tabela"` no `loading.tsx` de Tabelas deixava uma segunda cópia do erro no DOM quando a API não responde (6 e2e). Ficam para uma issue própria: esqueleto dentro das páginas (Suspense por região), não por rota.
 
 **Adiado, com motivo**
 
