@@ -54,7 +54,7 @@ Banco: Postgres com Drizzle; cada módulo tem seu `schema.ts` e seu schema Postg
 
 ## Documentação
 
-- Escopo do produto: [issue #1](https://github.com/rehvxl/conferai/issues/1)
+- Escopo do produto: [PRODUCT.md](PRODUCT.md). As referências a issues (`#1`, `#86`...) nos documentos e commits são do repositório de desenvolvimento, que é privado.
 - Arquitetura: [docs/arquitetura.md](docs/arquitetura.md)
 - Estratégia de implementação: [docs/estrategia-implementacao.md](docs/estrategia-implementacao.md)
 - Padrões de desenvolvimento: [CODING_STANDARDS.md](CODING_STANDARDS.md)
@@ -62,3 +62,7 @@ Banco: Postgres com Drizzle; cada módulo tem seu `schema.ts` e seu schema Postg
 - Vocabulário do domínio: [GLOSSARY.md](GLOSSARY.md)
 - Pesquisas de apoio: [docs/research/](docs/research/)
 - Instruções para agentes: [AGENTS.md](AGENTS.md)
+
+## Licença
+
+[MIT](LICENSE).

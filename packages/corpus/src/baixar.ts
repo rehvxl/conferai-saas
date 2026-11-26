@@ -3,7 +3,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { normalizarConteudoHtml, normalizarConteudoTexto } from "./normalizar.ts";
 import type { FonteOficial } from "./tipos.ts";
 
-const UA = "Mozilla/5.0 (compatible; ConferaiCorpus/1.0; +https://github.com/rehvxl/conferai)";
+const UA = "Mozilla/5.0 (compatible; ConferaiCorpus/1.0; +https://github.com/rehvxl/conferai-saas)";
 
 export type ConteudoBaixado = {
   bytes: Buffer;
