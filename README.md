@@ -2,6 +2,39 @@
 
 SaaS para contadores sobre a Reforma Tributária (CBS, IBS e Imposto Seletivo): Classificação de Itens com base legal citada, Simulação com memória de cálculo, Auditoria de NF-e/NFS-e e API para ERPs, a partir das soluções públicas da Receita Federal.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/readme/itens-e-classificacao-escuro.webp">
+  <img alt="Itens de uma Empresa atendida com o painel do Item aberto: estado da Classificação, NBS, CST, cClassTrib, Versão das tabelas e base legal" src="docs/imagens/readme/itens-e-classificacao.webp">
+</picture>
+
+## Por que existe
+
+A Receita publicou calculadoras oficiais da reforma, mas elas só calculam. Não dizem qual CST e cClassTrib vale para cada Item, não guardam nada por cliente e não mostram qual versão das tabelas gerou o resultado. Para o contador, o difícil não é a conta: é explicar o resultado ao cliente e ao fisco. No Conferai, todo resultado mostra a base legal, a Versão das tabelas que o gerou e, quando houver, quem confirmou e quando.
+
+## O que ele faz
+
+**Classificação de Itens.** NCM ou NBS → CST e cClassTrib. A sugestão vem da regra, quando a tabela dá resposta única, ou da IA, com justificativa e confiança; só o contador a torna confirmada. Cada Classificação cita a LC 214/2025 e guarda a Versão das tabelas. Quando sai uma Versão nova que afeta Itens confirmados, o painel avisa.
+
+**Simulação com memória de cálculo.** CBS, IBS e IS por Item, etapa por etapa, com a base legal de cada linha.
+
+![Memória de cálculo de uma Simulação: base de cálculo, alíquota e valor de CBS, IBS e IS por Item](docs/imagens/readme/simulacao-memoria.webp)
+
+**Transição até 2033.** A carga ano a ano e Cenários comparados lado a lado, com tabela e gráfico, para levar ao cliente.
+
+![Comparação de três Cenários: carga total ano a ano de 2026 a 2033 e gráfico](docs/imagens/readme/transicao-cenarios.webp)
+
+**Carteira de Empresas atendidas.** Cada CNPJ com seus Itens, Simulações e pendências; troca rápida da Empresa ativa.
+
+![Lista de Empresas atendidas com regime e pendências de cada CNPJ](docs/imagens/readme/empresas-atendidas.webp)
+
+**Simulador público.** A transição ano a ano sem Conta e sem guardar nada.
+
+![Simulador público com o resultado ano a ano da carga de CBS e IBS](docs/imagens/readme/simulador-publico.webp)
+
+Além disso: Planos com limites contados no servidor, Assinatura via Stripe, login com Google, API com OpenAPI gerado dos contratos e provedores simulados para rodar tudo sem credenciais. As imagens usam os dados ilustrativos dos protótipos.
+
+**Stack:** Next.js (web), Hono sobre Node (API), Postgres com Drizzle, contratos em Zod e o motor de cálculo da Receita portado para TypeScript, conferido contra o JAR oficial nos testes ([ADR 0001](docs/adr/0001-portar-motor-da-receita-para-typescript.md)).
+
 ## Rodando localmente
 
 Requisitos: Node 22+, pnpm 10 e Docker.
